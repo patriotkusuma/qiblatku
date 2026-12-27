@@ -74,8 +74,8 @@ sed 's|<manifest |<manifest package="id.qiblatku.app" |' \
   --java "$WORK/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 15 \
-  --version-name "2.0.1" \
+  --version-code 16 \
+  --version-name "2.0.2" \
   "$WORK/compiled-res.zip"
 
 echo "== Kompilasi Kotlin + R.java =="
@@ -128,8 +128,8 @@ KEYPASS="$(sed -n 's/^keypass=//p' "$CRED_FILE")"
 KEY_ALIAS="$(sed -n 's/^alias=//p' "$CRED_FILE")"
 "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" \
   --ks-pass "pass:$STOREPASS" --key-pass "pass:$KEYPASS" \
-  --out dist/Qiblatku-v2.0.1-release.apk "$WORK/aligned.apk"
+  --out dist/Qiblatku-v2.0.2-release.apk "$WORK/aligned.apk"
 unset STOREPASS KEYPASS
-"$BT/apksigner" verify dist/Qiblatku-v2.0.1-release.apk
+"$BT/apksigner" verify dist/Qiblatku-v2.0.2-release.apk
 echo "== Selesai =="
-ls -lh dist/Qiblatku-v2.0.1-release.apk
+ls -lh dist/Qiblatku-v2.0.2-release.apk

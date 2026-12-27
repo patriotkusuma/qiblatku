@@ -5212,6 +5212,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     // Layar Pengaturan: adzan otomatis & pilihan muadzin
     // =====================================================================
 
+    private enum class SettingsGroup { ADHAN, LOCATION, APPEARANCE, DATA, HELP }
+    private var settingsGroup: SettingsGroup? = null
+    private var settingsQuery: String = ""
+
     private var previewPlayer: android.media.MediaPlayer? = null
     private var previewVoiceId: String? = null
 
@@ -5226,14 +5230,199 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     }
 
 
+    /** Layar utama Pengaturan: lima kelompok besar, satu ketuk masuk. */
+    private fun buildSettingsHub(): View {
+        val (scroll, col) = scrollColumn()
+        val settings = AdhanSettings(this)
+        val personal = PersonalizationSettings(this)
+        col.addView(text("Pengaturan", 22f, ink, bold = true))
+        col.addView(text("Pilih yang mau diatur", 13f, muted))
+        col.addView(spacer(12))
+
+        val search = EditText(this).apply {
+            hint = Lang.tr("Cari pengaturan, misalnya adzan")
+            setText(settingsQuery)
+            setSelection(text.length)
+            textSize = 15f
+            setTextColor(ink)
+            setHintTextColor(muted)
+            background = roundedBg(cardColor, 16f)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            minHeight = dp(52)
+            isSingleLine = true
+            contentDescription = Lang.tr("Cari pengaturan")
+        }
+        col.addView(search)
+        col.addView(spacer(14))
+        val listBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(listBox)
+
+        val voiceName = MuadzinVoices.ALL.firstOrNull { it.id == settings.voiceId }
+            ?.displayName ?: "Berkas saya"
+        data class GroupRow(
+            val group: SettingsGroup, val iconRes: Int, val title: String,
+            val desc: String, val value: String, val keywords: String
+        )
+        val rows = listOf(
+            GroupRow(
+                SettingsGroup.ADHAN, R.drawable.ic_bell, "Adzan dan pengingat",
+                "Muadzin, pengingat, iqamah, izin",
+                if (settings.masterEnabled) "Aktif" else "Mati",
+                "adzan muadzin suara pengingat iqamah izin uji bunyi getar poco xiaomi baterai"
+            ),
+            GroupRow(
+                SettingsGroup.LOCATION, R.drawable.ic_map_pin, "Lokasi dan jadwal",
+                "Tempat dan cara hitung jadwal",
+                locationName,
+                "lokasi tempat kota gps jadwal metode hitung kemenag mazhab ashar ihtiyath sudut"
+            ),
+            GroupRow(
+                SettingsGroup.APPEARANCE, R.drawable.ic_moon, "Tampilan dan bahasa",
+                "Tema, huruf, bahasa, widget",
+                personal.themeMode.label,
+                "tampilan tema gelap terang huruf besar bahasa inggris widget layar utama"
+            ),
+            GroupRow(
+                SettingsGroup.DATA, R.drawable.ic_shield, "Data dan cadangan",
+                "Simpan dan pulihkan data ibadahmu",
+                "Di HP ini",
+                "data cadangan simpan pulihkan ekspor impor kata sandi pindah hp"
+            ),
+            GroupRow(
+                SettingsGroup.HELP, R.drawable.ic_help, "Bantuan dan tentang",
+                "Panduan dan tentang aplikasi",
+                "v2.0.2",
+                "bantuan panduan tentang izin versi sumber kredit masalah"
+            )
+        )
+        fun render() {
+            listBox.removeAllViews()
+            val q = settingsQuery.trim().lowercase()
+            val shown = rows.filter {
+                q.isEmpty() || it.title.lowercase().contains(q) ||
+                    it.desc.lowercase().contains(q) || it.keywords.contains(q)
+            }
+            if (shown.isEmpty()) {
+                listBox.addView(text(
+                    "Tidak ketemu. Coba kata lain, misalnya adzan atau tema.",
+                    13f, muted
+                ))
+            }
+            for (row in shown) {
+                listBox.addView(settingsGroupRow(row.iconRes, row.title, row.desc, row.value) {
+                    settingsGroup = row.group
+                    showScreen(Screen.SETTINGS)
+                })
+                listBox.addView(spacer(10))
+            }
+            // Suara muadzin terpilih, sekilas tanpa masuk sublayar.
+            if (q.isEmpty()) {
+                listBox.addView(text("Muadzin sekarang: $voiceName", 12f, muted))
+            }
+        }
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                settingsQuery = s?.toString().orEmpty()
+                render()
+            }
+        })
+        render()
+        return scroll
+    }
+
+    private fun settingsGroupRow(
+        iconRes: Int, title: String, desc: String, value: String, onClick: () -> Unit
+    ): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundedBg(cardColor, 20f)
+            setPadding(dp(14), dp(14), dp(12), dp(14))
+            minimumHeight = dp(72)
+            isClickable = true
+            contentDescription = Lang.tr(title)
+            setOnClickListener { onClick() }
+        }
+        row.addView(
+            iconCircle(iconRes, 48, 24, themed("#EAF4F2"), teal),
+            LinearLayout.LayoutParams(dp(48), dp(48))
+        )
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, dp(8), 0)
+        }
+        texts.addView(text(title, 15.5f, ink, bold = true))
+        texts.addView(text(desc, 12.5f, muted))
+        row.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        val valueText = text(value, 12.5f, teal, bold = true).apply {
+            gravity = Gravity.END
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+        }
+        row.addView(valueText, LinearLayout.LayoutParams(dp(66), ViewGroup.LayoutParams.WRAP_CONTENT))
+        row.addView(
+            icon(R.drawable.ic_chevron_right, 20, muted, null),
+            LinearLayout.LayoutParams(dp(20), dp(20))
+        )
+        return row
+    }
+
+    private fun settingsGroupHeader(group: SettingsGroup): View {
+        val (title, desc) = when (group) {
+            SettingsGroup.ADHAN -> "Adzan dan pengingat" to
+                "Atur bunyi adzan, pengingat, dan iqamah"
+            SettingsGroup.LOCATION -> "Lokasi dan jadwal" to
+                "Tempat dan cara hitung jadwal"
+            SettingsGroup.APPEARANCE -> "Tampilan dan bahasa" to
+                "Tema, huruf, bahasa, dan widget"
+            SettingsGroup.DATA -> "Data dan cadangan" to
+                "Simpan dan pulihkan data ibadahmu"
+            SettingsGroup.HELP -> "Bantuan dan tentang" to
+                "Panduan dan tentang Qiblatku"
+        }
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val back = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundedBg(cardColor, 16f)
+            setPadding(dp(10), dp(10), dp(14), dp(10))
+            minimumHeight = dp(48)
+            isClickable = true
+            contentDescription = Lang.tr("Kembali ke Pengaturan")
+            setOnClickListener {
+                settingsGroup = null
+                showScreen(Screen.SETTINGS)
+            }
+        }
+        back.addView(
+            icon(R.drawable.ic_chevron_left, 20, teal, null),
+            LinearLayout.LayoutParams(dp(20), dp(20))
+        )
+        back.addView(text("Pengaturan", 14f, teal, bold = true))
+        top.addView(back)
+        box.addView(top)
+        box.addView(spacer(12))
+        box.addView(text(title, 22f, ink, bold = true))
+        box.addView(text(desc, 13f, muted))
+        return box
+    }
+
     private fun buildSettings(): View {
+        val group = settingsGroup
+        if (group == null) return buildSettingsHub()
         val (scroll, col) = scrollColumn()
         val settings = AdhanSettings(this)
 
-        col.addView(text("Pengaturan", 22f, ink, bold = true))
-        col.addView(text("Adzan, metode, lokasi, tampilan, dan cadangan", 13f, muted))
+        col.addView(settingsGroupHeader(group))
         col.addView(spacer(14))
 
+        if (group == SettingsGroup.ADHAN) {
         // --- Saklar utama + per sholat ---
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -5265,6 +5454,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         col.addView(card)
         col.addView(spacer(16))
 
+        }
+        if (group == SettingsGroup.ADHAN) {
         // --- Pengingat sebelum adzan & iqamah (v0.2) ---
         val reminderCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -5337,22 +5528,32 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         col.addView(reminderCard)
         col.addView(spacer(16))
 
+        }
+        if (group == SettingsGroup.LOCATION) {
         // --- Metode perhitungan (v0.5) ---
         col.addView(buildMethodCard())
         col.addView(spacer(16))
 
+        }
+        if (group == SettingsGroup.LOCATION) {
         // --- Lokasi tersimpan (v0.5) ---
         col.addView(buildLocationCard())
         col.addView(spacer(16))
 
+        }
+        if (group == SettingsGroup.APPEARANCE) {
         // --- Tampilan: tema & ukuran huruf (v0.5) ---
         col.addView(buildAppearanceCard())
         col.addView(spacer(16))
 
+        }
+        if (group == SettingsGroup.DATA) {
         // --- Cadangan & pulihkan data (v0.5) ---
         col.addView(buildBackupCard())
         col.addView(spacer(16))
 
+        }
+        if (group == SettingsGroup.ADHAN) {
         // --- Pilihan muadzin ---
         col.addView(sectionHeader(R.drawable.ic_mic, "Suara muadzin"))
         col.addView(spacer(8))
@@ -5408,6 +5609,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         )
         col.addView(spacer(16))
 
+        }
+        if (group == SettingsGroup.ADHAN) {
         // --- Uji & izin ---
         val permCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -5457,6 +5660,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         col.addView(permCard)
         col.addView(spacer(14))
 
+        }
+        if (group == SettingsGroup.APPEARANCE) {
         // --- Widget layar utama (v0.4: tombol tambah langsung) ---
         val widgetCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -5494,6 +5699,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         col.addView(widgetCard)
         col.addView(spacer(14))
 
+        }
+        if (group == SettingsGroup.HELP) {
         col.addView(actionButton(
             "Bantuan & tentang", R.drawable.ic_help, tealBg, Color.WHITE
         ) { showScreen(Screen.HELP) })
@@ -5501,6 +5708,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         col.addView(actionButton(
             "Sumber & terima kasih", R.drawable.ic_info, cardColor, ink
         ) { showCreditsDialog() })
+        }
         return scroll
     }
 
@@ -10587,6 +10795,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 showScreen(Screen.TAJWID)
             Screen.QURAN_READ -> showScreen(Screen.QURAN_LIST)
             Screen.HELP -> showScreen(Screen.SETTINGS)
+            Screen.SETTINGS -> if (settingsGroup != null) {
+                settingsGroup = null
+                showScreen(Screen.SETTINGS)
+            } else super.onBackPressed()
             Screen.JADWAL_BULANAN -> showScreen(Screen.JADWAL)
             else -> super.onBackPressed()
         }

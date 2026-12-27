@@ -9,7 +9,17 @@ pertentangan, aturan permanen pemilik di PRD-LANJUTAN Bagian 1.2
 dan keputusan pemilik terbaru yang menang; catat perubahan di
 dokumen ini.
 
-**Status:** v2.0.1 (27 Desember 2026) mengerjakan perbaikan awal
+**Status:** v2.0.2 (27 Desember 2026) merombak UI Pengaturan atas
+laporan pemilik yang bingung melihatnya. Aturan permanen UI
+pengaturan awam: layar utama Pengaturan hanya lima kelompok
+besar (Adzan dan pengingat, Lokasi dan jadwal, Tampilan dan
+bahasa, Data dan cadangan, Bantuan dan tentang) dengan ikon,
+judul pendek, keterangan satu baris bahasa awam, dan nilai
+sekarang di kanan; ada pencarian pengaturan; rincian masuk
+sublayar per kelompok dengan tombol kembali yang jelas; izin
+adzan dan uji adzan 1 menit mudah ditemukan di kelompok
+Adzan; semua pengaturan lama tetap berfungsi dan nilainya
+tidak berubah. v2.0.1 (27 Desember 2026) mengerjakan perbaikan awal
 keandalan adzan dari laporan pemilik di POCO M3 (Xiaomi MIUI):
 adzan tidak jalan saat aplikasi ditutup. Akar paling mungkin dari
 kode: izin alarm tepat waktu Android 12+ belum tentu aktif sehingga

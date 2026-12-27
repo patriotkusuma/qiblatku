@@ -13,6 +13,12 @@ Aplikasi Android jadwal sholat, kiblat, Al-Qur'an, murottal,
 tajwid, dan masjid terdekat". Topik: `android`, `kotlin`, `rust`,
 `prayer-times`, `qibla`, `quran`.
 
+**v2.0.2** merombak layar Pengaturan agar mudah untuk orang awam:
+lima kelompok besar (Adzan dan pengingat, Lokasi dan jadwal,
+Tampilan dan bahasa, Data dan cadangan, Bantuan dan tentang),
+pencarian pengaturan, dan rincian di sublayar per kelompok.
+Semua pengaturan lama tetap ada dan nilainya tidak berubah.
+
 **v2.0.1** memperbaiki keandalan adzan saat aplikasi ditutup:
 peringatan izin di Beranda, catatan adzan berikutnya dan terakhir
 berbunyi di Bantuan, pemberitahuan cadangan bila HP menolak pemutar
@@ -32,7 +38,7 @@ otomatis dari folder `landing/`).
 
 ## Pasang APK
 
-Unduh `Qiblatku-v2.0.1-release.apk` dari GitHub Releases atau
+Unduh `Qiblatku-v2.0.2-release.apk` dari GitHub Releases atau
 tautan rilis resmi, lalu buka berkasnya di HP (izinkan instal
 dari sumber tidak dikenal bila diminta). Syarat: Android 8
 (API 26) atau lebih baru, arm64-v8a atau armeabi-v7a. APK ini
