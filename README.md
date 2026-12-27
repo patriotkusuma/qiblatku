@@ -32,11 +32,14 @@ di jam Wear OS. Verifikasi SHA-256 pada catatan rilis sebelum
 memasang.
 
 Rencana fitur tambahan dan pengingat untuk agent/pengembang yang
-melanjutkan proyek ini ada di [PRD.md](PRD.md) (v0.2–v1.0) dan
+melanjutkan proyek ini ada di [PRD.md](PRD.md) (v0.2–v1.0),
 [PRD-LANJUTAN.md](PRD-LANJUTAN.md) (pengembangan setelah v1.0.1:
 stabilisasi dan distribusi gratis, murottal, masjid terdekat,
-kebiasaan ibadah; rilis Play Store ditunda pemilik). Baca kedua
-dokumen itu sebelum mengerjakan fitur baru.
+kebiasaan ibadah, v2.0; rilis Play Store ditunda pemilik), dan
+[PRD-V2.1.md](PRD-V2.1.md) (pengembangan setelah v2.0.0 dari
+riset kebutuhan aplikasi Muslim Indonesia: keandalan adzan,
+kalender penetapan Indonesia, hafalan SRS, Qur'an mendalam,
+halal). Baca dokumen itu sebelum mengerjakan fitur baru.
 
 ![Logo Qiblatku](assets/branding/qiblatku-logo.png)
 

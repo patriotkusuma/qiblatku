@@ -1,0 +1,948 @@
+# PRD v2.1 — Pengembangan Qiblatku Setelah v2.0.0
+
+Dokumen ini adalah pengingat agent untuk pengembangan Qiblatku
+setelah v2.0.0, disusun dari riset mendalam kebutuhan aplikasi
+Muslim Indonesia pada 27 Desember 2026. Dokumen ini melanjutkan
+[PRD.md](PRD.md) (v0.2–v1.0) dan
+[PRD-LANJUTAN.md](PRD-LANJUTAN.md) (v1.1–v2.0). Bila ada
+pertentangan, aturan permanen pemilik di PRD-LANJUTAN Bagian 1.2
+dan keputusan pemilik terbaru yang menang; catat perubahan di
+dokumen ini.
+
+**Status:** usulan peta jalan, belum ada tahap yang dikerjakan.
+Pemilik meminta PRD ini dibuat pada 27 Desember 2026 setelah
+melihat ringkasan riset; urutan tahap di bawah adalah rekomendasi
+riset yang dapat diubah pemilik.
+
+**Sumber riset:** laporan riset mendalam 27 Desember 2026
+(`research_notes/qiblatku-kebutuhan-aplikasi-20261227-0355/report.md`
+di ruang kerja pemilik, tidak ikut repo publik). Metode riset:
+sumber publik dibaca lewat web index, bukan live browser; ulasan
+Play/App Store yang terindeks adalah sampel, **bukan statistik
+representatif**. Survei representatif fitur aplikasi Muslim paling
+dicari di Indonesia **tidak ditemukan**. Angka dalam dokumen ini
+dikutip apa adanya dari sumbernya dengan tautan; agent tidak boleh
+mengarang statistik baru.
+
+---
+
+## 1. Ringkasan temuan riset
+
+### 1.1 Keluhan terbesar: keandalan dan monetisasi, bukan kurang fitur
+
+Pola berulang lintas aplikasi Muslim populer di Indonesia:
+
+- **Adzan tidak bunyi atau terlambat.** Muslim Pro: adzan tidak
+  bunyi di Samsung A73, notifikasi tidak jalan setelah restart dan
+  sering ditunda sistem di Mi 11T Pro
+  (https://play.google.com/store/apps/details?id=com.bitsmedia.android.muslimpro&hl=id&gl=US).
+  ShalatKu: adzan sering tidak berbunyi meski izin baterai dan
+  autostart sudah diberikan
+  (https://play.google.com/store/apps/details?id=com.kodelokus.prayertime&hl=id).
+  Athan: suara adzan kadang hilang, hanya pemberitahuan
+  (https://play.google.com/store/apps/details?id=com.athan&hl=id&gl=US).
+  Pengembang Jadwal Sholat Dalfindo sendiri menjawab bahwa sejak
+  2017 aplikasi kecil "dibunuh di latar belakang" oleh
+  Xiaomi/Samsung/Vivo/Oppo demi baterai dan pengguna harus
+  mengaktifkan Auto-Start manual
+  (https://play.google.com/store/apps/details?id=com.andi.waktusholatdankiblat&hl=en_US).
+  Mekanismenya Doze, standby bucket, dan manajer baterai OEM;
+  alarm tepat waktu memerlukan izin sejak Android 12–14.
+- **Iklan mengganggu, bahkan tidak pantas.** Umma: iklan setiap
+  masuk pilihan baru, sebagian masuk ke situs judi online, dan
+  keluhan Desember 2026 "banyak sekali iklan, harus bayar premium"
+  (https://play.google.com/store/apps/details?id=com.muslim.android&hl=in&gl=id).
+  Muslim Pro: iklan setelah membaca Qur'an dinilai tidak pantas,
+  widget terkunci setelah upgrade
+  (https://apps.apple.com/id/app/muslim-pro-jadwal-sholat-azan/id388389451?l=id).
+  Al-Qur'an Indonesia: iklan terlalu lama saat mengecek waktu
+  sholat sampai "keburu dengar adzan duluan"
+  (https://play.google.com/store/apps/details?id=com.andi.alquran.id&hl=in&gl=US).
+- **Fitur dasar dikunci premium dan langganan.** Widget, koreksi
+  hafalan AI (Tarteel, Qara'a), dan fitur dasar lain di balik
+  langganan; keluhan restore pembelian gagal juga muncul.
+- **Kiblat berubah-ubah.** Kompas magnetometer bisa meleset
+  10–20° bila tidak terkalibrasi, dekat logam atau casing
+  magnetik, dan sebagian HP murah tidak punya magnetometer.
+- **Permintaan fitur yang terlihat dari ulasan:** pengingat
+  15 menit sebelum sholat, widget tegak memuat imsak dan terbit,
+  pilihan suara adzan lebih banyak, pencarian Qur'an kata Arab,
+  qari lebih banyak, mushaf per halaman seperti cetak, bookmark,
+  mode gelap, ukuran font Arab, offline penuh, dan ringan untuk
+  HP spek rendah.
+
+Kesimpulan riset: Qiblatku yang tanpa iklan dan tanpa akun sudah
+menjawab keluhan ini di atas kertas, **asal adzannya benar-benar
+bunyi di HP Indonesia kelas menengah-bawah**. Kepercayaan
+keandalan mendahului fitur baru.
+
+### 1.2 Kebutuhan aplikasi Muslim umum Indonesia
+
+Riset menilai kebutuhan per bidang, bukan hanya sholat:
+
+| Bidang | Nilai untuk Indonesia | Bisa tanpa server? |
+|---|---|---|
+| Qur'an dan hafalan | Tinggi | Ya: SRS, sembunyi ayat, rekam-bandingkan, tafsir paket unduhan. AI akurat: tidak |
+| Belajar agama dan tajwid | Tinggi | Sebagian: materi dan kuis offline ya; setor ustadz/koreksi live tidak |
+| Do'a dan dzikir | Tinggi, sudah ada | Ya |
+| Puasa dan Ramadhan | Tinggi musiman | Ya: paket data tahunan berlabel resmi/perkiraan |
+| Zakat/infak/sedekah | Tinggi | Hitung, pengingat, tautan resmi ya; menerima pembayaran tidak |
+| Halal dan makanan | Tinggi dan naik | Cek via tautan resmi dan OpenStreetMap ya; database sertifikat sendiri tidak |
+| Keuangan syariah | Sedang | Edukasi/kalkulator ya; produk/transaksi tidak (regulasi OJK) |
+| Kajian dan komunitas | Tinggi | Komunitas/live tidak; direktori tautan terkurasi ya |
+| Keluarga dan anak | Tinggi | Ya: mode anak ringan tanpa akun/iklan |
+| Pernikahan | Sedang, momen hidup | Checklist pranikah dan tautan SIMKAH/Bimwin ya; taaruf tidak |
+| Umrah dan haji | Tinggi bagi segmen | Panduan manasik offline ya; booking/visa tidak |
+| Dakwah dan konten | Tinggi | Tautan/kurasi dan kartu ayat ya; hosting video tidak |
+| Kesehatan dan gaya hidup muslimah | Tinggi, kurang dilayani | Ya, lokal dan privat, dengan disclaimer |
+| Kalender dan hari besar | Tinggi khas Indonesia | Ya: paket penetapan tahunan berlabel sumber |
+| Masjid dan lingkungan | Tinggi | OpenStreetMap dan tautan SIMAS ya; data kegiatan masjid tidak tanpa mitra |
+| Bahasa Arab | Sedang–tinggi | Kosakata Qur'ani dan flashcard SRS ya; kursus percakapan penuh tidak |
+
+Kebutuhan khas Indonesia yang bernilai tinggi dan bisa offline:
+label penetapan resmi sidang isbat Kemenag versus KHGT
+Muhammadiyah, imsakiyah per kota yang bisa dibagikan dan dicetak,
+metode Kemenag yang transparan, kalibrasi kiblat,
+masjid/musholla terdekat, nisab zakat BAZNAS tahun berjalan, dan
+cek halal resmi BPJPH.
+
+Tren 2025–2026 yang realistis untuk pengembang tunggal biaya
+nol: hafalan pengulangan berjeda (SRS) dan rekam-bandingkan,
+gamifikasi kebiasaan lokal tanpa papan peringkat publik, widget
+dan Wear OS yang sinkron, mode fokus senyap saat sholat, konten
+pendek lewat tautan keluar, bahasa daerah dari data Kemenag.
+Tidak realistis sekarang: koreksi tajwid AI akurat, komunitas dan
+kajian live, pembayaran, video streaming.
+
+### 1.3 Sumber data resmi yang ditemukan riset
+
+Rincian dan syaratnya di Bagian 6. Ringkasnya: SIHAT Kemenag
+membuka API jadwal salat dengan pendaftaran, token, dan atribusi;
+API Qur'an Kemenag (LPMQ) menyediakan JSON Mushaf Standar
+Indonesia; BAZNAS menerbitkan nisab dan kalkulator; SIMAS gratis
+diakses tetapi API publik berlisensi tidak ditemukan; BPJPH
+menyediakan pencarian sertifikat publik tetapi API resmi terbuka
+tidak ditemukan; OpenStreetMap jelas ODbL dengan atribusi dan
+share-alike.
+
+---
+
+## 2. Kondisi Qiblatku v2.0.0
+
+### 2.1 Inventaris fitur yang sudah ada
+
+| Bidang | Sudah ada di v2.0.0 |
+|---|---|
+| Sholat dan kiblat | Jadwal metode Kemenag dan metode lain (MWL, ISNA, Mesir, Makkah, kustom, mazhab Ashar, ihtiyath), adzan otomatis aplikasi tertutup, empat muadzin berlisensi plus berkas sendiri, pengingat sebelum adzan, iqamah, kompas kiblat, GPS dengan nama tempat, banyak lokasi tersimpan, jadwal bulanan bagikan gambar/teks, dua widget berilustrasi pagi/siang/sore/malam |
+| Qur'an dan belajar | Al-Qur'an offline 114 surah berharakat dan tanda waqaf, terjemahan Indonesia Kemenag, basmalah bukan ayat, murottal per ayat/per surah dua qari dengan unduhan offline, belajar tajwid 8 pelajaran dan kuis, Asmaul Husna, ayat dan hadits harian, kalender Masehi–Hijriah |
+| Do'a, dzikir, kebiasaan | 35 do'a harian, dzikir/tasbih dan rangkaian setelah sholat, tracker sholat, target dan ringkasan kebiasaan mingguan, catatan ibadah |
+| Puasa, Ramadhan, zakat | Pengingat puasa sunnah, mode Ramadhan (imsak, berbuka, tracker puasa/tarawih), kalkulator zakat penghasilan/tabungan/fitrah |
+| Masjid | Masjid/musholla terdekat dari OpenStreetMap, radius sampai 20 km, favorit, rute ke aplikasi peta |
+| Platform | Splash animasi, panduan interaktif pertama kali, bahasa Indonesia/Inggris, tema terang/gelap, ukuran huruf, tablet/lipat dua kolom, cadangan JSON dan cadangan terenkripsi kata sandi, Wear OS sederhana, tanpa iklan, tanpa akun, offline-first |
+
+Distribusi: repo publik GitHub
+https://github.com/patriotkusuma/qiblatku dan GitHub Releases
+v2.0.0 berisi APK HP dan Wear. Play Store ditunda pemilik karena
+biaya akun pengembang.
+
+### 2.2 Kelebihan
+
+- **Tanpa iklan, tanpa akun, gratis penuh.** Langsung menjawab
+  keluhan teratas pengguna aplikasi pesaing.
+- **Offline-first dan metode Kemenag.** Jadwal, kiblat, Qur'an,
+  do'a, dzikir, tracker bekerja tanpa internet; relevan untuk
+  pengguna Indonesia dan HP spek rendah.
+- **Fitur sudah luas** untuk pengembang tunggal: sholat, Qur'an,
+  murottal, tajwid, tracker, zakat, masjid, widget, Wear OS,
+  setara fitur inti aplikasi besar versi gratis tanpa paywall.
+- **Privasi lokal.** Data ibadah tersimpan di HP, cadangan
+  terenkripsi tanpa server.
+- **UI bahasa awam dan bersih dari catatan dev**, tanpa emoji,
+  ikon SVG, simetris di layar kecil, tema gelap terbaca.
+
+Catatan kejujuran riset: belum ada ulasan atau rating publik
+Qiblatku yang ditemukan, jadi kelebihan di atas adalah keunggulan
+desain dan klaim, belum terbukti oleh pengguna luas.
+
+### 2.3 Kekurangan dan yang belum teruji
+
+1. **Distribusi dan kepercayaan.** Di luar Play Store berarti
+   tidak ditemukan lewat pencarian Play, tidak ada rating,
+   instalasi APK memicu peringatan, pembaruan tidak otomatis.
+   Riset mencatat verifikasi pengembang Android mulai
+   diberlakukan 30 September 2026 di Indonesia untuk toko
+   tertentu dan direncanakan meluas global 2027, dengan alur
+   tunggu 24 jam untuk pengembang tak terverifikasi; ini risiko
+   nyata bagi distribusi APK dan wajib dievaluasi pemilik
+   (sumber riset:
+   https://droidports.com/guides/android-sideloading-rules-developer-verification/).
+2. **Adzan belum terbukti di banyak merek HP.** Baru teruji di HP
+   pemilik. Belum ada matriks uji Samsung, Xiaomi/Redmi/POCO,
+   Oppo/Realme, Vivo, Infinix/Tecno, Android lama–baru, restart,
+   Doze, mode jangan ganggu.
+3. **Wear OS belum sinkron.** Jam memakai lokasi contoh, belum
+   mengikuti lokasi, metode, dan tracker HP; belum teruji di jam
+   fisik. Klaimnya harus diturunkan atau disinkronkan.
+4. **Murottal bergantung layanan luar.** Audio diputar dan
+   diunduh dari MP3Quran.net atas izin umum situsnya; hak
+   qari/penerbit rekaman tidak dirinci. Bila pemegang hak
+   keberatan, sumber harus diganti.
+5. **Data masjid bergantung OpenStreetMap.** Cakupannya tidak
+   merata dibanding SIMAS Kemenag yang mencatat 320.219 masjid
+   dan 396.540 mushalla terdaftar (dibaca riset 27 Desember 2026:
+   https://simas.kemenag.go.id/?hl=id-ID). Tanpa label sumber
+   dan tanggal, pengguna menyalahkan aplikasi saat masjid dekat
+   rumah tidak muncul. Bug parser yang membuat hasil nihil sudah
+   diperbaiki v1.4.1, tetapi kelengkapan data tetap bergantung
+   daerah.
+6. **Belum ada** hafalan terjadwal, tafsir, pencarian kata Arab,
+   mushaf per halaman, cek halal, mode anak/keluarga, mode
+   muslimah, panduan umrah/haji, bahasa Arab, keuangan syariah,
+   kajian, komunitas. Sebagian memang sengaja dihindari
+   (Bagian 7).
+7. **Terjemahan ayat hanya Bahasa Indonesia** (Kemenag via
+   Tanzil, non-komersial). Mode Inggris menerjemahkan UI, bukan
+   ayat. Bahasa daerah belum ada.
+8. **Kunci rilis pemilik tunggal.** Cadangan terenkripsi keystore
+   dan kredensial oleh pemilik belum terkonfirmasi; kehilangan
+   kunci berarti aplikasi tidak dapat diperbarui lagi.
+9. **Lisensi konten perlu audit berkala.** Teks dan terjemahan
+   Qur'an, hadits, do'a, audio adzan dan murottal, ilustrasi,
+   font, ikon: masing-masing tercatat di CREDITS.md, tetapi
+   perubahan sumber atau komersialisasi mewajibkan peninjauan
+   ulang, terutama terjemahan Kemenag non-komersial.
+10. **Widget dan ABI 32-bit** belum terkonfirmasi di launcher dan
+    HP 32-bit pengguna luas.
+
+Kesimpulan riset yang diadopsi dokumen ini: Qiblatku sudah luas,
+tetapi belum terbukti. Kekurangan terpenting adalah bukti
+keandalan, distribusi, dan lisensi, bukan fitur baru.
+
+---
+
+## 3. Prinsip tetap
+
+Prinsip berikut tidak boleh mundur di tahap mana pun:
+
+1. **Biaya nol** untuk tahap aktif. Tidak ada akun berbayar,
+   langganan, atau server berbayar sebagai syarat. Opsi berbayar
+   dicatat ditunda dengan pemicu membukanya.
+2. **Tanpa iklan, tanpa akun, tanpa server untuk fitur inti.**
+   Fitur inti penuh tanpa login. Data ibadah, lokasi, tracker,
+   catatan, hafalan, dan pengaturan tersimpan lokal.
+3. **Offline-first.** Internet hanya untuk fitur yang
+   membutuhkannya (murottal, masjid terdekat, cek halal lewat
+   tautan, paket data unduhan) dan selalu atas tindakan pengguna
+   dengan penjelasan bahasa awam.
+4. **UI bersih dari catatan dev.** Istilah internal, catatan
+   lisensi gaya laporan, dan keterbatasan teknis agent tidak
+   tampil di UI. Yang boleh: atribusi ringkas di layar
+   Sumber & terima kasih, keterangan privasi sederhana, versi di
+   Tentang, pesan kesalahan bahasa awam. Catatan dev hanya di
+   dokumen repo.
+5. **Tanpa emotikon/emoji**, ikon SVG/vector satu gaya.
+6. **Simetris dan terbaca di layar kecil 320–412dp**, target
+   sentuh minimal sekitar 44dp, tema terang dan gelap sama-sama
+   terbaca, layar baru dipratinjau 320dp dan diinspeksi visual.
+7. **Bahasa awam** Bahasa Indonesia, dan Inggris mengikuti
+   pilihan bahasa. Istilah ibadah dijelaskan singkat.
+8. **Konten berlisensi jelas.** Teks, terjemahan, tafsir, audio,
+   data, font, ilustrasi hanya dari sumber yang lisensinya
+   diverifikasi di sumber aslinya, tercatat di CREDITS.md dan
+   layar kredit. Jangan mengarang lisensi, jangan scraping tanpa
+   izin, jangan menanam token API di APK.
+9. **Kejujuran label sumber.** Data resmi, perkiraan, dan data
+   komunitas dibedakan jelas di UI dengan sumber dan tanggalnya.
+   Jangan mengklaim resmi sebelum penetapan resmi terbit.
+10. **Play Store ditunda** oleh pemilik karena biaya. Bukan
+    syarat tahap aktif; dokumen dan aset persiapannya disimpan.
+    Pemicu membuka lagi: pemilik siap dan ada dana, atau aturan
+    verifikasi pengembang membuat distribusi APK tidak lagi
+    layak dan pemilik memutuskan lain.
+11. **Satu tahap, satu janji.** Tiap tahap punya definisi selesai
+    terukur. Fitur tahap berikutnya tidak dicampur tanpa dicatat.
+12. **Tidak menghakimi.** Bahasa tracker, hafalan, dan pengingat
+    menyemangati; tanpa papan peringkat publik ibadah.
+
+---
+
+## 4. Peta jalan bertahap v2.1–v3.0
+
+Urutan mengikuti rekomendasi riset: kepercayaan dan kekhasan
+Indonesia lebih dulu, lalu hafalan, Qur'an mendalam, dan halal.
+Tidak ada penyesuaian urutan dari usulan pemilik; alasan tiap
+tahap dicatat pada tahapnya.
+
+| Tahap | Fokus | Alasan urutan |
+|---|---|---|
+| v2.1 | Keandalan adzan dan kepercayaan | Keluhan terbesar semua pesaing; tanpa bukti adzan bunyi, fitur lain tidak dipercaya |
+| v2.2 | Kalender penetapan Indonesia dan Ramadhan | Kebutuhan khas Indonesia yang tidak dimiliki aplikasi global secara benar; musiman menjelang Ramadhan |
+| v2.3 | Hafalan dan murajaah SRS | Permintaan terbukti dari aplikasi hafalan berbayar; bisa gratis offline tanpa klaim AI palsu |
+| v2.4 | Qur'an mendalam offline | Permintaan eksplisit cari kata Arab, tafsir, per halaman; ada jalur data resmi Kemenag |
+| v2.5 | Halal dan tempat | Kebutuhan naik karena wajib halal bertahap; bisa jujur lewat tautan resmi |
+| v3.0 | Bila ramai: keluarga, muslimah, bahasa Arab, umrah/haji, keuangan syariah edukasi, bahasa daerah | Nilai ada tetapi segmen lebih sempit atau butuh peninjauan isi lebih dalam |
+
+Status pengerjaan (perbarui saat berubah):
+
+- [ ] v2.1 Keandalan adzan dan kepercayaan
+- [ ] v2.2 Kalender penetapan Indonesia dan Ramadhan
+- [ ] v2.3 Hafalan dan murajaah SRS
+- [ ] v2.4 Qur'an mendalam offline
+- [ ] v2.5 Halal dan tempat
+- [ ] v3.0 Bila ramai
+- [ ] Rilis Play Store — ditunda pemilik (biaya)
+
+Format tiap tahap: tujuan, bukan-tujuan, fitur rinci, alur
+pengguna awam, kebutuhan UX, teknis/data, lisensi/privasi, risiko
+dan mitigasi, metrik keberhasilan, definisi selesai, kriteria
+penerimaan terukur.
+
+---
+
+### 4.1 v2.1 — Keandalan adzan dan kepercayaan
+
+**Tujuan.** Membuktikan dan menjaga adzan bunyi tepat waktu di HP
+Indonesia beragam merek, dan menutup kekurangan kepercayaan
+v2.0.0: label sumber, audit lisensi, cadangan kunci rilis,
+sinkron Wear OS dasar.
+
+**Bukan-tujuan.** Fitur ibadah baru besar; akun/server;
+komunitas; Play Store.
+
+**Fitur dan pekerjaan rinci.**
+
+- Pusat Keandalan Adzan di Bantuan & tentang atau Pengaturan:
+  keadaan izin notifikasi, alarm tepat waktu, bebas hemat
+  baterai, autostart per merek (Samsung, Xiaomi/Redmi/POCO,
+  Oppo/Realme/OnePlus, Vivo/iQOO, Infinix/Tecno/itel, Android
+  lain) dengan tombol menuju pengaturan HP yang tepat dan
+  panduan bahasa awam bergambar langkah.
+- Tombol uji adzan terjadwal (mis. 1 menit) dan uji setelah
+  restart, dengan hasil yang dicatat pengguna.
+- Log uji adzan lokal: jadwal yang direncanakan, alarm yang
+  dipasang, waktu adzan benar-benar berbunyi, dan sebab gagal
+  yang terdeteksi (izin mati, aplikasi dihentikan paksa, HP
+  mati). Log hanya di HP, dapat dibagikan sukarela tanpa lokasi
+  dan data ibadah.
+- Peringatan proaktif bahasa awam bila izin penting mati atau
+  jadwal alarm berikutnya tidak terpasang, tanpa mengganggu
+  berulang.
+- Matriks uji HP Indonesia: merek di atas, Android 8 sampai
+  terbaru yang tersedia, layar kecil, HP 32-bit, RAM kecil.
+  Skenario: aplikasi ditutup, restart, jam/zona berubah, mode
+  jangan ganggu, hemat baterai agresif, lokasi/metode berubah.
+  Hasil dicatat per sel; sel belum teruji dinyatakan belum
+  teruji. Penguji sukarelawan direkrut lewat repo dan kanal
+  pemilik; target awal 20–50 penguji sesuai saran riset.
+- Label sumber dan tanggal pada masjid terdekat (OpenStreetMap,
+  tanggal hasil) dan murottal (sumber audio ringkas di layar
+  kredit, keterangan kuota bahasa awam), tautan koreksi data
+  masjid, dan perilaku jujur saat layanan luar mati.
+- Audit lisensi seluruh konten dan aset: inventaris sumber dan
+  lisensi di CREDITS.md, tandai yang belum jelas, ganti atau
+  turunkan klaimnya. Termasuk terjemahan Kemenag non-komersial,
+  audio adzan CC, murottal MP3Quran, font, ikon, ilustrasi.
+- Cadangan kunci rilis oleh pemilik: panduan langkah membuat
+  cadangan terenkripsi keystore dan kredensial di dua tempat
+  aman milik pemilik. Agent tidak memegang salinan baru dan tidak
+  menampilkan kredensial.
+- Sinkron Wear OS dasar: jam mengikuti lokasi aktif, metode,
+  dan jadwal HP; atau bila tidak tercapai, turunkan klaim Wear OS
+  di README dan catatan rilis secara jujur.
+- Halaman unduh dan kepercayaan: README dan catatan rilis
+  memuat SHA-256, sidik jari sertifikat, changelog, kebijakan
+  privasi, cara verifikasi, dan status uji perangkat.
+- Evaluasi distribusi: Play Store, F-Droid, dan registrasi
+  verifikasi pengembang Android dievaluasi tertulis dengan biaya
+  dan syaratnya; keputusan tetap di pemilik (Bagian 8).
+
+**Alur pengguna awam.** Pengguna membuka Pusat Keandalan Adzan,
+melihat tanda hijau/kuning per izin, mengetuk Perbaiki untuk
+dibawa ke pengaturan HP yang tepat, kembali, lalu mengetuk Uji
+adzan 1 menit dan menutup aplikasi. Bila bunyi, aplikasi mencatat
+berhasil; bila tidak, panduan merek HP-nya ditampilkan.
+
+**Kebutuhan UX.** Bahasa awam tanpa istilah dev, langkah pendek,
+simetris 320dp, terang/gelap terbaca, tanpa emoji, ikon SVG.
+Panduan per merek memakai nama menu yang sesuai merek bila
+berbeda.
+
+**Teknis/data.** Alarm tepat waktu dan foreground service yang
+sudah ada diaudit ulang; tidak ada alarm ganda atau sisa. Log uji
+lokal dibatasi ukurannya dan ikut cadangan hanya bila tidak
+memuat data pribadi. Sinkron Wear OS memakai saluran data lokal
+jam–HP tanpa server.
+
+**Lisensi/privasi.** Tidak ada data baru yang dikirim ke mana
+pun. Log uji dibagikan hanya atas tindakan pengguna dan tanpa
+lokasi/data ibadah. Audit lisensi dicatat di CREDITS.md.
+
+**Risiko dan mitigasi.**
+
+| Risiko | Mitigasi |
+|---|---|
+| Penghemat baterai OEM tetap membunuh aplikasi | Panduan per merek, peringatan izin, log uji sebagai bukti, bahasa jujur soal batas force stop |
+| Matriks uji tidak lengkap karena keterbatasan perangkat | Penguji sukarelawan, sel belum teruji dinyatakan apa adanya |
+| Audit menemukan konten lisensinya tidak jelas | Ganti sumber atau hapus konten sebelum rilis berikutnya |
+| Sinkron Wear OS tidak tercapai | Turunkan klaim, catat sebagai utang tahap berikutnya |
+
+**Metrik keberhasilan.** Jumlah sel matriks teruji dan lolos,
+laporan adzan tidak bunyi per rilis, jumlah penguji sukarelawan,
+audit lisensi selesai tanpa butir tak jelas yang dipertahankan.
+
+**Definisi selesai.** Pusat Keandalan Adzan berfungsi, matriks
+uji awal tercatat jujur, label sumber tampil, audit lisensi
+selesai, panduan cadangan kunci rilis diserahkan ke pemilik,
+status Wear OS jelas, dan APK release terverifikasi dibagikan
+lewat GitHub Releases dan tautan unduhan.
+
+Kriteria penerimaan:
+
+- [ ] Pengguna dapat melihat keadaan semua izin adzan dan
+      memperbaikinya dari satu layar.
+- [ ] Uji adzan 1 menit dan log uji berfungsi tanpa mengirim
+      data pribadi.
+- [ ] Matriks uji merek HP Indonesia tercatat, termasuk sel
+      yang belum teruji.
+- [ ] Masjid dan murottal berlabel sumber dan tanggal.
+- [ ] Audit lisensi selesai dan tercatat di CREDITS.md.
+- [ ] Panduan cadangan kunci rilis diserahkan; status cadangan
+      pemilik tercatat.
+- [ ] Wear OS sinkron dasar atau klaimnya diturunkan jujur.
+- [ ] Evaluasi distribusi tertulis; keputusan pemilik tercatat.
+
+---
+
+### 4.2 v2.2 — Kalender penetapan Indonesia dan Ramadhan
+
+**Tujuan.** Menampilkan penetapan awal bulan Hijriah Indonesia
+secara benar dan jujur: hasil sidang isbat Kemenag dan KHGT
+Muhammadiyah dibedakan dari perkiraan, plus imsakiyah yang bisa
+dibagikan dan dicetak.
+
+**Bukan-tujuan.** Menetapkan sendiri awal Ramadhan/hari raya;
+menggantikan pengumuman resmi; server penetapan.
+
+**Fitur dan pekerjaan rinci.**
+
+- Pilihan acuan kalender: Pemerintah (sidang isbat Kemenag),
+  Muhammadiyah (KHGT), atau perkiraan aplikasi. Bawaan mengikuti
+  pilihan pengguna yang dijelaskan bahasa awam.
+- Paket data penetapan tahunan yang dibundel atau diunduh atas
+  tindakan pengguna: tanggal resmi yang sudah ditetapkan,
+  tanggal perkiraan yang belum, sumber dan tanggal paketnya.
+  Label jelas: "Resmi" hanya setelah penetapan terbit,
+  "Perkiraan" sebelumnya.
+- Pengingat sidang isbat dan pengumuman hasil untuk awal
+  Ramadhan, Syawal, dan Dzulhijjah.
+- Imsakiyah Ramadhan per lokasi aktif: imsak, Subuh, berbuka,
+  tarawih bila ada, satu bulan penuh, dapat dibagikan sebagai
+  gambar dan teks serta dicetak lewat berbagi berkas.
+- Kalender Masehi–Hijriah yang sudah ada memakai acuan pilihan,
+  hari besar Islam berlabel sumber, Ayyamul Bidh tetap ada.
+- Mode Ramadhan yang sudah ada memakai penetapan pilihan untuk
+  awal/akhir, dengan catatan perbedaan acuan dapat membuat
+  tanggal berbeda satu hari.
+- Pembaruan paket penetapan tanpa memperbarui aplikasi: berkas
+  paket berversi yang dapat diimpor atau diunduh dari repo resmi
+  proyek, terverifikasi tanda tangan atau SHA-256.
+
+**Alur pengguna awam.** Menjelang Ramadhan pengguna membuka
+Kalender, melihat "Awal Ramadhan: perkiraan 18 Februari,
+menunggu sidang isbat", menerima pengingat sidang, lalu setelah
+penetapan label berubah "Resmi". Imsakiyah dibagikan ke keluarga
+sebagai gambar.
+
+**Kebutuhan UX.** Label resmi/perkiraan tidak boleh ambigu,
+bahasa awam, tanggal Masehi tetap tampil, simetris 320dp,
+terang/gelap terbaca, gambar imsakiyah terbaca dicetak hitam
+putih.
+
+**Teknis/data.** Paket penetapan berversi dengan sumber, tanggal
+terbit, dan cakupan tahun. Data dibangun dari pengumuman resmi
+Kemenag dan Muhammadiyah; SIHAT Kemenag dapat dipakai membangun
+paket sesuai izinnya, token tidak ditanam di APK (Bagian 6).
+Perhitungan Hijriah perangkat tetap menjadi perkiraan cadangan.
+
+**Lisensi/privasi.** Pengumuman penetapan adalah fakta publik;
+tetap cantumkan sumber dan tanggalnya. Tidak ada data pengguna
+yang dikirim.
+
+**Risiko dan mitigasi.**
+
+| Risiko | Mitigasi |
+|---|---|
+| Mengklaim resmi sebelum isbat | Label perkiraan sampai penetapan terbit; paket hanya diperbarui dari pengumuman resmi |
+| Perbedaan acuan memicu perdebatan | Pilihan acuan di tangan pengguna, bahasa netral, sumber selalu tampil |
+| Paket data kedaluwarsa | Tanggal paket tampil, pengingat pembaruan, perkiraan cadangan berlabel |
+
+**Metrik keberhasilan.** Unduhan dan bagikan imsakiyah menjelang
+Ramadhan, laporan tanggal salah, ketepatan label resmi setelah
+isbat.
+
+**Definisi selesai.** Acuan kalender dapat dipilih, label
+resmi/perkiraan benar, imsakiyah dapat dibagikan/dicetak,
+pengingat isbat berfungsi, dan sumber data tercatat.
+
+Kriteria penerimaan:
+
+- [ ] Pilihan acuan Kemenag/KHGT/perkiraan berfungsi dan
+      tersimpan.
+- [ ] Tanggal belum ditetapkan selalu berlabel perkiraan.
+- [ ] Imsakiyah sebulan dapat dibagikan gambar dan teks.
+- [ ] Pengingat sidang isbat dan hasil berfungsi.
+- [ ] Paket penetapan berversi, bersumber, dan bertanggal.
+- [ ] Mode Ramadhan mengikuti acuan pilihan.
+
+---
+
+### 4.3 v2.3 — Hafalan dan murajaah SRS
+
+**Tujuan.** Membantu menghafal dan menjaga hafalan Al-Qur'an
+dengan pengulangan terjadwal (SRS), gratis dan offline, tanpa
+klaim koreksi AI.
+
+**Bukan-tujuan.** Koreksi tajwid AI, setor ke ustadz, papan
+peringkat publik, langganan.
+
+**Fitur dan pekerjaan rinci.**
+
+- Target hafalan per surah atau rentang ayat, jadwal murajaah
+  otomatis berjeda (mis. 1, 3, 7, 14, 30 hari) yang menyesuaikan
+  penilaian diri pengguna: lancar, ragu, lupa.
+- Mode sembunyi ayat bertahap: ayat ditutup sebagian, kata awal
+  sebagai petunjuk, ketuk untuk membuka.
+- Rekam-bandingkan: pengguna merekam bacaannya di HP, memutar
+  bergantian dengan murottal qari, menilai sendiri. Rekaman
+  hanya di HP, dapat dihapus, tidak diunggah.
+- Pengingat murajaah lembut yang dapat dimatikan, ringkasan
+  kemajuan dan streak lokal menyemangati.
+- Integrasi tajwid: dari pelajaran tajwid menuju ayat contoh
+  hafalan, dan sebaliknya.
+- Kemajuan hafalan ikut cadangan terenkripsi; rekaman suara
+  tidak ikut cadangan kecuali pengguna memilih dan ukurannya
+  dinyatakan.
+
+**Alur pengguna awam.** Pengguna memilih surah target, membaca
+dan mendengar murottal, menyembunyikan ayat, mencoba mengingat,
+menilai kelancarannya, dan aplikasi menjadwalkan murajaah
+berikutnya.
+
+**Kebutuhan UX.** Huruf Arab besar berharakat, tombol besar,
+bahasa menyemangati, simetris 320dp, terang/gelap terbaca, izin
+mikrofon dijelaskan bahasa awam dan hanya diminta saat merekam.
+
+**Teknis/data.** Jadwal SRS lokal di SQLite, migrasi aman,
+teks ayat dari data Qur'an yang sudah ada, murottal yang sudah
+ada. Rekaman memakai perekam Android, berkas lokal terbatas.
+
+**Lisensi/privasi.** Rekaman suara adalah data pribadi: lokal,
+tanpa unggahan, tanpa analitik. Tidak ada klaim AI atau koreksi
+otomatis.
+
+**Risiko dan mitigasi.**
+
+| Risiko | Mitigasi |
+|---|---|
+| Pengguna mengira aplikasi mengoreksi bacaan | Bahasa jelas: nilai sendiri, bandingkan dengan qari, talaqqi guru tetap terbaik |
+| Izin mikrofon membuat curiga | Minta hanya saat merekam, jelaskan lokal, fitur lain tetap jalan tanpa izin |
+| Jadwal SRS terasa menghakimi | Bahasa menyemangati, target dapat dikecilkan/dimatikan |
+
+**Metrik keberhasilan.** Target hafalan dibuat, murajaah selesai
+per minggu dari laporan sukarela, retensi pemakaian hafalan.
+
+**Definisi selesai.** Target, SRS, sembunyi ayat,
+rekam-bandingkan, pengingat, dan cadangan kemajuan berfungsi
+offline.
+
+Kriteria penerimaan:
+
+- [ ] Target hafalan dan jadwal murajaah berfungsi dan tersimpan.
+- [ ] Sembunyi ayat bertahap dan petunjuk kata awal berfungsi.
+- [ ] Rekam-bandingkan berfungsi lokal; rekaman dapat dihapus.
+- [ ] Tidak ada klaim koreksi AI di UI dan catatan rilis.
+- [ ] Kemajuan ikut cadangan; migrasi data lama aman.
+
+---
+
+### 4.4 v2.4 — Qur'an mendalam offline
+
+**Tujuan.** Membuat Al-Qur'an di Qiblatku dapat dicari dan
+didalami offline: pencarian kata Arab dan Indonesia, tafsir
+ringkas bersumber jelas, tampilan mushaf per halaman.
+
+**Bukan-tujuan.** Tafsir lengkap berjilid, fatwa, terjemahan ayat
+Inggris tanpa sumber berlisensi, streaming konten.
+
+**Fitur dan pekerjaan rinci.**
+
+- Pencarian kata Arab (dengan dan tanpa harakat) dan kata
+  Indonesia pada terjemahan, hasil per ayat dengan sorotan,
+  lompat ke ayat, riwayat pencarian lokal.
+- Tafsir ringkas per ayat dari sumber berlisensi jelas, paket
+  unduhan terpisah agar APK tetap ramping, ukuran paket
+  dinyatakan sebelum unduh, dapat dihapus.
+- Tampilan mushaf per halaman menyerupai cetak, nomor halaman
+  dan juz, lompat halaman/juz, tetap berharakat dan tanda waqaf.
+- Penanda ayat dengan label dan catatan pribadi, terakhir
+  dibaca per surah, ukuran font Arab lebih besar.
+- Asbabun nuzul atau keterangan surah ringkas hanya bila
+  sumbernya berlisensi jelas.
+
+**Alur pengguna awam.** Pengguna mengetik kata Indonesia atau
+Arab, melihat daftar ayat, mengetuk hasil untuk membaca ayat dan
+tafsir ringkasnya, lalu menandainya.
+
+**Kebutuhan UX.** Pencarian cepat di HP spek rendah, huruf Arab
+terbaca, simetris 320dp, terang/gelap terbaca, paket unduhan
+dijelaskan bahasa awam termasuk ukuran dan kuota.
+
+**Teknis/data.** Indeks pencarian lokal dibangun dari teks yang
+sudah ada. Tafsir dan data mushaf per halaman berasal dari API
+Qur'an Kemenag atau sumber lain hanya setelah syarat lisensinya
+dibaca dan mengizinkan bundel/unduhan offline (Bagian 6). Paket
+data berversi dan terverifikasi SHA-256.
+
+**Lisensi/privasi.** Gerbang lisensi adalah syarat tahap ini:
+tanpa izin jelas, tafsir tidak dibundel. Pencarian dan penanda
+lokal, tanpa pengiriman kata kunci ke server.
+
+**Risiko dan mitigasi.**
+
+| Risiko | Mitigasi |
+|---|---|
+| Lisensi tafsir tidak mengizinkan bundel | Paket unduhan sesuai izin, atau tunda tafsir dan kerjakan pencarian/per halaman dulu |
+| Ukuran data membengkak | Paket terpisah, ukuran dinyatakan, dapat dihapus |
+| Pencarian Arab tidak akurat | Uji kata berharakat dan gundul, normalisasi huruf teruji |
+
+**Metrik keberhasilan.** Pencarian dipakai, paket tafsir diunduh,
+keluhan font dan pencarian turun.
+
+**Definisi selesai.** Pencarian Arab dan Indonesia berfungsi
+offline, tafsir ringkas tersedia sesuai lisensi atau ditunda
+dengan catatan jujur, mushaf per halaman berfungsi.
+
+Kriteria penerimaan:
+
+- [ ] Cari kata Arab berharakat dan gundul menemukan ayat benar.
+- [ ] Cari kata Indonesia menemukan ayat benar dan menyorotnya.
+- [ ] Tafsir ringkas bersumber dan berlisensi jelas, atau
+      penundaannya tercatat dengan alasan lisensi.
+- [ ] Mushaf per halaman dengan nomor halaman dan juz berfungsi.
+- [ ] Paket data dapat diunduh, diverifikasi, dan dihapus.
+
+---
+
+### 4.5 v2.5 — Halal dan tempat
+
+**Tujuan.** Membantu pengguna mengecek kehalalan produk lewat
+jalur resmi dan menemukan tempat halal serta masjid dengan label
+sumber yang jujur.
+
+**Bukan-tujuan.** Database sertifikat halal sendiri, scraping
+BPJPH, marketplace, klaim halal/tidak halal dari data sendiri,
+pemesanan makanan.
+
+**Fitur dan pekerjaan rinci.**
+
+- Cek halal resmi: pengguna memasukkan nama produk, pelaku
+  usaha, atau nomor sertifikat, aplikasi membuka pencarian
+  resmi BPJPH dengan kata kunci itu. Penjelasan bahasa awam:
+  hasil resmi ada di situs BPJPH, aplikasi tidak menentukan
+  halal/tidak.
+- Riwayat cek halal lokal dan favorit produk, tanpa akun.
+- Tempat halal dan masjid terdekat dari OpenStreetMap dengan
+  label sumber dan tanggal, saringan, jarak, rute ke aplikasi
+  peta, dan tautan koreksi data.
+- Tautan resmi terkait: SIMAS untuk masjid, BPJPH untuk
+  sertifikat, dengan keterangan sumber.
+- Edukasi ringkas wajib halal bertahap dan cara membaca label,
+  bersumber resmi dan bertanggal.
+
+**Alur pengguna awam.** Pengguna mengetik nama produk, mengetuk
+Cek di situs resmi, melihat hasil sertifikat di BPJPH, kembali
+ke aplikasi. Untuk makan di luar, pengguna melihat tempat halal
+terdekat berlabel sumber OpenStreetMap.
+
+**Kebutuhan UX.** Jelas membedakan hasil resmi BPJPH dan data
+komunitas OpenStreetMap, bahasa awam, simetris 320dp,
+terang/gelap terbaca.
+
+**Teknis/data.** Tautan keluar resmi, kueri OpenStreetMap yang
+sudah ada diperluas ke tempat makan halal bertag jelas, cache
+bertanggal, atribusi ODbL tampil. API BPJPH resmi terbuka tidak
+ditemukan riset, jadi tidak ada integrasi API dan tidak ada
+scraping (Bagian 6).
+
+**Lisensi/privasi.** Lokasi hanya dipakai saat mencari, riwayat
+lokal, tidak ada kata kunci yang dikirim selain ke situs resmi
+atas tindakan pengguna.
+
+**Risiko dan mitigasi.**
+
+| Risiko | Mitigasi |
+|---|---|
+| Pengguna mengira aplikasi yang menentukan halal | Bahasa dan label jelas: penentu resmi BPJPH |
+| Data tempat halal OpenStreetMap tidak lengkap | Label sumber dan tanggal, tautan koreksi, jangan klaim lengkap |
+| Situs resmi berubah | Tautan diuji tiap rilis, pesan gagal bahasa awam |
+
+**Metrik keberhasilan.** Cek halal dibuka, tempat halal dicari,
+laporan data tempat salah.
+
+**Definisi selesai.** Cek halal resmi berfungsi lewat tautan,
+tempat halal/masjid berlabel sumber, edukasi ringkas bersumber.
+
+Kriteria penerimaan:
+
+- [ ] Cek nama produk dan nomor sertifikat membuka pencarian
+      resmi BPJPH.
+- [ ] UI tidak mengklaim halal/tidak dari data sendiri.
+- [ ] Tempat halal terdekat berlabel OpenStreetMap dan tanggal.
+- [ ] Riwayat dan favorit lokal, tanpa akun.
+
+---
+
+### 4.6 v3.0 — Bila ramai
+
+**Tujuan.** Memperluas Qiblatku ke kebutuhan keluarga dan segmen
+lain hanya bila pengguna ramai dan tahap v2.1–v2.5 stabil.
+
+**Syarat pemicu.** Ada bukti permintaan nyata dan berulang,
+tahap sebelumnya stabil, pemilik menyetujui isi yang sensitif
+(fikih muslimah, anak, keuangan), dan biaya tetap nol untuk
+fitur inti.
+
+**Bukan-tujuan.** Komunitas, pembayaran, produk keuangan,
+taaruf, booking, hosting video, AI fatwa (Bagian 7).
+
+**Fitur calon, dipilih pemilik berdasarkan permintaan:**
+
+- Mode anak dan keluarga: hijaiyah, do'a anak, hafalan juz
+  amma, kisah nabi teks/audio bersumber, tanpa iklan dan akun
+  sebagai keunggulan keamanan anak.
+- Mode muslimah dan qadha lanjutan: edukasi haid, nifas,
+  istihadhah per mazhab bersumber, utang puasa dan fidyah,
+  checklist uzur. Wajib peninjauan isi oleh yang kompeten dan
+  disclaimer bukan fatwa atau nasihat medis.
+- Bahasa Arab Qur'ani: kosakata ayat yang sering muncul,
+  flashcard SRS, latihan membaca.
+- Panduan umrah dan haji offline: manasik, do'a, checklist,
+  hitung tabungan. Tanpa booking dan visa.
+- Keuangan syariah edukasi: kalkulator waris/faraid, murabahah,
+  zakat saham, edukasi riba dan akad bersumber. Tanpa produk
+  dan transaksi.
+- Bahasa daerah: terjemahan ayat bahasa daerah paket unduhan
+  dari data Kemenag bila lisensinya jelas, mulai dari yang
+  tersedia dan diminta.
+- Checklist pranikah dan tautan SIMKAH/Bimwin, kartu dakwah
+  ayat/hadits untuk dibagikan, direktori kajian tautan terkurasi
+  tanpa komentar, mode fokus senyap saat sholat, Android TV dan
+  jam masjid sederhana.
+
+**Alur pengguna awam, UX, teknis/data.** Mengikuti prinsip
+Bagian 3: offline-first, bahasa awam, simetris 320dp,
+terang/gelap terbaca, data lokal, paket unduhan terpisah untuk
+konten besar, sumber dan lisensi tercatat.
+
+**Lisensi/privasi.** Isi fikih, anak, dan keuangan wajib sumber
+kompeten dan peninjauan; data anak dan muslimah lokal dan
+privat; tidak ada akun anak.
+
+**Risiko dan mitigasi.**
+
+| Risiko | Mitigasi |
+|---|---|
+| Isi fikih/keuangan keliru | Sumber kompeten, peninjauan, disclaimer, bahasa edukasi bukan fatwa |
+| Cakupan membengkak dan fitur inti terbengkalai | Pemicu ramai, pilih satu bidang per rilis |
+| Konten anak tidak aman | Tanpa akun, iklan, tautan keluar bebas, dan komentar |
+
+**Metrik keberhasilan.** Permintaan yang memicu tahap terjawab,
+tidak ada regresi fitur inti, ukuran, dan baterai.
+
+**Definisi selesai.** Hanya bidang yang pemicunya terpenuhi dan
+disetujui pemilik yang dikerjakan dan dirilis terverifikasi;
+sisanya tetap tercatat ditunda.
+
+Kriteria penerimaan:
+
+- [ ] Pemicu dan persetujuan pemilik tercatat sebelum pekerjaan.
+- [ ] Bidang terpilih bersumber, berlisensi jelas, dan ditinjau
+      bila sensitif.
+- [ ] Fitur inti tetap penuh tanpa akun dan tanpa biaya.
+
+---
+
+## 5. Prioritas ringkas dari riset
+
+**Kerjakan sekarang:** Pusat Keandalan Adzan, kalender penetapan
+Indonesia dan imsakiyah, hafalan SRS rekam-bandingkan, Qur'an
+mendalam offline, cek halal resmi dan tempat berlabel sumber.
+Ditambah dari tabel riset yang dapat menyusul dalam tahap
+terkait: mode muslimah dan qadha, mode anak/keluarga, zakat
+BAZNAS tahun SK, sinkron Wear OS dan widget imsak/terbit, mode
+fokus senyap sholat.
+
+**Kerjakan nanti:** prototipe koreksi kata hafalan offline
+berlabel eksperimental, terjemahan bahasa daerah, bahasa Arab
+Qur'ani, manasik umrah/haji, checklist pranikah, waris dan
+keuangan syariah edukasi, direktori kajian tautan terkurasi,
+kartu dakwah, Android TV/jam masjid.
+
+**Hindari:** Bagian 7.
+
+Perkiraan usaha riset (minggu-orang kasar, pengembang tunggal):
+Pusat Keandalan Adzan 2–4, kalender penetapan 3–5 plus paket
+tahunan, hafalan SRS 4–6, Qur'an mendalam 4–8, cek halal 2–3.
+Angka ini perkiraan riset, bukan janji jadwal.
+
+---
+
+## 6. Sumber data resmi dan syaratnya
+
+| Sumber | Ketersediaan menurut riset | Syarat dan peringatan |
+|---|---|---|
+| SIHAT Kemenag | API jadwal salat, imsakiyah, kalender, kiblat untuk pengembang; data diperbarui mengikuti sidang isbat (https://sihat.kemenag.go.id/) | Pendaftaran, telaah, token pribadi tidak boleh dibagikan, batas permintaan, wajib atribusi Kemenag, token dapat dicabut (https://sihat.kemenag.go.id/pengembang). **Jangan menanam token di APK** karena dapat diekstrak; pakai untuk membangun paket data offline sesuai izin |
+| API Qur'an Kemenag (LPMQ) | JSON teks, terjemahan, tafsir Mushaf Standar Indonesia (https://kemenag.go.id/nasional/ada-api-qur-an-kemenag-akses-mushaf-standar-indonesia-makin-mudah-BXlpk) | Syarat lisensi rinci tidak ditemukan riset; daftar dan baca ketentuan portal sebelum membundel atau mengunduhkan offline |
+| BAZNAS | Kalkulator resmi, nisab penghasilan 85 gram emas per tahun, kadar 2,5%, nisab mengikuti SK Ketua BAZNAS tahun berjalan (https://cintazakat.baznas.go.id/kalkulator) | Tampilkan tahun SK dan tautan resmi; angka berubah tahunan; jangan menerima pembayaran zakat |
+| SIMAS Kemenag | Direktori resmi masjid dan mushalla, gratis diakses, 320.219 masjid dan 396.540 mushalla terdaftar saat riset dibaca (https://simas.kemenag.go.id/?hl=id-ID) | API publik atau ekspor berlisensi **tidak ditemukan**; jangan scraping massal tanpa izin; gunakan tautan keluar dan OpenStreetMap untuk terdekat |
+| BPJPH | Pencarian sertifikat halal publik berdasarkan nama produk, pelaku usaha, nomor sertifikat | API resmi terbuka **tidak ditemukan**; gunakan tautan resmi, jangan scraping, jangan membuat database sertifikat sendiri, jangan mengklaim halal/tidak |
+| OpenStreetMap | Data ODbL, bebas pakai termasuk komersial dengan atribusi; database turunan yang didistribusikan harus share-alike (https://www.openstreetmap.org/copyright/bg) | Layanan kueri publik punya batas dan tanpa jaminan uptime; cache hasil, User-Agent jelas, atribusi terlihat, label sumber dan tanggal |
+| Muhammadiyah KHGT | Kalender Hijriah Global Tunggal berlaku Muhammadiyah sejak 1447 H (https://muhammadiyah.or.id/2026/01/seberapa-penting-kalender-hijriah-global-tunggal-untuk-penentuan-awal-bulan/) | Cantumkan sumber dan tahun penetapan; bedakan dari sidang isbat pemerintah |
+| MP3Quran.net | Murottal saat ini, izin umum situs untuk memakai tautannya | Hak qari/penerbit tidak dirinci; siapkan sumber pengganti bila pemegang hak keberatan; jangan menghosting ulang |
+| Tanzil dan Kemenag RI | Teks Uthmani CC BY 3.0, terjemahan Kemenag via Tanzil non-komersial, metadata CC BY | Atribusi wajib; komersialisasi mewajibkan penggantian terjemahan atau izin |
+
+Aturan umum: verifikasi lisensi di sumber aslinya sebelum
+memakai, catat di CREDITS.md dan layar Sumber & terima kasih,
+jangan menanam token atau kredensial di APK dan repo, jangan
+scraping tanpa izin, hormati batas laju layanan publik.
+
+---
+
+## 7. Daftar hindari
+
+Fitur berikut **tidak dikerjakan** dalam peta jalan ini. Membukanya
+kembali memerlukan keputusan pemilik tertulis dan peninjauan
+biaya, regulasi, moderasi, dan keselamatan:
+
+- Komunitas, forum, dan chat pengguna.
+- Kajian live dan setor bacaan ke ustadz di dalam aplikasi.
+- Marketplace dan booking umrah/haji, visa, dan travel.
+- Menerima zakat, infak, sedekah, dan pembayaran apa pun.
+- Produk dan transaksi keuangan syariah.
+- Taaruf dan matchmaking.
+- Hosting video dakwah dan konten streaming sendiri.
+- Database halal hasil scraping dan klaim halal sendiri.
+- AI fatwa dan chat agama yang menjawab hukum.
+- Papan peringkat publik ibadah dan lomba poin.
+- Iklan dan langganan yang mengunci fitur dasar.
+- Koreksi tajwid AI yang diklaim akurat sebelum terbukti.
+- Akun wajib untuk fitur inti dan sinkronisasi server berbayar.
+
+Alasannya sama: server, moderasi, regulasi pembayaran dan
+keuangan, lisensi konten, keselamatan pengguna, dan merusak
+janji tanpa iklan dan tanpa akun yang menjadi keunggulan
+Qiblatku.
+
+---
+
+## 8. Tabel keputusan pemilik
+
+Agent tidak boleh mengarang jawaban tabel ini. Tanyakan pemilik
+atau tandai usulan.
+
+| Keputusan | Pilihan | Status | Menghalangi |
+|---|---|---|---|
+| Distribusi: Play Store, F-Droid, verifikasi pengembang Android | Tetap GitHub Releases, daftar F-Droid bila lisensi lolos, buat akun Play Store bila ada dana, registrasi verifikasi pengembang | Play Store ditunda karena biaya; evaluasi tertulis di v2.1 | Jangkauan dan kepercayaan jangka panjang, bukan tahap aktif |
+| Cadangan kunci rilis oleh pemilik | Pemilik menyimpan cadangan terenkripsi keystore dan kredensial di dua tempat aman | Terbuka, penting | Keamanan pembaruan semua tahap |
+| Lisensi kode sumber repo publik | Tanpa lisensi (semua hak dilindungi), MIT, Apache-2.0, GPL, atau lain; perhatikan lisensi konten dan aset yang berbeda | Terbuka; repo sudah publik tanpa keputusan lisensi tercatat | Kontribusi luar, F-Droid, penggunaan ulang kode |
+| Sumber tafsir Qur'an mendalam | API Qur'an Kemenag, sumber lain berlisensi jelas, atau tunda tafsir | Terbuka, gerbang lisensi | v2.4 bagian tafsir |
+| Data penetapan resmi | Paket dari pengumuman Kemenag dan Muhammadiyah, SIHAT sesuai izin, atau perkiraan berlabel | Terbuka | v2.2 |
+| Acuan kalender bawaan | Pemerintah, Muhammadiyah, atau tanya saat pertama kali | Terbuka | v2.2 pengalaman awal |
+| Sumber murottal jangka panjang | Tetap MP3Quran, cari sumber berizin tertulis, atau unduhan pilihan pengguna | Terbuka | Keberlanjutan murottal |
+| Komersial atau tetap gratis | Tetap gratis non-komersial atau komersial kelak | Ditunda; saat ini gratis | Terjemahan Kemenag wajib ditinjau sebelum komersial |
+| Bidang v3.0 pertama | Anak/keluarga, muslimah, bahasa Arab, umrah/haji, keuangan edukasi, bahasa daerah | Menunggu pemicu ramai | v3.0 |
+| Kontak dukungan dan URL privasi publik | Email/WhatsApp dukungan, halaman privasi di repo atau situs gratis | Terbuka | Dukungan pengguna dan distribusi lebih luas |
+
+Keputusan terpenting saat ini: **cadangan kunci rilis oleh
+pemilik** dan **evaluasi distribusi/verifikasi pengembang**,
+karena keduanya menentukan aplikasi dapat terus diperbarui dan
+dipasang pengguna. Berikutnya lisensi kode sumber repo publik dan
+sumber tafsir sebagai gerbang v2.4.
+
+---
+
+## 9. Daftar periksa agent sebelum menyatakan tahap selesai
+
+- [ ] Baca PRD.md, PRD-LANJUTAN.md, dokumen ini, README.md, dan
+      CREDITS.md; kerjakan sesuai tahap dan perbarui kotak
+      centang status Bagian 4.
+- [ ] Prinsip Bagian 3 tidak mundur: biaya nol, tanpa
+      iklan/akun/server untuk fitur inti, offline-first, UI
+      bersih dari catatan dev, tanpa emoji ikon SVG, simetris
+      320dp, bahasa awam, konten berlisensi jelas, Play Store
+      ditunda.
+- [ ] Aturan permanen lama tetap berlaku: nama tempat GPS,
+      ilustrasi kartu dan widget pagi/siang/sore/malam, tema
+      gelap terbaca, basmalah bukan ayat, tanda baca Qur'an
+      lengkap, kalender Masehi untuk orang awam, tombol
+      jeda/berhenti per ayat dan layar tetap di ayat yang diklik,
+      masjid terdekat benar-benar menemukan hasil.
+- [ ] Data baru tersimpan lokal, ikut cadangan bila relevan,
+      migrasi teruji tidak menghapus data lama.
+- [ ] Sumber data dan konten baru diverifikasi lisensinya di
+      sumber asli, tercatat di CREDITS.md dan layar kredit;
+      tidak ada token di APK atau repo; tidak ada scraping tanpa
+      izin.
+- [ ] Label resmi/perkiraan dan sumber/tanggal data tampil jujur
+      di UI.
+- [ ] Unit test Kotlin dan Rust lolos, termasuk uji fitur baru
+      dan regresi bug lama.
+- [ ] Pratinjau 320dp terang dan gelap layar baru/berubah dibuat
+      dan diinspeksi visual; tidak ada teks terpotong/bertumpuk.
+- [ ] APK release terverifikasi: versionCode naik, versionName
+      sesuai tahap, `debuggable=false`, multi-ABI,
+      aapt/apksigner/zipalign lolos, sidik jari sertifikat sama
+      persis dengan rilis sebelumnya agar dapat dipasang menimpa
+      tanpa menghapus data.
+- [ ] Hal yang bergantung pada perangkat dinyatakan jujur:
+      teruji di perangkat apa, atau belum teruji dan menunggu
+      uji pengguna. Matriks uji v2.1 diperbarui.
+- [ ] README.md, CREDITS.md, dokumen ini, dan catatan rilis
+      diperbarui; keterbatasan dan keputusan terbuka dinyatakan
+      apa adanya.
+- [ ] APK dibagikan lewat GitHub Releases dan tautan unduhan
+      dengan masa berlaku, catatan siapa pun yang punya tautan
+      dapat mengunduh, ringkasan perubahan Bahasa Indonesia,
+      ukuran, SHA-256, dan permintaan uji dari perangkat
+      pengguna.
+- [ ] Perubahan teks repo diunggah ke GitHub dan diverifikasi
+      terbaca kembali; aset biner penting diunggah per folder
+      bila berubah.
+
+---
+
+## 10. Sumber riset
+
+Dibaca 27 Desember 2026 lewat web index. Tautan utama:
+
+- Muslim Pro: https://play.google.com/store/apps/details?id=com.bitsmedia.android.muslimpro&hl=id&gl=US
+- Umma: https://play.google.com/store/apps/details?id=com.muslim.android&hl=in&gl=id
+- ShalatKu: https://play.google.com/store/apps/details?id=com.kodelokus.prayertime&hl=id
+- Jadwal Sholat Dalfindo: https://play.google.com/store/apps/details?id=com.andi.waktusholatdankiblat&hl=id
+- Al-Qur'an Indonesia: https://play.google.com/store/apps/details?id=com.andi.alquran.id&hl=in&gl=US
+- Athan: https://play.google.com/store/apps/details?id=com.athan&hl=id&gl=US
+- Qur'an Kemenag: https://play.google.com/store/apps/details?id=com.quran.kemenag&hl=id
+- SIHAT Kemenag: https://sihat.kemenag.go.id/ dan https://sihat.kemenag.go.id/pengembang
+- SIMAS Kemenag: https://simas.kemenag.go.id/?hl=id-ID
+- BAZNAS: https://cintazakat.baznas.go.id/kalkulator
+- API Qur'an Kemenag: https://kemenag.go.id/nasional/ada-api-qur-an-kemenag-akses-mushaf-standar-indonesia-makin-mudah-BXlpk
+- KHGT Muhammadiyah: https://muhammadiyah.or.id/2026/01/seberapa-penting-kalender-hijriah-global-tunggal-untuk-penentuan-awal-bulan/
+- OpenStreetMap: https://www.openstreetmap.org/copyright/bg
+- Tarteel: https://apps.apple.com/ca/app/tarteel-ai-quran-memorization/id1391009396
+- Qara'a: https://apps.apple.com/id/app/qaraa-1-belajar-ngaji-quran/id1520521429?l=id
+- Verifikasi pengembang Android: https://droidports.com/guides/android-sideloading-rules-developer-verification/
+
+Yang tidak ditemukan riset dan tidak boleh dikarang agent:
+survei representatif fitur paling dicari, API publik berlisensi
+jelas untuk SIMAS dan BPJPH, syarat lisensi rinci API Qur'an
+Kemenag, dan bukti pengguna publik Qiblatku.

@@ -1,5 +1,13 @@
 # PRD Lanjutan — Pengembangan Qiblatku Setelah v1.0.1
 
+> **Penunjuk:** pengembangan setelah v2.0.0 ada di
+> [PRD-V2.1.md](PRD-V2.1.md), disusun dari riset mendalam
+> kebutuhan aplikasi Muslim Indonesia pada 27 Desember 2026
+> (v2.1 keandalan adzan, v2.2 kalender penetapan Indonesia,
+> v2.3 hafalan SRS, v2.4 Qur'an mendalam, v2.5 halal, v3.0 bila
+> ramai). Dokumen ini tetap menjadi catatan v1.1–v2.0 dan aturan
+> permanen pemilik.
+
 > **Dokumen ini adalah pengingat untuk agent/pengembang yang melanjutkan
 > Qiblatku setelah v1.0.1.** Ini kelanjutan [PRD.md](PRD.md) (peta jalan
 > v0.2–v1.0, sebagian besar sudah dikerjakan). Baca PRD.md untuk aturan
