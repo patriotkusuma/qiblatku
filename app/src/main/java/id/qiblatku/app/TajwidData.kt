@@ -1228,3 +1228,128 @@ object TajwidData {
         }
     }
 }
+
+/**
+ * Logika murni penyajian bacaan tajwid (v2.0.4): teks pelajaran
+ * tidak lagi ditumpuk sebagai dinding paragraf. Satu pelajaran
+ * dibuka per bagian pendek — inti, materi per paragraf yang
+ * dipecah menjadi poin kalimat, contoh ayat satu per halaman,
+ * ingat ini, lalu latihan. Materi tidak dikurangi: poin-poin
+ * [points] bila digabung kembali sama dengan paragraf aslinya.
+ */
+object TajwidReadingLogic {
+
+    /** Jenis halaman satu pelajaran, urut tampilnya. */
+    enum class PageKind { INTI, MATERI, CONTOH, ISTILAH, INGAT, LATIHAN }
+
+    /**
+     * Pecah satu paragraf menjadi poin-poin kalimat pendek.
+     * Kalimat sangat panjang dipecah lagi pada titik koma agar
+     * satu poin tetap ringan dibaca di layar kecil. Isi tidak
+     * berubah, hanya batas tampilnya.
+     */
+    fun points(paragraph: String): List<String> {
+        val sentences = mutableListOf<String>()
+        var start = 0
+        var i = 0
+        while (i < paragraph.length) {
+            val c = paragraph[i]
+            val next = paragraph.getOrNull(i + 1)
+            // Akhir kalimat: titik/tanda seru/tanya diikuti spasi
+            // dan huruf besar atau huruf Arab, bukan singkatan
+            // seperti "QS." yang diikuti nama surah tetap kalimat
+            // sama bila sesudahnya angka.
+            if ((c == '.' || c == '!' || c == '?') && next == ' ') {
+                val after = paragraph.getOrNull(i + 2)
+                val boundary = after != null &&
+                    (after.isUpperCase() || after in '؀'..'ۿ')
+                if (boundary) {
+                    sentences += paragraph.substring(start, i + 1).trim()
+                    start = i + 2
+                    i = start
+                    continue
+                }
+            }
+            i++
+        }
+        val tail = paragraph.substring(start).trim()
+        if (tail.isNotEmpty()) sentences += tail
+        // Kalimat kepanjangan dipecah pada titik koma/koma,
+        // digabung kembali per potongan yang muat. Tanda baca
+        // asli dipertahankan pada akhir tiap potongan.
+        val result = mutableListOf<String>()
+        for (sentence in sentences) {
+            if (sentence.length <= 190) {
+                result += sentence
+                continue
+            }
+            val pieces = sentence.split(Regex("(?<=[;,]) "))
+            var chunk = ""
+            for (piece in pieces) {
+                val candidate =
+                    if (chunk.isEmpty()) piece else "$chunk $piece"
+                if (candidate.length <= 190 || chunk.isEmpty()) {
+                    chunk = candidate
+                } else {
+                    result += chunk.trim()
+                    chunk = piece
+                }
+            }
+            if (chunk.isNotBlank()) result += chunk.trim()
+        }
+        return result.filter { it.isNotBlank() }
+    }
+
+    /**
+     * Kalimat peringatan/kesalahan umum dari isi pelajaran:
+     * kalimat yang memuat kata jangan, tidak boleh, kesalahan,
+     * atau hati-hati. Ditampilkan di halaman Ingat ini.
+     */
+    fun warnings(paragraphs: List<String>): List<String> {
+        val markers = listOf(
+            "jangan", "tidak boleh", "kesalahan", "hati-hati",
+            "do not", "don't", "never", "mistake", "careful"
+        )
+        return paragraphs.flatMap { points(it) }
+            .filter { point ->
+                markers.any { point.lowercase().contains(it) }
+            }
+            .distinct()
+            .take(4)
+    }
+
+    /**
+     * Daftar jenis halaman satu pelajaran. Pelajaran glosarium
+     * memakai halaman ISTILAH (beberapa istilah per halaman)
+     * menggantikan halaman contoh.
+     */
+    fun pages(
+        bodyCount: Int,
+        exampleCount: Int,
+        termCount: Int
+    ): List<PageKind> {
+        val result = mutableListOf(PageKind.INTI)
+        repeat(bodyCount.coerceAtLeast(0)) { result += PageKind.MATERI }
+        if (termCount > 0) {
+            repeat(termPages(termCount)) { result += PageKind.ISTILAH }
+        } else {
+            repeat(exampleCount.coerceAtLeast(0)) {
+                result += PageKind.CONTOH
+            }
+        }
+        result += PageKind.INGAT
+        result += PageKind.LATIHAN
+        return result
+    }
+
+    /** Istilah per halaman glosarium: tiga agar tidak menumpuk. */
+    const val TERMS_PER_PAGE = 3
+
+    fun termPages(termCount: Int): Int =
+        if (termCount <= 0) 0
+        else (termCount + TERMS_PER_PAGE - 1) / TERMS_PER_PAGE
+
+    /** Indeks halaman dijaga tetap dalam rentang sah. */
+    fun clampPage(page: Int, total: Int): Int =
+        if (total <= 0) 0 else page.coerceIn(0, total - 1)
+}

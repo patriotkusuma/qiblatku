@@ -153,6 +153,16 @@ sebelum menyatakan tahap selesai.
     sumber yang diwajibkan lisensi secara ringkas di layar
     Kredit/Sumber, keterangan privasi sederhana, versi aplikasi di
     Tentang, dan pesan kesalahan bahasa awam.
+12. **Teks belajar tidak menumpuk** (permintaan pengguna
+    2026-12-28: "text nya terlalu numpuk"). Pelajaran tajwid dan
+    materi belajar panjang lain dibuka per bagian pendek: inti
+    satu kalimat besar, materi poin kalimat pendek di kartu,
+    contoh satu per halaman, ingat ini/kesalahan umum, latihan,
+    kuis; ada penanda kemajuan bagian dan tombol Kembali/Lanjut.
+    Tipografi lega di 320dp, huruf Arab besar berharakat, istilah
+    asing diberi arti awam, daftar pelajaran kartu ringkas.
+    Materi, kemajuan, dan kuis tidak boleh berkurang karena
+    perubahan tampilan.
 
 ### 1.3 Batasan yang tetap berlaku dan harus dinyatakan jujur
 
@@ -1016,6 +1026,12 @@ Kriteria penerimaan:
       diputar di layar tajwid dengan jeda/lanjut/berhenti,
       berhenti saat pindah pelajaran, ID pelajaran lama dan
       kemajuan pengguna tidak berubah.
+- [x] v2.0.4: tampilan teks Belajar Tajwid dirombak per halaman
+      bagian (inti, materi poin pendek, contoh satu per halaman,
+      ingat ini/kesalahan umum, latihan dan kuis) dengan penanda
+      Bagian x dari y, warna aksen per tahap, chip hukum, dan
+      daftar pelajaran kartu ringkas. Materi 21 pelajaran,
+      kemajuan, kuis, dan tombol dengar di tempat tidak berubah.
 - [ ] Repo Git lokal siap; unggahan isi teks ke repo publik
       https://github.com/patriotkusuma/qiblatku ditolak 403,
       aplikasi GitHub Muse belum diberi akses ke repo itu.

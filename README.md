@@ -13,6 +13,16 @@ Aplikasi Android jadwal sholat, kiblat, Al-Qur'an, murottal,
 tajwid, dan masjid terdekat". Topik: `android`, `kotlin`, `rust`,
 `prayer-times`, `qibla`, `quran`.
 
+**v2.0.4** merombak tampilan teks Belajar Tajwid agar tidak
+menumpuk: satu pelajaran dibuka per halaman bagian pendek —
+inti satu kalimat besar, materi poin kalimat di kartu, contoh
+ayat satu per halaman dengan cara membaca langkah demi
+langkah, ingat ini dan kesalahan umum, lalu latihan dan kuis —
+dengan penanda Bagian x dari y, tombol Kembali/Lanjut, warna
+aksen per tahap, dan daftar pelajaran kartu ringkas. Materi
+21 pelajaran, kemajuan, kuis, dan tombol dengar contoh di
+layar tajwid tidak berubah.
+
 **v2.0.3** memperkaya Belajar Tajwid dan memperbaiki tombol
 dengarnya: 21 pelajaran bertahap dalam 4 tahap (sifat huruf,
 idgham, hamzah washal dan lam ta'rif, mad cabang, qalqalah,
@@ -49,7 +59,7 @@ otomatis dari folder `landing/`).
 
 ## Pasang APK
 
-Unduh `Qiblatku-v2.0.3-release.apk` dari GitHub Releases atau
+Unduh `Qiblatku-v2.0.4-release.apk` dari GitHub Releases atau
 tautan rilis resmi, lalu buka berkasnya di HP (izinkan instal
 dari sumber tidak dikenal bila diminta). Syarat: Android 8
 (API 26) atau lebih baru, arm64-v8a atau armeabi-v7a. APK ini
