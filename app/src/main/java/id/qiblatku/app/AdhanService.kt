@@ -29,6 +29,7 @@ class AdhanService : Service() {
     private var player: MediaPlayer? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var audioFocusRequest: AudioFocusRequest? = null
+    private var prayerNameForLog: String = "Sholat"
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -39,6 +40,7 @@ class AdhanService : Service() {
             return START_NOT_STICKY
         }
         val prayerName = intent?.getStringExtra(AdhanScheduler.EXTRA_PRAYER_NAME) ?: "Sholat"
+        prayerNameForLog = prayerName
         startForegroundWithNotification(prayerName)
         playAdhan()
         return START_NOT_STICKY
@@ -144,7 +146,10 @@ class AdhanService : Service() {
             mp.prepare()
             mp.start()
             player = mp
+            AdhanLog.played(this, prayerNameForLog)
         } catch (_: Exception) {
+            AdhanLog.failed(this, prayerNameForLog)
+            AdhanFallbackNotification.show(this, prayerNameForLog)
             stopPlayback()
         }
     }

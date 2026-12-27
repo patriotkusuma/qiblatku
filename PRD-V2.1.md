@@ -9,7 +9,18 @@ pertentangan, aturan permanen pemilik di PRD-LANJUTAN Bagian 1.2
 dan keputusan pemilik terbaru yang menang; catat perubahan di
 dokumen ini.
 
-**Status:** usulan peta jalan, belum ada tahap yang dikerjakan.
+**Status:** v2.0.1 (27 Desember 2026) mengerjakan perbaikan awal
+keandalan adzan dari laporan pemilik di POCO M3 (Xiaomi MIUI):
+adzan tidak jalan saat aplikasi ditutup. Akar paling mungkin dari
+kode: izin alarm tepat waktu Android 12+ belum tentu aktif sehingga
+alarm jatuh ke tidak-eksak tanpa peringatan di Beranda, dan MIUI
+dapat menolak pemutar latar tanpa jejak. v2.0.1 menambah peringatan
+izin Beranda, catatan adzan terjadwal/berbunyi/gagal di Bantuan,
+pemberitahuan cadangan, uji adzan 1 menit, dan panduan MIUI
+(Mulai otomatis nyala, Penghemat baterai Tanpa batasan, kunci di
+aplikasi terakhir, notifikasi dan alarm tepat waktu diizinkan).
+POCO M3 masuk matriks uji v2.1; hasil uji perangkat pemilik
+menunggu. Tahap v2.1 penuh belum selesai.
 Pemilik meminta PRD ini dibuat pada 27 Desember 2026 setelah
 melihat ringkasan riset; urutan tahap di bawah adalah rekomendasi
 riset yang dapat diubah pemilik.

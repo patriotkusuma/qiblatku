@@ -60,6 +60,41 @@ class ScheduleLogicTest {
     }
 
     @Test
+    fun allFiveAlarmsRemainScheduledWhenAppClosed() {
+        val now = millisAt(0, 3, 0)
+        val today = intArrayOf(256, 337, 716, 923, 1090, 1167)
+        val alarms = ScheduleLogic.upcomingAlarms(
+            now, today, today, enabled = ScheduleLogic.OBLIGATORY.toSet()
+        )
+        assertEquals(listOf(0, 2, 3, 4, 5), alarms.map { it.first })
+        assertTrue(alarms.all { it.second > now })
+        assertEquals(alarms.map { it.second }.sorted(), alarms.map { it.second })
+    }
+
+    @Test
+    fun afterAdhanFiresNextDayAlarmIsScheduled() {
+        val firedAt = millisAt(0, 18, 10)
+        val next = ScheduleLogic.nextOccurrenceMillis(
+            firedAt, 18 * 60 + 10, 18 * 60 + 11
+        )
+        assertEquals(millisAt(1, 18, 11), next)
+    }
+
+    @Test
+    fun bootOrClockChangeRecomputesFromNewNow() {
+        val today = intArrayOf(256, 337, 716, 923, 1090, 1167)
+        val beforeBoot = ScheduleLogic.upcomingAlarms(
+            millisAt(0, 11, 0), today, today, ScheduleLogic.OBLIGATORY.toSet()
+        )
+        val afterClockJump = ScheduleLogic.upcomingAlarms(
+            millisAt(0, 16, 0), today, today, ScheduleLogic.OBLIGATORY.toSet()
+        )
+        assertEquals(millisAt(0, 11, 56), beforeBoot.first { it.first == 2 }.second)
+        assertEquals(millisAt(1, 11, 56), afterClockJump.first { it.first == 2 }.second)
+        assertTrue(afterClockJump.all { it.second > millisAt(0, 16, 0) })
+    }
+
+    @Test
     fun upcomingAlarmsOnlyEnabledAndAlwaysFuture() {
         val now = millisAt(0, 13, 0)
         val today = intArrayOf(256, 337, 716, 923, 1090, 1167)

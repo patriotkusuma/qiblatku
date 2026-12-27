@@ -11,8 +11,8 @@ android {
         applicationId = "id.qiblatku.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 14
-        versionName = "2.0.0"
+        versionCode = 15
+        versionName = "2.0.1"
 
         // Inti Rust dikompilasi untuk arm64 dan armeabi-v7a (HP lama).
         ndk {

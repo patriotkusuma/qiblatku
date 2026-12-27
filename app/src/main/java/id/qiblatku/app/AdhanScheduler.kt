@@ -103,6 +103,12 @@ object AdhanScheduler {
             for ((idx, triggerAt) in alarms) {
                 setAlarm(alarmManager, triggerAt, adhanPendingIntent(context, idx))
             }
+            alarms.minByOrNull { it.second }?.let { (idx, triggerAt) ->
+                AdhanLog.scheduled(
+                    context, ScheduleLogic.PRAYER_NAMES[idx], triggerAt,
+                    canScheduleExact(context)
+                )
+            }
             for (idx in ScheduleLogic.OBLIGATORY) {
                 if (idx !in settings.enabledPrayers()) {
                     alarmManager.cancel(adhanPendingIntent(context, idx))
@@ -330,7 +336,9 @@ object AdhanScheduler {
             context, REQ_TEST_ADHAN, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        setAlarm(alarmManager, System.currentTimeMillis() + 60_000, pi)
+        val triggerAt = System.currentTimeMillis() + 60_000
+        setAlarm(alarmManager, triggerAt, pi)
+        AdhanLog.scheduled(context, "Uji Coba", triggerAt, canScheduleExact(context))
     }
 
     /** Uji pengingat: notifikasi pengingat muncul 15 detik lagi. */

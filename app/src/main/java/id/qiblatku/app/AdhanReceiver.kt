@@ -20,6 +20,7 @@ class AdhanReceiver : BroadcastReceiver() {
             )
         }
         val prayerName = intent.getStringExtra(AdhanScheduler.EXTRA_PRAYER_NAME) ?: "Sholat"
+        AdhanLog.fired(context, prayerName)
         val serviceIntent = Intent(context, AdhanService::class.java).apply {
             action = AdhanService.ACTION_PLAY
             putExtra(AdhanScheduler.EXTRA_PRAYER_NAME, prayerName)
@@ -31,8 +32,11 @@ class AdhanReceiver : BroadcastReceiver() {
                 context.startService(serviceIntent)
             }
         } catch (_: Exception) {
-            // Bila sistem menolak memulai layanan (mis. pembatasan latar
-            // belakang OEM), penjadwalan ulang di bawah tetap berjalan.
+            // MIUI dan pembatasan latar belakang lain dapat menolak
+            // layanan. Catat kegagalan dan tampilkan pemberitahuan
+            // besar agar waktu sholat tidak hilang diam-diam.
+            AdhanLog.failed(context, prayerName)
+            AdhanFallbackNotification.show(context, prayerName)
         }
         // Jadwalkan kemunculan berikutnya (besok) untuk semua sholat.
         AdhanScheduler.scheduleAll(context)

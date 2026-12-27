@@ -1015,6 +1015,65 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     // =====================================================================
 
 
+
+    /** Peringatan Beranda bila adzan berisiko tidak berbunyi. */
+    private fun buildAdhanWarningCard(): View? {
+        val summary = permissionSummary()
+        if (summary.allImportantOk()) return null
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(themed("#FFF3D6"), 22f)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+        }
+        card.addView(sectionHeader(R.drawable.ic_bell_ring, "Adzan belum siap berbunyi"))
+        card.addView(spacer(6))
+        card.addView(text(
+            "Masih perlu: " + summary.missingLabels().joinToString(", ") +
+                ". Di HP Xiaomi/POCO, nyalakan juga Mulai otomatis " +
+                "untuk Qiblatku dan kunci Qiblatku di aplikasi terakhir.",
+            13f, themed("#6B4E0E")
+        ))
+        card.addView(spacer(10))
+        card.addView(actionButton(
+            "Perbaiki izin adzan", R.drawable.ic_shield, tealBg, Color.WHITE
+        ) { showScreen(Screen.HELP) })
+        return card
+    }
+
+    private fun adhanLogLabel(): String {
+        fun stamp(millis: Long): String {
+            if (millis <= 0L) return "belum ada"
+            val cal = java.util.Calendar.getInstance().apply { timeInMillis = millis }
+            return String.format(
+                java.util.Locale.US, "%02d/%02d %02d:%02d",
+                cal.get(java.util.Calendar.DAY_OF_MONTH),
+                cal.get(java.util.Calendar.MONTH) + 1,
+                cal.get(java.util.Calendar.HOUR_OF_DAY),
+                cal.get(java.util.Calendar.MINUTE)
+            )
+        }
+        val next = if (AdhanLog.nextAt(this) > 0L) {
+            "Adzan berikutnya ${AdhanLog.nextName(this)} pukul " +
+                stamp(AdhanLog.nextAt(this)) +
+                if (AdhanLog.nextExact(this)) " (tepat waktu)." else
+                    " (belum tepat waktu, izinkan alarm tepat waktu)."
+        } else {
+            "Adzan berikutnya belum terjadwal."
+        }
+        val last = when {
+            AdhanLog.playedAt(this) >= AdhanLog.failedAt(this) &&
+                AdhanLog.playedAt(this) > 0L ->
+                "Terakhir berbunyi ${stamp(AdhanLog.playedAt(this))}."
+            AdhanLog.failedAt(this) > 0L ->
+                "Terakhir gagal berbunyi ${stamp(AdhanLog.failedAt(this))}. " +
+                    "Periksa izin dan hemat baterai di bawah."
+            AdhanLog.firedAt(this) > 0L ->
+                "Terakhir waktunya tiba ${stamp(AdhanLog.firedAt(this))}."
+            else -> "Belum ada adzan yang tercatat berbunyi."
+        }
+        return "$next $last"
+    }
+
     private fun buildHome(): View {
         val (scroll, col) = scrollColumn()
 
@@ -1057,6 +1116,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         }
         header.addView(bell, LinearLayout.LayoutParams(dp(44), dp(44)))
         col.addView(header)
+        buildAdhanWarningCard()?.let { warning ->
+            col.addView(spacer(12))
+            col.addView(warning)
+        }
         col.addView(spacer(14))
 
         // Pil Ibadah / Belajar: dua separuh sama lebar, ikon + label di tengah
@@ -9091,7 +9154,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         })
         col.addView(spacer(6))
         col.addView(text(
-            "Qiblatku v2.0.0 • Jadwal Sholat & Arah Kiblat",
+            "Qiblatku v2.0.1 • Jadwal Sholat & Arah Kiblat",
             15f, ink, bold = true
         ).apply { setPadding(dp(54), 0, 0, 0) })
         col.addView(text(
@@ -9147,8 +9210,28 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             R.drawable.ic_help, cardColor, ink
         ) { showBatteryGuideDialog() })
         permCard.addView(spacer(10))
+        permCard.addView(text(adhanLogLabel(), 12.5f, muted))
+        permCard.addView(spacer(10))
+        permCard.addView(actionButton(
+            "Uji adzan 1 menit lagi", R.drawable.ic_timer, tealBg, Color.WHITE
+        ) {
+            ensureNotificationPermission()
+            AdhanScheduler.scheduleTest(this@MainActivity)
+            toast("Adzan uji dijadwalkan 1 menit lagi — tutup aplikasi dari aplikasi terakhir")
+            showScreen(Screen.HELP)
+        })
+        permCard.addView(spacer(10))
         permCard.addView(text(
-            "Bila aplikasi dihentikan paksa dari pengaturan HP, atau HP mati, adzan tidak bisa berbunyi sampai aplikasi dibuka lagi.",
+            "Khusus Xiaomi/POCO (MIUI): Pengaturan > Aplikasi > " +
+                "Kelola aplikasi > Qiblatku > Mulai otomatis: nyalakan. " +
+                "Lalu Penghemat baterai: Tanpa batasan. Terakhir buka " +
+                "aplikasi terakhir, tekan lama Qiblatku, lalu ketuk " +
+                "ikon gembok agar tidak dibersihkan.",
+            12.5f, muted
+        ))
+        permCard.addView(spacer(8))
+        permCard.addView(text(
+            "Bila aplikasi dihentikan paksa dari pengaturan HP, atau HP mati, adzan tidak bisa berbunyi sampai aplikasi dibuka lagi. Menutup dari aplikasi terakhir biasa tidak masalah.",
             12f, muted
         ))
         col.addView(permCard)
@@ -9198,8 +9281,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             tealBg, Color.WHITE
         ) {
             val report = V11Logic.diagnosticReport(
-                appVersion = "1.4.1",
-                versionCode = 12,
+                appVersion = "2.0.1",
+                versionCode = 15,
                 androidVersion = Build.VERSION.RELEASE ?: "?",
                 sdkInt = Build.VERSION.SDK_INT,
                 manufacturer = Build.MANUFACTURER ?: "?",
@@ -9216,7 +9299,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             cardColor, ink
         ) {
             shareText(
-                V11Logic.bugReportTemplate("1.4.1"),
+                V11Logic.bugReportTemplate("2.0.1"),
                 "Bagikan contoh laporan masalah Qiblatku"
             )
         })

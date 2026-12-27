@@ -42,9 +42,10 @@ object V11Logic {
                     "Buka Pengaturan HP, pilih Aplikasi, lalu Kelola aplikasi, dan pilih Qiblatku.",
                     "Pilih Penghemat baterai, lalu ubah menjadi Tidak ada batasan.",
                     "Kembali, pilih Mulai otomatis, lalu nyalakan untuk Qiblatku.",
-                    "Buka aplikasi Keamanan, pilih Izin, lalu Mulai otomatis, dan pastikan Qiblatku menyala."
+                    "Buka aplikasi Keamanan, pilih Izin, lalu Mulai otomatis, dan pastikan Qiblatku menyala.",
+                    "Buka aplikasi terakhir, tekan lama Qiblatku, lalu ketuk ikon gembok agar Qiblatku tidak dibersihkan."
                 ),
-                "Di Xiaomi, dua pengaturan yang paling sering menahan adzan adalah Penghemat baterai dan Mulai otomatis."
+                "Di Xiaomi/POCO, pengaturan yang paling sering menahan adzan adalah Penghemat baterai, Mulai otomatis, dan pembersihan aplikasi terakhir."
             )
             "oppo" in key || "realme" in key || "oneplus" in key -> BatteryGuide(
                 "Oppo / Realme / OnePlus",
