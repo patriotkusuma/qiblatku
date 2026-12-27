@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Qiblatku" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/cream</item>
+        <item name="android:statusBarColor">@color/cream</item>
+        <item name="android:navigationBarColor">@color/cream</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#0B6B74</item>
+        <item name="android:colorPrimary">#0B6B74</item>
+        <item name="android:textColorPrimary">#2E2A23</item>
+        <item name="android:textColorSecondary">#665A46</item>
+        <item name="android:textColorHint">#665A46</item>
+        <item name="android:colorControlNormal">#665A46</item>
+    </style>
+    <!-- Tema gelap aplikasi (v0.5), dipilih pengguna di Pengaturan. -->
+    <style name="Theme.Qiblatku.Dark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#171512</item>
+        <item name="android:statusBarColor">#171512</item>
+        <item name="android:navigationBarColor">#171512</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#2FA8B5</item>
+        <item name="android:colorPrimary">#2FA8B5</item>
+        <item name="android:textColorPrimary">#F3ECDC</item>
+        <item name="android:textColorSecondary">#B4A88F</item>
+        <item name="android:textColorHint">#B4A88F</item>
+        <item name="android:colorControlNormal">#B4A88F</item>
+    </style>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon Lucide "pause" (https://lucide.dev), lisensi ISC.
+     Dikonversi dari assets/icons/lucide/pause.svg oleh
+     tools/convert_lucide_icons.py. Warna diatur lewat tint saat dipakai. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M15,3 h3 a1,1 0 0 1 1,1 v16 a1,1 0 0 1 -1,1 h-3 a1,1 0 0 1 -1,-1 v-16 a1,1 0 0 1 1,-1 Z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M6,3 h3 a1,1 0 0 1 1,1 v16 a1,1 0 0 1 -1,1 h-3 a1,1 0 0 1 -1,-1 v-16 a1,1 0 0 1 1,-1 Z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000" />
+</vector>

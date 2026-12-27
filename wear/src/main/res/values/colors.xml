@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sama dengan aplikasi HP, untuk ikon adaptif. -->
+    <color name="ic_launcher_background">#FBEED3</color>
+</resources>

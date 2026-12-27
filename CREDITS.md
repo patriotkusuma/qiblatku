@@ -1,0 +1,240 @@
+# Kredit & Lisensi — Qiblatku
+
+## Rekaman adzan bawaan
+
+Semua rekaman di bawah diverifikasi lisensinya di halaman berkas
+Wikimedia Commons (sumber asli) pada 26 Desember 2026. Rekaman
+dikonversi ke OGG mono dan disesuaikan level volumenya untuk aplikasi;
+perubahan tersebut dicatat di sini sesuai syarat lisensi.
+
+Pengunggah berkas belum tentu muadzin yang bersuara, dan tidak ada
+dukungan/endorsement yang tersirat dari para pengunggah/perekam.
+
+### 1. Aaqib Azeez — `adhan_aaqib.ogg` (1:27, ±709 KB)
+- Judul asli: "The Adhan - Muslim Call to Prayer - Aaqib Azeez"
+- Diunggah oleh: Atcovi
+- Lisensi: **CC0 1.0** (domain publik)
+- Sumber: https://commons.wikimedia.org/wiki/File:The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3
+- Teks lisensi: https://creativecommons.org/publicdomain/zero/1.0/
+
+### 2. Beautiful Adhan — `adhan_beautiful.ogg` (2:34, ±818 KB)
+- Judul asli: "Beautiful adhan"
+- Diunggah oleh: Adam-synagda
+- Lisensi: **CC0 1.0** (domain publik)
+- Sumber: https://commons.wikimedia.org/wiki/File:Beautiful_adhan.ogg
+- Teks lisensi: https://creativecommons.org/publicdomain/zero/1.0/
+
+### 3. Azan (Andrewler) — `adhan_azan.ogg` (3:03, ±928 KB)
+- Judul asli: "Azan"
+- Diunggah oleh: Andrewler
+- Lisensi: **CC BY-SA 4.0**
+- Sumber: https://commons.wikimedia.org/wiki/File:Azan.ogg
+- Teks lisensi: https://creativecommons.org/licenses/by-sa/4.0/
+- Catatan: berkas hasil konversi (mono, penyesuaian volume) dibagikan
+  dengan lisensi yang sama, CC BY-SA 4.0, sesuai syarat share-alike.
+
+### 4. Masjid Nabawi, Madinah — `adhan_prophet_mosque.ogg` (3:07, ±1,5 MB)
+- Judul asli: "Call to prayer from the Prophet's Mosque"
+- Direkam/diunggah oleh: ejaz215
+- Lisensi: **CC BY 3.0**
+- Sumber: https://commons.wikimedia.org/wiki/File:33937_ejaz215_call-to-prayer-from-the-prophet-s-mo.ogg
+- Teks lisensi: https://creativecommons.org/licenses/by/3.0/
+
+Rekaman muadzin terkenal (mis. Mishary Alafasy, muadzin Haramain) yang
+beredar di agregator **tidak** dibundel karena haknya tidak jelas.
+Pengguna dapat memakai berkas audio sendiri lewat menu
+Pengaturan → Berkas saya.
+
+## Ikon & logo
+
+Ikon Qiblatku (kubah masjid teal + kompas emas + bulan sabit di latar
+krem) dibuat khusus untuk proyek ini; berkas sumber ada di
+`assets/branding/`. Antarmuka terinspirasi gaya tangkapan layar
+referensi pengguna, tetapi seluruh aset dan kode dibuat orisinal —
+tidak menyalin artwork aplikasi lain.
+
+## Ikon antarmuka
+
+Ikon antarmuka memakai [Lucide](https://lucide.dev) (berkas SVG asli
+di `assets/icons/lucide/`, termasuk berkas `LICENSE` di folder yang
+sama), lisensi **ISC**; sebagian ikon turunan Feather berlisensi
+**MIT**. Ikon dikonversi menjadi Android vector drawable
+(`app/src/main/res/drawable/ic_*.xml`) oleh
+`tools/convert_lucide_icons.py` dan diwarnai lewat tint saat dipakai.
+Ikon tambahan v0.2 dari sumber dan lisensi yang sama: `chevron-left`,
+`flame`, `users`, `bell-ring`, dan `vibrate`. Ikon tambahan v0.3:
+`search`, `star`, `plus`, `trash-2`, `pin`, `share-2`, `minus`, dan
+`history` (diunduh dari paket resmi lucide-static).
+
+## Ilustrasi kartu waktu hari
+
+Empat ilustrasi masjid di bukit hijau (pagi, siang, sore, malam;
+asli di `assets/time-of-day/`, salinan terkompresi 1080px di
+`app/src/main/res/drawable-nodpi/card_*.webp`) dibuat khusus untuk
+proyek ini dengan generator gambar Muse. Ilustrasi widget
+(`widget_*.webp`) adalah turunan ilustrasi yang sama, diperkecil dan
+diberi sudut membulat oleh `tools/make_widget_art.py`.
+
+Ilustrasi Ramadhan v1.0.0 (`assets/time-of-day/ramadan.webp`, salinan
+aplikasi `card_ramadan.webp` dan `widget_ramadan.webp`) dibuat baru
+dengan generator gambar Muse dari ilustrasi malam Qiblatku yang
+sudah ada: masjid berkubah teal, bulan sabit emas, dan lentera
+Ramadhan, tanpa teks. Grafis fitur Play Store
+(`assets/play-store/feature-graphic-1024x500.png`) adalah turunan
+ilustrasi pagi yang sama, dicerminkan simetris dan diberi teks nama
+aplikasi oleh skrip proyek.
+
+## Do'a dan dzikir (v0.3)
+
+Teks Arab do'a dan dzikir adalah bacaan klasik yang masyhur dari
+Al-Qur'an dan hadits; setiap do'a/dzikir mencantumkan rujukan
+(surah/ayat atau perawi dan nomor hadits) di dalam aplikasi agar
+dapat ditelusuri. Transliterasi dan terjemahan Bahasa Indonesia
+ditulis khusus untuk proyek ini dan tidak menyalin kompilasi atau
+terjemahan berhak cipta dari aplikasi/situs lain. Bila menemukan
+kekeliruan teks atau rujukan, laporkan agar diperbaiki; aplikasi ini
+bukan pengganti bimbingan ulama.
+
+## Al-Qur'an dan Belajar (v0.4)
+
+- **Teks Arab**: Tanzil Quran Text (Uthmani, Version 1.1),
+  Copyright (C) 2007-2026 Tanzil Project, lisensi
+  **Creative Commons Attribution 3.0**. Sejak v1.0.1 memakai
+  varian dengan tanda waqaf (pause marks), tanda sajdah, dan
+  tanda rubu' dari halaman unduhan Tanzil (opsi marks/sajdah/rub);
+  berkas sebelumnya diunduh tanpa tanda waqaf sehingga pengguna
+  merasa tanda bacanya kurang. Syarat Tanzil: salinan verbatim
+  saja (teks tidak boleh diubah), sumber Tanzil Project
+  dinyatakan jelas dengan tautan ke https://tanzil.net, dan blok
+  pemberitahuan hak cipta disertakan. Berkas
+  `app/src/main/assets/quran_uthmani.txt` adalah salinan apa adanya
+  dari unduhan Tanzil (termasuk blok pemberitahuannya di akhir
+  berkas). Satu-satunya penyesuaian tampilan: basmalah yang di
+  berkas Tanzil menempel di awal ayat 1 ditampilkan sebagai
+  kepala surah tanpa nomor (seperti mushaf cetak; Al-Fatihah
+  basmalahnya tetap ayat 1, At-Taubah tanpa basmalah), tanpa
+  mengubah berkas atau nomor ayat.
+  Syarat lengkap: https://tanzil.net/docs/text_license
+- **Huruf Arab**: Amiri Quran 1.002 oleh Khaled Hosny / Alif Type
+  (https://github.com/aliftype/amiri), lisensi **SIL Open Font
+  License 1.1**. Berkas `app/src/main/assets/fonts/amiri_quran.ttf`
+  dipakai apa adanya untuk teks Al-Qur'an, do'a, dan dzikir agar
+  harakat dan tanda waqaf tampil benar di semua perangkat; teks
+  lisensi disertakan di `app/src/main/assets/fonts/OFL.txt`.
+- **Terjemahan Bahasa Indonesia**: Kementerian Agama RI
+  (Indonesian Ministry of Religious Affairs), diperoleh dari
+  Tanzil (`id.indonesian`, pembaruan terakhir 4 Juni 2010).
+  Ketentuan Tanzil untuk terjemahan: **hanya untuk penggunaan
+  non-komersial**; penggunaan komersial memerlukan izin penerjemah
+  atau penerbit. Qiblatku saat ini gratis tanpa iklan dan tanpa
+  pembayaran. Bila kelak Qiblatku dikomersialkan, terjemahan ini
+  harus diganti atau izinnya diminta terlebih dahulu.
+  Sumber: https://tanzil.net/trans/
+- **Metadata surah** (nama, jumlah ayat, Makkiyah/Madaniyah):
+  Tanzil Quran Metadata (`quran-data.xml` v1.0), lisensi
+  **CC BY**. Nama Latin surah disesuaikan ke ejaan Indonesia dan
+  arti nama surah ditulis untuk proyek ini.
+- **Asmaul Husna dan hadits harian**: teks Arab klasik yang masyhur
+  dengan rujukan per hadits di dalam aplikasi; arti Asmaul Husna
+  dan terjemahan hadits ditulis khusus untuk Qiblatku, tidak
+  menyalin kompilasi berhak cipta. Ayat harian diambil dari teks
+  dan terjemahan Al-Qur'an di atas.
+
+## Murottal Al-Qur'an (v1.2)
+
+Gerbang lisensi diperiksa pada **27 Desember 2026** dari halaman
+resmi masing-masing sumber sebelum implementasi.
+
+### Sumber yang dipakai: MP3Quran.net
+
+- **Bacaan**: Mishary Rashid Alafasy dan Mahmoud Khalil Al-Husary,
+  murattal riwayat Hafs 'an 'Asim, satu berkas MP3 per surah.
+- **Data waktu ayat**: API MP3Quran v4
+  (`https://api.mp3quran.net/v4/recitations/{kode}/surahs/{n}/ayah-timings`,
+  dokumentasi https://docs.mp3quran.net/); ayat `0` pada data itu
+  adalah basmalah pembuka dan `-1` isti'adzah, sehingga basmalah
+  tidak pernah dihitung ayat bernomor.
+- **Ketentuan sumber**: halaman kebijakan MP3Quran
+  (https://www.mp3quran.net/ar/privacy) menyatakan semua hak
+  tersedia bagi semua orang dan setiap pengunjung atau pengembang
+  boleh menyalin materi apa pun atau memakai tautan apa pun dari
+  situsnya. Atas dasar itu aplikasi gratis non-komersial ini
+  memutar dan mengunduhkan berkas **langsung dari server
+  MP3Quran** (`server8.mp3quran.net`, `server13.mp3quran.net`)
+  atas tindakan pengguna. Audio **tidak dibundel** ke APK dan
+  **tidak dihosting ulang**; unduhan offline tersimpan di
+  penyimpanan privat aplikasi dan dapat dihapus pengguna.
+- **Atribusi**: nama qari dan MP3Quran.net dinyatakan di layar
+  Al-Qur'an, layar Bantuan & tentang, dialog Kredit & lisensi, dan
+  dokumen ini, walaupun ketentuan sumber tidak mewajibkannya.
+- **Catatan jujur**: izin umum MP3Quran tidak merinci hak
+  qari/penerbit rekaman. Bila pemegang hak keberatan, sumber audio
+  harus diganti atau dicabut. Qiblatku gratis tanpa iklan dan
+  tanpa pembayaran.
+
+### Sumber yang diteliti tetapi tidak dipakai
+
+- **Quran Foundation** (Quran.com, QuranicAudio, EveryAyah):
+  Developer Terms resminya (https://api-docs.quran.com/legal/developer-terms/)
+  secara tertulis mengizinkan streaming dan unduh offline dari
+  aplikasi pihak ketiga dengan syarat kredit Quran Foundation +
+  qari, penyimpanan privat, tanpa hosting ulang, dan hanya qari
+  terdaftar di API yang boleh disimpan lebih dari 1 minggu.
+  Jalur paling dapat dipertahankan mewajibkan pendaftaran
+  Developer Console, Content Sync, dan kebijakan privasi + syarat
+  penggunaan publik. Itu dicatat sebagai jalur masa depan di
+  PRD-LANJUTAN.md; belum dipakai karena pemilik belum mendaftar
+  dan distribusi saat ini berprinsip biaya nol tanpa akun.
+  Menghardcode URL audio mereka tanpa API berada di wilayah
+  abu-abu terhadap syarat Content Sync, jadi tidak dilakukan.
+- **Islamic Network / AlQuran Cloud CDN**: ketentuannya
+  (https://alquran.cloud/terms-and-conditions) mengizinkan
+  streaming/unduh untuk penggunaan personal dan edukasi, tetapi
+  tidak memberi izin tegas untuk aplikasi. Tidak dipakai.
+- **EveryAyah/QuranicAudio berdiri sendiri, archive.org tanpa
+  lisensi eksplisit, dan berkas qari terkenal berlabel CC0 di
+  Wikimedia Commons** (pelepasan hak bukan dari pemegang hak):
+  tidak dijadikan dasar hukum.
+- **Set murottal Atcovi/Aaqib Azeez di Wikimedia Commons** berlisensi
+  CC0 1.0 dan sah dipakai, tetapi per surah tanpa data waktu ayat
+  dan berkasnya sangat besar, jadi tidak praktis sebagai sumber
+  utama.
+
+## Data masjid dan musholla terdekat (v1.3)
+
+- **Sumber**: OpenStreetMap melalui Overpass API publik
+  (`https://overpass-api.de/api/interpreter`), dicari hanya saat
+  pengguna menekan tombol cari di fitur Masjid Terdekat.
+- **Lisensi data**: Open Database License (ODbL) 1.0. Atribusi
+  yang diminta OpenStreetMap Foundation adalah
+  "© OpenStreetMap contributors" dengan keterangan data tersedia
+  di bawah ODbL (https://www.openstreetmap.org/copyright).
+  Qiblatku menampilkan "Data peta © OpenStreetMap contributors
+  (ODbL)" di layar Masjid Terdekat dan rincian tempat.
+- **Kebijakan pemakaian Overpass**: instans utama menyatakan
+  pemakaian di bawah 10.000 kueri/hari dan unduhan di bawah
+  1 GB/hari tidak mengganggu pengguna lain
+  (https://wiki.openstreetmap.org/wiki/Overpass_API). Qiblatku
+  mengirim satu kueri kecil per pencarian manual, radius maksimal
+  10 km, hasil dibatasi 60, User-Agent aplikasi dikirim, hasil
+  di-cache lokal, dan tidak ada permintaan latar belakang.
+- **Peta ubin tidak dipakai**: ubin tile.openstreetmap.org tunduk
+  pada kebijakan pemakaian ubin tersendiri dari server donasi;
+  Qiblatku memakai peta skematik posisi relatif dan membuka rute
+  di aplikasi peta pengguna, jadi tidak membebani server ubin.
+- Data OpenStreetMap dibuat komunitas dan dapat belum lengkap
+  atau berubah; aplikasi menyatakannya dengan bahasa awam.
+
+
+## Belajar Tajwid (v2.0)
+
+- **Rujukan**: matan klasik domain publik *Tuhfatul Athfal* karya
+  Sulaiman al-Jamzuri (hukum nun sakinah/tanwin, mim sakinah, mad)
+  dan *Muqaddimah al-Jazariyyah* karya Ibn al-Jazari (makhraj,
+  sifat huruf, waqf), riwayat Hafs. Materi ditulis ulang dengan
+  bahasa awam Bahasa Indonesia dan Inggris ringkas oleh proyek;
+  tidak menyalin buku tajwid modern berhak cipta.
+- Contoh ayat memakai teks Al-Qur'an Tanzil yang sudah terkredit
+  di atas; audio contoh memakai murottal per ayat yang sudah ada.
+- Atribusi ringkas tampil di layar Belajar Tajwid dan
+  Sumber & terima kasih.

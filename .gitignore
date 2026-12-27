@@ -1,0 +1,30 @@
+# Build dan keluaran
+.gradle/
+build/
+app/build/
+wear/build/
+build-manual/
+rust-core/target/
+local.properties
+*.apk
+*.aab
+*.idsig
+dist/
+
+# Rahasia: kunci penandatanganan dan kredensial TIDAK PERNAH masuk repo
+*.keystore
+*.jks
+*credentials*
+*secret*
+.env
+.env.*
+
+# Berkas sementara
+*.tmp
+*.log
+.DS_Store
+__pycache__/
+
+# Video pengenalan besar (tempatnya rilis/kanal video, bukan repo)
+assets/video/*.mp4
+assets/video/*.mp3

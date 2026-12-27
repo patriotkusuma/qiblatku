@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Qiblatku</string>
+    <string name="app_tagline">Jadwal Sholat &amp; Arah Kiblat</string>
+    <string name="widget_small_label">Qiblatku Kecil</string>
+    <string name="widget_small_description">Sholat berikutnya dan hitung mundurnya</string>
+    <string name="widget_medium_label">Qiblatku Jadwal</string>
+    <string name="widget_medium_description">Lima waktu sholat hari ini</string>
+</resources>

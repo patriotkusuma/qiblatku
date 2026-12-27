@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget kecil berilustrasi: gambar masjid pagi/siang/sore/malam
+     sebagai latar penuh, scrim gelap di kiri untuk keterbacaan teks,
+     sholat berikutnya + jam + hitung mundur + tombol kiblat.
+     Ilustrasi diganti PrayerWidgets mengikuti jadwal lokasi aktif.
+
+     PENTING (perbaikan widget tidak bisa ditambahkan): layout widget
+     diinflasi launcher lewat RemoteViews, yang HANYA mendukung kelas
+     tertentu (FrameLayout, LinearLayout, RelativeLayout, GridLayout,
+     TextView, ImageView, Button, ImageButton, Chronometer,
+     ProgressBar). Elemen View polos TIDAK didukung dan membuat inflasi di
+     launcher gagal, jadi scrim memakai ImageView. Jangan tambahkan
+     kelas lain di sini.
+
+     Tata letak dirapatkan agar muat pada ukuran minimum 110x110dp:
+     tombol Kiblat tetap 44dp di baris atas, nama sholat dan
+     jam/hitung mundur selebar penuh di bawahnya, nama tempat dan
+     label boleh terpotong elipsis pada lebar terkecil. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg">
+
+    <ImageView
+        android:id="@+id/widget_art"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="Ilustrasi masjid"
+        android:scaleType="centerCrop"
+        android:src="@drawable/widget_pagi" />
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@null"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_scrim" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingStart="8dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="8dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/widget_place"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:shadowColor="#73000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:text="Qiblatku"
+                    android:textColor="#E3F1FC"
+                    android:textSize="10sp" />
+
+                <TextView
+                    android:id="@+id/widget_next_label"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:shadowColor="#73000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:text="Berikutnya"
+                    android:textColor="#FFFFFF"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/widget_kiblat"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/widget_button_bg"
+                android:contentDescription="Buka arah kiblat"
+                android:gravity="center"
+                android:minHeight="44dp"
+                android:minWidth="52dp"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:text="Kiblat"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_next_name"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:shadowColor="#73000000"
+            android:shadowDx="0"
+            android:shadowDy="1.5"
+            android:shadowRadius="6"
+            android:text="Dzuhur"
+            android:textColor="#FFFFFF"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_countdown"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:shadowColor="#73000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="4"
+            android:text="11:57 • 2j 05m"
+            android:textColor="#E3F1FC"
+            android:textSize="13sp" />
+    </LinearLayout>
+</FrameLayout>

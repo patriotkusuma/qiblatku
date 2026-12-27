@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lapisan gelap di sisi kiri widget berilustrasi agar teks putih
+     tetap terbaca di atas langit terang, sama seperti kartu Beranda. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:startColor="#CC0B3557"
+        android:centerColor="#800B3557"
+        android:endColor="#000B3557"
+        android:angle="0" />
+    <corners android:radius="20dp" />
+</shape>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ukuran minimum mengikuti standar sel launcher 4x2 (250x110dp);
+     sebelumnya minHeight 130dp sehingga sebagian launcher menolak
+     atau tidak menemukan ruang untuk widget ini. minResizeWidth
+     tetap 250dp agar strip lima waktu tidak terpotong bila widget
+     diperkecil. previewImage adalah PNG pratinjau widget sungguhan
+     (tools/make_widget_preview.py), bukan ikon aplikasi. Varian
+     xml-v31 menambahkan previewLayout. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_medium_description"
+    android:initialLayout="@layout/widget_medium"
+    android:minWidth="250dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="250dp"
+    android:minResizeHeight="110dp"
+    android:previewImage="@drawable/widget_preview_medium"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />
