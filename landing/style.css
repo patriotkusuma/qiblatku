@@ -1,0 +1,90 @@
+:root{
+  --krem:#fdf8ee; --krem2:#f7ecd4; --teal:#0e7c7b; --teal-tua:#0a5c5b;
+  --emas:#c9971c; --tinta:#22302e; --redup:#5a6b67; --kartu:#ffffff;
+  --garis:#e8dcc0; --radius:20px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--krem);color:var(--tinta);line-height:1.6}
+img{max-width:100%;height:auto;display:block}
+a{color:var(--teal-tua)}
+:focus-visible{outline:3px solid var(--emas);outline-offset:2px;border-radius:6px}
+.lewati{position:absolute;left:-9999px;top:0;background:var(--teal);color:#fff;padding:.6rem 1rem;z-index:10}
+.lewati:focus{left:0}
+.atas{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:1.2rem;padding:.6rem clamp(1rem,4vw,3rem);background:rgba(253,248,238,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--garis)}
+.merek{display:flex;align-items:center;gap:.55rem;font-weight:800;font-size:1.15rem;color:var(--tinta);text-decoration:none}
+.merek img{border-radius:10px}
+.atas nav{display:flex;gap:1.1rem;margin-left:auto}
+.atas nav a{color:var(--tinta);text-decoration:none;font-weight:600}
+.atas nav a:hover{color:var(--teal)}
+.tombol{display:inline-flex;align-items:center;gap:.5rem;background:var(--teal);color:#fff;text-decoration:none;font-weight:700;border-radius:999px;padding:.65rem 1.3rem;border:2px solid var(--teal)}
+.tombol:hover{background:var(--teal-tua)}
+.tombol svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tombol.besar{padding:.85rem 1.7rem;font-size:1.05rem}
+.tombol.garis{background:transparent;color:var(--teal-tua)}
+.tombol.garis:hover{background:var(--krem2)}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:2rem;align-items:center;max-width:1140px;margin:0 auto;padding:clamp(2rem,6vw,4.5rem) clamp(1rem,4vw,3rem)}
+.logo{width:min(420px,90%);border-radius:18px}
+.hero h1{font-size:clamp(1.8rem,4.2vw,2.9rem);line-height:1.2;margin:1rem 0 .6rem}
+.slogan{font-size:1.12rem;color:var(--redup);max-width:34rem}
+.hero-tombol{display:flex;flex-wrap:wrap;gap:.8rem;margin:1.4rem 0 .8rem}
+.catatan{color:var(--redup);font-size:.95rem}
+.hero-gambar{position:relative;display:flex;justify-content:center}
+.hp{margin:0;border-radius:28px;overflow:hidden;box-shadow:0 18px 44px rgba(34,48,46,.22);border:6px solid #22302e;background:#fff}
+.hp img{width:100%}
+.hp.utama{width:min(300px,72%);z-index:2}
+.hp.samping{width:min(210px,52%);margin-left:-70px;margin-top:70px;transform:rotate(4deg)}
+.unggul{background:var(--teal);color:#fff}
+.unggul ul{list-style:none;margin:0 auto;padding:1.6rem clamp(1rem,4vw,3rem);max-width:1140px;display:grid;grid-template-columns:repeat(5,1fr);gap:1.2rem}
+.unggul li{display:flex;flex-direction:column;gap:.25rem}
+.unggul svg{width:28px;height:28px;fill:none;stroke:#ffd873;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.unggul span{color:#d9efee;font-size:.92rem}
+.bagian{max-width:1140px;margin:0 auto;padding:clamp(2.2rem,5vw,3.6rem) clamp(1rem,4vw,3rem)}
+.bagian h2{font-size:clamp(1.5rem,3vw,2.1rem);margin:0 0 .4rem}
+.pengantar{color:var(--redup);max-width:40rem;margin-top:0}
+.grid-fitur{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1rem;margin-top:1.4rem}
+.grid-fitur article{background:var(--kartu);border:1px solid var(--garis);border-radius:var(--radius);padding:1.2rem 1.3rem}
+.grid-fitur h3{margin:0 0 .5rem;color:var(--teal-tua)}
+.grid-fitur ul{margin:0;padding-left:1.1rem;color:var(--redup)}
+.grid-fitur li{margin:.35rem 0}
+.tampilan{background:var(--krem2);max-width:none}
+.tampilan>*{max-width:1140px;margin-left:auto;margin-right:auto}
+.galeri{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:1.1rem;margin-top:1.4rem}
+.galeri figure{margin:0;text-align:center}
+.galeri img{border-radius:18px;border:4px solid #22302e;box-shadow:0 10px 24px rgba(34,48,46,.18);aspect-ratio:480/1140;object-fit:cover;object-position:top;width:100%}
+.galeri figcaption{margin-top:.5rem;font-weight:600;font-size:.92rem}
+.langkah{counter-reset:langkah;list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;margin-top:1.4rem}
+.langkah li{counter-increment:langkah;background:var(--kartu);border:1px solid var(--garis);border-radius:var(--radius);padding:1.1rem 1.2rem 1.1rem 3.6rem;position:relative;color:var(--redup)}
+.langkah li strong{color:var(--tinta)}
+.langkah li::before{content:counter(langkah);position:absolute;left:1rem;top:1rem;width:1.9rem;height:1.9rem;border-radius:50%;background:var(--emas);color:#fff;font-weight:800;display:grid;place-items:center}
+.kotak{background:var(--kartu);border:1px solid var(--garis);border-radius:var(--radius);padding:1.3rem;margin-top:1.4rem}
+.sha code{word-break:break-all;background:var(--krem2);padding:.5rem .7rem;border-radius:10px;display:block;font-size:.85rem}
+.peta{list-style:none;padding:0;margin-top:1.4rem;display:grid;gap:.9rem}
+.peta li{display:flex;gap:1rem;align-items:flex-start;background:var(--kartu);border:1px solid var(--garis);border-radius:var(--radius);padding:1rem 1.2rem}
+.peta span{background:var(--teal);color:#fff;font-weight:800;border-radius:999px;padding:.2rem .8rem;white-space:nowrap}
+.peta p{margin:.15rem 0 0;color:var(--redup)}
+.tanya details{background:var(--kartu);border:1px solid var(--garis);border-radius:14px;padding:1rem 1.2rem;margin-top:.7rem}
+.tanya summary{font-weight:700;cursor:pointer}
+.tanya p{color:var(--redup);margin-bottom:0}
+.sumber p{color:var(--redup);max-width:46rem}
+footer{text-align:center;padding:2.4rem 1rem 3rem;border-top:1px solid var(--garis);color:var(--redup)}
+footer img{margin:0 auto .6rem;border-radius:10px}
+footer .kecil{font-size:.88rem;max-width:34rem;margin:.6rem auto 0}
+.muncul{opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease}
+.muncul.terlihat{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.muncul{opacity:1;transform:none;transition:none}}
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;text-align:center}
+  .logo{margin:0 auto}.slogan{margin-inline:auto}.hero-tombol{justify-content:center}
+  .unggul ul{grid-template-columns:repeat(2,1fr)}
+  .grid-fitur{grid-template-columns:1fr 1fr}
+  .langkah{grid-template-columns:1fr}
+  .atas nav{display:none}
+  .atas .tombol{margin-left:auto}
+}
+@media (max-width:560px){
+  .grid-fitur{grid-template-columns:1fr}
+  .unggul ul{grid-template-columns:1fr}
+  .galeri{grid-template-columns:repeat(2,1fr)}
+  .hp.samping{display:none}
+}

@@ -20,6 +20,10 @@ panduan interaktif pertama kali, Belajar Tajwid bertahap dengan
 kuis, dan APK pendamping Wear OS terpisah. Sinkronisasi server
 dan rilis Play Store tetap ditunda (biaya nol).
 
+Landing page pengenalan ada di folder `landing/` dan
+direncanakan terbit di https://patriotkusuma.github.io/qiblatku/
+(GitHub Pages; belum dinyatakan live sampai deploy selesai).
+
 ## Pasang APK
 
 Unduh `Qiblatku-v2.0.0-release.apk` dari GitHub Releases atau
