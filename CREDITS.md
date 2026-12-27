@@ -226,15 +226,38 @@ resmi masing-masing sumber sebelum implementasi.
   atau berubah; aplikasi menyatakannya dengan bahasa awam.
 
 
-## Belajar Tajwid (v2.0)
+## Belajar Tajwid (v2.0, diperluas v2.0.3)
 
-- **Rujukan**: matan klasik domain publik *Tuhfatul Athfal* karya
-  Sulaiman al-Jamzuri (hukum nun sakinah/tanwin, mim sakinah, mad)
-  dan *Muqaddimah al-Jazariyyah* karya Ibn al-Jazari (makhraj,
-  sifat huruf, waqf), riwayat Hafs. Materi ditulis ulang dengan
-  bahasa awam Bahasa Indonesia dan Inggris ringkas oleh proyek;
-  tidak menyalin buku tajwid modern berhak cipta.
-- Contoh ayat memakai teks Al-Qur'an Tanzil yang sudah terkredit
-  di atas; audio contoh memakai murottal per ayat yang sudah ada.
-- Atribusi ringkas tampil di layar Belajar Tajwid dan
-  Sumber & terima kasih.
+- **Sumber isi** (ditulis ulang bahasa awam Bahasa Indonesia dan
+  Inggris ringkas oleh proyek; teks aslinya tidak disalin):
+  matan dan syarah klasik yang penulisnya telah wafat
+  berabad-abad lalu sehingga teks aslinya domain publik —
+  *ar-Ri'ayah li-Tajwid al-Qira'ah* karya Makki ibn Abi Thalib
+  (w. 437 H), *at-Tahdid fi al-Itqan wa at-Tajwid* dan
+  *at-Taysir* karya Abu 'Amr ad-Dani (w. 444 H), *'Ilal
+  al-Wuquf* karya Muhammad ibn Tayfur as-Sajawandi (w. 560 H),
+  *Hirz al-Amani* (asy-Syathibiyyah) karya al-Qasim ibn Firruh
+  asy-Syathibi (w. 590 H), *Muqaddimah al-Jazariyyah*,
+  *at-Tamhid fi 'Ilm at-Tajwid*, *an-Nasyr fi al-Qira'at
+  al-'Asyr*, *Thayyibat an-Nasyr*, *ad-Durrah al-Mudhiyyah*, dan
+  *Munjid al-Muqri'in* karya Ibn al-Jazari (w. 833 H),
+  *ad-Daqa'iq al-Muhkamah* karya Zakariya al-Anshari (w. 926 H),
+  *al-Minah al-Fikriyyah* karya Mulla 'Ali al-Qari (w. 1014 H),
+  serta *Tuhfatul Athfal* (selesai ditulis 1198 H) dan
+  syarahnya *Fath al-Aqfal* karya Sulaiman al-Jamzuri (wafat
+  setelah 1208 H; tahun pastinya tidak tercatat). Edisi cetak,
+  tahqiq, dan terjemahan modern karya-karya itu dapat berhak
+  cipta dan tidak disalin. Setiap pelajaran menyebut sumbernya
+  sendiri di layar pelajaran.
+- **Rujukan silang resmi Indonesia** (disebut sebagai acuan
+  tanda dan istilah, teksnya tidak disalin): Mushaf Standar
+  Indonesia yang ditetapkan Keputusan Menteri Agama No. 25
+  Tahun 1984 dan ditashih Lajnah Pentashihan Mushaf Al-Qur'an
+  (LPMQ) Kementerian Agama RI, serta *Pedoman Tajwid
+  Transliterasi Al-Qur'an* (LPMQ, 2007) untuk transliterasi.
+- Kaidah yang diajarkan adalah riwayat Hafs 'an 'Ashim.
+  Contoh ayat memakai teks Al-Qur'an Tanzil yang sudah
+  terkredit di atas; audio contoh memakai murottal per ayat
+  yang sudah ada dan diputar di layar pelajaran.
+- Atribusi ringkas tampil di layar Belajar Tajwid, di setiap
+  pelajaran, dan Sumber & terima kasih.

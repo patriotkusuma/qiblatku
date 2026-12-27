@@ -386,6 +386,16 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             SCREEN_BELAJAR -> Screen.BELAJAR
             SCREEN_RAMADAN -> Screen.RAMADAN
             SCREEN_ZAKAT -> Screen.ZAKAT
+            SCREEN_TAJWID_LESSON -> {
+                val lessonId = intent
+                    ?.getStringExtra(MurottalService.EXTRA_TAJWID_LESSON)
+                if (lessonId != null &&
+                    TajwidData.lesson(lessonId) != null
+                ) {
+                    tajwidLessonId = lessonId
+                }
+                Screen.TAJWID_LESSON
+            }
             SCREEN_QURAN -> {
                 val surah = intent.getIntExtra(MurottalService.EXTRA_SURAH, 0)
                 if (surah in 1..114) {
@@ -420,6 +430,11 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         // gulir dipertahankan, dan layar hanya digeser seperlunya
         // bila ayat yang dibaca keluar dari pandangan.
         MurottalState.listener = {
+            if (screen == Screen.TAJWID_LESSON) {
+                // Contoh tajwid diperbarui di tempat; layar tidak
+                // dibangun ulang dan tidak pindah ke Al-Qur'an.
+                refreshTajwidExamples()
+            }
             if (screen == Screen.QURAN_READ) {
                 val playingSurah = MurottalState.surah
                 val playingAyah = MurottalState.ayah
@@ -572,6 +587,19 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     }
 
     private fun showScreen(scr: Screen) {
+        // Pindah dari layar pelajaran tajwid menghentikan audio
+        // contohnya; membangun ulang pelajaran yang sama tidak.
+        val toSameLesson = scr == Screen.TAJWID_LESSON &&
+            tajwidLessonId != null &&
+            tajwidLessonId == tajwidDisplayedLessonId
+        if (TajwidPlaybackLogic.shouldStopWhenLeaving(
+                tajwidActiveKey,
+                screen == Screen.TAJWID_LESSON,
+                toSameLesson
+            )
+        ) {
+            stopTajwidAudio()
+        }
         screen = scr
         compassView = null
         headingStatusView = null
@@ -7111,18 +7139,42 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     }
 
     // =====================================================================
-    // Belajar Tajwid (v2.0)
-    // Materi ditulis ulang bahasa awam dari matan klasik domain publik
-    // Tuhfatul Athfal (al-Jamzuri) dan Muqaddimah al-Jazariyyah
-    // (Ibn al-Jazari), riwayat Hafs. Contoh ayat dari teks Al-Qur'an
-    // aplikasi; audio contoh memakai murottal per ayat yang sudah ada.
+    // Belajar Tajwid (v2.0, diperluas v2.0.3)
+    // Materi ditulis ulang bahasa awam dari matan dan syarah klasik
+    // domain publik (Makki, ad-Dani, as-Sajawandi, asy-Syathibi,
+    // Ibn al-Jazari, Zakariya al-Anshari, Mulla 'Ali al-Qari,
+    // al-Jamzuri), riwayat Hafs; Mushaf Standar Indonesia dan
+    // Pedoman Tajwid Transliterasi LPMQ Kemenag RI hanya rujukan
+    // silang tanda/transliterasi, teksnya tidak disalin.
+    //
+    // Perbaikan bug v2.0.3: tombol dengar contoh TIDAK lagi membuka
+    // layar Al-Qur'an. Contoh diputar di tempat dengan mesin
+    // murottal yang sama, kartu aktif disorot, ada tombol
+    // jeda/lanjut dan berhenti, dan audio berhenti saat pindah
+    // pelajaran. Keputusan tombol ada di TajwidPlaybackLogic.
     // =====================================================================
 
     private var tajwidQuery = ""
     private var tajwidLessonId: String? = null
+    private var tajwidDisplayedLessonId: String? = null
     private var tajwidQuizIndex = 0
     private var tajwidQuizScore = 0
     private var tajwidQuizAnswered: Int? = null
+    private var tajwidQuizLessonId: String? = null
+    /** Kunci contoh yang audionya milik layar tajwid, atau null. */
+    private var tajwidActiveKey: String? = null
+    private var tajwidFinishedKey: String? = null
+
+    private class TajwidExampleHolder(
+        val card: LinearLayout,
+        val controls: LinearLayout,
+        val status: TextView,
+        val lessonId: String,
+        val index: Int,
+        val example: TajwidExample
+    )
+
+    private val tajwidExampleHolders = mutableListOf<TajwidExampleHolder>()
 
     private fun tajwidPrefs() =
         getSharedPreferences("qiblatku", Context.MODE_PRIVATE)
@@ -7130,6 +7182,41 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     private fun tajwidDoneIds(): Set<String> =
         tajwidPrefs().getStringSet("tajwid_done_ids", emptySet())
             ?: emptySet()
+
+    private fun tajwidLessonIcon(lessonId: String): Int = when (lessonId) {
+        "pengantar" -> R.drawable.ic_book
+        "makhraj" -> R.drawable.ic_mic
+        "sifat-huruf" -> R.drawable.ic_volume
+        "nun-sakinah", "mim-sakinah" -> R.drawable.ic_headphones
+        "idgham" -> R.drawable.ic_repeat
+        "hamzah-washal-lam" -> R.drawable.ic_list_music
+        "mad", "mad-cabang" -> R.drawable.ic_gauge
+        "qalqalah-tafkhim", "qalqalah" -> R.drawable.ic_bell_ring
+        "tafkhim-tarqiq", "lam-jalalah", "ra" -> R.drawable.ic_volume
+        "waqaf", "waqaf-ibtida" -> R.drawable.ic_pause
+        "tanda-mushaf" -> R.drawable.ic_pin
+        "bacaan-khusus-hafs" -> R.drawable.ic_star
+        "latihan-baca" -> R.drawable.ic_flame
+        "latihan-talaqqi" -> R.drawable.ic_users
+        "glosarium" -> R.drawable.ic_list_music
+        else -> R.drawable.ic_book
+    }
+
+    private fun tajwidAchievement(doneCount: Int, total: Int): String =
+        when {
+            doneCount == 0 ->
+                if (Lang.english) "Just starting" else "Baru mulai"
+            doneCount >= total ->
+                if (Lang.english) {
+                    "All lessons done — keep reviewing with a teacher"
+                } else {
+                    "Semua pelajaran selesai — tetap murajaah dengan guru"
+                }
+            doneCount * 2 >= total ->
+                if (Lang.english) "Halfway there" else "Sudah separuh jalan"
+            else ->
+                if (Lang.english) "On your way" else "Sedang berjalan"
+        }
 
     private fun buildTajwid(): View {
         val (scroll, col) = scrollColumn()
@@ -7151,6 +7238,64 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             },
             12.5f, muted
         ).apply { setPadding(dp(54), 0, 0, 0) })
+        col.addView(spacer(12))
+
+        // Kartu kemajuan: capaian sederhana dan batang kemajuan.
+        val done = tajwidDoneIds()
+        val total = TajwidData.LESSONS.size
+        val doneCount = TajwidData.LESSONS.count { it.id in done }
+        val percent = TajwidData.progressPercent(done)
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(darkGreen, 22f)
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+        }
+        hero.addView(text(
+            if (Lang.english) "YOUR LEARNING MAP" else "PETA BELAJARMU",
+            11.5f, goldOnGreen, bold = true
+        ))
+        hero.addView(spacer(6))
+        hero.addView(text(
+            if (Lang.english) {
+                "$doneCount of $total lessons done ($percent%)"
+            } else {
+                "$doneCount dari $total pelajaran selesai ($percent%)"
+            },
+            18f, Color.WHITE, bold = true
+        ))
+        hero.addView(spacer(4))
+        hero.addView(text(
+            tajwidAchievement(doneCount, total) +
+                if (Lang.english) {
+                    " • ${TajwidData.QUIZ.size} quiz questions • " +
+                        "${TajwidData.GLOSSARY.size} glossary terms"
+                } else {
+                    " • ${TajwidData.QUIZ.size} soal kuis • " +
+                        "${TajwidData.GLOSSARY.size} istilah glosarium"
+                },
+            12.5f, themed("#CFE8D8")
+        ))
+        hero.addView(spacer(10))
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = roundedBg(themed("#2C4A3E"), 8f)
+        }
+        val filled = View(this).apply {
+            background = roundedBg(gold, 8f)
+        }
+        val empty = View(this)
+        bar.addView(
+            filled,
+            LinearLayout.LayoutParams(0, dp(10), percent.coerceAtLeast(1).toFloat())
+        )
+        bar.addView(
+            empty,
+            LinearLayout.LayoutParams(
+                0, dp(10), (100 - percent).coerceAtLeast(1).toFloat()
+            )
+        )
+        hero.addView(bar)
+        col.addView(hero)
         col.addView(spacer(12))
         col.addView(searchBox(
             if (Lang.english) "Search lessons..." else "Cari pelajaran...",
@@ -7201,26 +7346,47 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 },
                 13.5f, muted
             ).apply { gravity = Gravity.CENTER })
-        }
-        for ((index, lesson) in lessons.withIndex()) {
-            val isDone = lesson.id in done
-            col.addView(belajarMenuRow(
-                if (isDone) R.drawable.ic_check else R.drawable.ic_book,
-                "${index + 1}. " +
-                    if (Lang.english) lesson.titleEn else lesson.title,
-                (if (Lang.english) lesson.summaryEn else lesson.summary) +
-                    if (isDone) {
-                        if (Lang.english) " • Done" else " • Selesai"
-                    } else {
-                        ""
-                    },
-                if (isDone) "#DFF3E4" else "#FFF3D6",
-                if (isDone) greenText else themed("#9A6B12")
-            ) {
-                tajwidLessonId = lesson.id
-                showScreen(Screen.TAJWID_LESSON)
-            })
             col.addView(spacer(10))
+        }
+        // Peta belajar bertahap: judul tahap lalu pelajaran-pelajarannya.
+        for ((stageIndex, stageNames) in TajwidData.STAGES.withIndex()) {
+            val stageLessons = lessons.filter { it.stage == stageIndex + 1 }
+            if (stageLessons.isEmpty()) continue
+            val stageDone = TajwidData.lessonsInStage(stageIndex + 1)
+                .count { it.id in done }
+            val stageTotal = TajwidData.lessonsInStage(stageIndex + 1).size
+            col.addView(sectionHeader(
+                R.drawable.ic_compass,
+                (if (Lang.english) stageNames.second else stageNames.first) +
+                    " • $stageDone/$stageTotal"
+            ))
+            col.addView(spacer(8))
+            for (lesson in stageLessons) {
+                val isDone = lesson.id in done
+                val number = TajwidData.LESSONS.indexOf(lesson) + 1
+                col.addView(belajarMenuRow(
+                    if (isDone) {
+                        R.drawable.ic_check
+                    } else {
+                        tajwidLessonIcon(lesson.id)
+                    },
+                    "$number. " +
+                        if (Lang.english) lesson.titleEn else lesson.title,
+                    (if (Lang.english) lesson.summaryEn else lesson.summary) +
+                        if (isDone) {
+                            if (Lang.english) " • Done" else " • Selesai"
+                        } else {
+                            ""
+                        },
+                    if (isDone) "#DFF3E4" else "#FFF3D6",
+                    if (isDone) greenText else themed("#9A6B12")
+                ) {
+                    tajwidLessonId = lesson.id
+                    showScreen(Screen.TAJWID_LESSON)
+                })
+                col.addView(spacer(10))
+            }
+            col.addView(spacer(4))
         }
         val best = tajwidPrefs().getInt("tajwid_quiz_best", -1)
         col.addView(belajarMenuRow(
@@ -7241,6 +7407,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             },
             "#E3D9F7", themed("#5B4B8A")
         ) {
+            tajwidQuizLessonId = null
             tajwidQuizIndex = 0
             tajwidQuizScore = 0
             tajwidQuizAnswered = null
@@ -7249,26 +7416,93 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         col.addView(spacer(14))
         col.addView(text(
             if (Lang.english) {
-                "Sources: Tuhfatul Athfal by Sulaiman al-Jamzuri " +
-                    "and Muqaddimah al-Jazariyyah by Ibn al-Jazari, " +
-                    "rewritten in plain language."
+                "Content sources, rewritten in plain language: " +
+                    "classical works by Makki ibn Abi Talib " +
+                    "(d. 437 AH), ad-Dani (d. 444 AH), as-Sajawandi " +
+                    "(d. 560 AH), ash-Shatibi (d. 590 AH), Ibn " +
+                    "al-Jazari (d. 833 AH), Zakariya al-Ansari " +
+                    "(d. 926 AH), Mulla 'Ali al-Qari (d. 1014 AH), " +
+                    "and al-Jamzuri (Tuhfatul Athfal, completed " +
+                    "1198 AH). The Indonesian Standard Mushaf and " +
+                    "the LPMQ transliteration guide (2007) are " +
+                    "cross-references for signs and spelling only; " +
+                    "their text is not copied. Each lesson names " +
+                    "its own sources."
             } else {
-                "Rujukan: Tuhfatul Athfal karya Sulaiman " +
-                    "al-Jamzuri dan Muqaddimah al-Jazariyyah karya " +
-                    "Ibn al-Jazari, ditulis ulang bahasa awam."
+                "Sumber isi, ditulis ulang bahasa awam: karya " +
+                    "klasik Makki ibn Abi Thalib (w. 437 H), " +
+                    "ad-Dani (w. 444 H), as-Sajawandi (w. 560 H), " +
+                    "asy-Syathibi (w. 590 H), Ibn al-Jazari " +
+                    "(w. 833 H), Zakariya al-Anshari (w. 926 H), " +
+                    "Mulla 'Ali al-Qari (w. 1014 H), dan al-Jamzuri " +
+                    "(Tuhfatul Athfal, selesai 1198 H). Mushaf " +
+                    "Standar Indonesia dan Pedoman Tajwid " +
+                    "Transliterasi LPMQ (2007) hanya rujukan " +
+                    "silang tanda dan ejaan; teksnya tidak " +
+                    "disalin. Setiap pelajaran menyebut " +
+                    "sumbernya sendiri."
             },
             12f, muted
-        ))
+        ).apply { setLineSpacing(0f, 1.4f) })
+    }
+
+    /** Teks Arab besar dengan bagian hukum disorot warna. */
+    private fun tajwidHighlightedArabic(
+        example: TajwidExample
+    ): TextView {
+        val view = arabicText(example.arabic, 30f)
+        val start = example.arabic.indexOf(example.highlight)
+        if (start >= 0 && example.highlight.isNotBlank()) {
+            val spannable = android.text.SpannableString(example.arabic)
+            val end = start + example.highlight.length
+            spannable.setSpan(
+                android.text.style.BackgroundColorSpan(
+                    themed("#FFF3D6")
+                ),
+                start, end,
+                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            spannable.setSpan(
+                android.text.style.ForegroundColorSpan(
+                    themed("#8A5A00")
+                ),
+                start, end,
+                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            spannable.setSpan(
+                android.text.style.StyleSpan(Typeface.BOLD),
+                start, end,
+                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            view.text = spannable
+        }
+        return view
     }
 
     private fun buildTajwidLesson(): View {
         val lesson = tajwidLessonId?.let { TajwidData.lesson(it) }
             ?: TajwidData.LESSONS.first()
+        tajwidDisplayedLessonId = lesson.id
         tajwidPrefs().edit().putString("tajwid_last", lesson.id).apply()
         val (scroll, col) = scrollColumn()
         col.addView(screenHeader(
             if (Lang.english) lesson.titleEn else lesson.title
         ) { showScreen(Screen.TAJWID) })
+        col.addView(spacer(8))
+        val lessonNumber = TajwidData.LESSONS.indexOf(lesson) + 1
+        val stageName = TajwidData.STAGES.getOrNull(lesson.stage - 1)
+        col.addView(text(
+            (if (Lang.english) {
+                "Lesson $lessonNumber of ${TajwidData.LESSONS.size}"
+            } else {
+                "Pelajaran $lessonNumber dari ${TajwidData.LESSONS.size}"
+            }) + " • " + if (Lang.english) {
+                stageName?.second ?: ""
+            } else {
+                stageName?.first ?: ""
+            },
+            12.5f, teal, bold = true
+        ).apply { setPadding(dp(54), 0, 0, 0) })
         col.addView(spacer(12))
         if (lesson.letters.isNotBlank()) {
             val card = LinearLayout(this).apply {
@@ -7293,19 +7527,52 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             })
             col.addView(spacer(10))
         }
+        if (lesson.id == "glosarium") {
+            for (term in TajwidData.GLOSSARY) {
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = roundedBg(cardColor, 18f)
+                    setPadding(dp(16), dp(12), dp(16), dp(12))
+                }
+                card.addView(text(
+                    if (Lang.english) term.termEn else term.term,
+                    15f, teal, bold = true
+                ))
+                card.addView(spacer(3))
+                card.addView(text(
+                    if (Lang.english) term.meaningEn else term.meaning,
+                    13.5f, ink
+                ).apply { setLineSpacing(0f, 1.4f) })
+                col.addView(card)
+                col.addView(spacer(8))
+            }
+            col.addView(spacer(6))
+        }
         if (lesson.examples.isNotEmpty()) {
             col.addView(sectionHeader(
                 R.drawable.ic_book,
                 if (Lang.english) "Verse examples" else "Contoh ayat"
             ))
+            col.addView(spacer(6))
+            col.addView(text(
+                if (Lang.english) {
+                    "Tap listen to hear the verse right here, " +
+                        "without leaving this lesson."
+                } else {
+                    "Ketuk dengar untuk mendengar ayatnya di " +
+                        "sini, tanpa meninggalkan pelajaran ini."
+                },
+                12.5f, muted
+            ))
             col.addView(spacer(10))
-            for (example in lesson.examples) {
+            tajwidExampleHolders.clear()
+            for ((index, example) in lesson.examples.withIndex()) {
                 val card = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
                     background = roundedBg(cardColor, 22f)
                     setPadding(dp(16), dp(14), dp(16), dp(14))
                 }
-                card.addView(arabicText(example.arabic, 26f))
+                card.addView(tajwidHighlightedArabic(example))
                 card.addView(spacer(6))
                 if (example.highlight.isNotBlank()) {
                     card.addView(text(
@@ -7326,24 +7593,62 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                         " ${example.ayah}",
                     12.5f, muted, bold = true
                 ))
-                card.addView(spacer(10))
-                card.addView(actionButton(
-                    if (Lang.english) {
-                        "Listen to this verse"
-                    } else {
-                        "Dengar contoh ayat ini"
-                    },
-                    R.drawable.ic_play, tealBg, Color.WHITE
-                ) {
-                    openQuran(example.surah, example.ayah)
-                    playMurottal(
-                        example.surah, example.ayah,
-                        example.ayah, example.ayah
-                    )
-                })
+                val status = text("", 12.5f, teal, bold = true)
+                card.addView(spacer(6))
+                card.addView(status)
+                card.addView(spacer(8))
+                val controls = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                }
+                card.addView(controls)
+                val holder = TajwidExampleHolder(
+                    card, controls, status, lesson.id, index, example
+                )
+                tajwidExampleHolders.add(holder)
+                fillTajwidExampleControls(holder)
                 col.addView(card)
                 col.addView(spacer(10))
             }
+        }
+        // Sumber pelajaran ini.
+        val sourceCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(themed("#EAF4F2"), 18f)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        sourceCard.addView(text(
+            if (Lang.english) {
+                "Sources for this lesson"
+            } else {
+                "Sumber pelajaran ini"
+            },
+            13f, teal, bold = true
+        ))
+        sourceCard.addView(spacer(4))
+        sourceCard.addView(text(
+            if (Lang.english) lesson.sourceEn else lesson.source,
+            12.5f, ink
+        ).apply { setLineSpacing(0f, 1.4f) })
+        col.addView(sourceCard)
+        col.addView(spacer(12))
+        val lessonQuiz = TajwidData.quizForLesson(lesson.id)
+        if (lessonQuiz.isNotEmpty()) {
+            col.addView(actionButton(
+                if (Lang.english) {
+                    "Quiz for this lesson (${lessonQuiz.size} questions)"
+                } else {
+                    "Kuis bab ini (${lessonQuiz.size} soal)"
+                },
+                R.drawable.ic_flask, themed("#E3D9F7"),
+                themed("#5B4B8A")
+            ) {
+                tajwidQuizLessonId = lesson.id
+                tajwidQuizIndex = 0
+                tajwidQuizScore = 0
+                tajwidQuizAnswered = null
+                showScreen(Screen.TAJWID_QUIZ)
+            })
+            col.addView(spacer(10))
         }
         val isDone = lesson.id in tajwidDoneIds()
         col.addView(actionButton(
@@ -7363,21 +7668,273 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 .putStringSet("tajwid_done_ids", updated).apply()
             showScreen(Screen.TAJWID_LESSON)
         })
+        // Navigasi pelajaran sebelum/sesudah, simetris dua kolom.
+        val position = TajwidData.LESSONS.indexOf(lesson)
+        val prev = TajwidData.LESSONS.getOrNull(position - 1)
+        val next = TajwidData.LESSONS.getOrNull(position + 1)
+        if (prev != null || next != null) {
+            col.addView(spacer(10))
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            if (prev != null) {
+                row.addView(
+                    actionButton(
+                        if (Lang.english) "Previous" else "Sebelumnya",
+                        R.drawable.ic_chevron_left, cardColor, teal
+                    ) {
+                        tajwidLessonId = prev.id
+                        showScreen(Screen.TAJWID_LESSON)
+                    },
+                    LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    )
+                )
+            } else {
+                row.addView(
+                    View(this),
+                    LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    )
+                )
+            }
+            row.addView(View(this), LinearLayout.LayoutParams(dp(10), 1))
+            if (next != null) {
+                row.addView(
+                    actionButton(
+                        if (Lang.english) "Next lesson" else "Pelajaran berikutnya",
+                        R.drawable.ic_chevron_right, tealBg, Color.WHITE
+                    ) {
+                        tajwidLessonId = next.id
+                        showScreen(Screen.TAJWID_LESSON)
+                    },
+                    LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    )
+                )
+            } else {
+                row.addView(
+                    View(this),
+                    LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    )
+                )
+            }
+            col.addView(row)
+        }
         return scroll
     }
 
+    /**
+     * Isi tombol satu kartu contoh mengikuti keadaan audio.
+     * Putar/jeda/lanjut dan berhenti bekerja di tempat; tidak ada
+     * navigasi ke layar Al-Qur'an dari sini (perbaikan v2.0.3).
+     */
+    private fun fillTajwidExampleControls(holder: TajwidExampleHolder) {
+        val example = holder.example
+        val key = TajwidPlaybackLogic.exampleKey(holder.lessonId, holder.index)
+        val finished = MurottalState.finishedRange &&
+            tajwidActiveKey == key
+        if (finished) tajwidFinishedKey = key
+        val button = TajwidPlaybackLogic.buttonFor(
+            tajwidActiveKey, key, example.surah, example.ayah,
+            MurottalState.surah, MurottalState.ayah,
+            MurottalState.playing, MurottalState.loading,
+            MurottalState.paused, finished
+        )
+        val active = TajwidPlaybackLogic.isActive(
+            tajwidActiveKey, key, example.surah, example.ayah,
+            MurottalState.surah, MurottalState.ayah,
+            MurottalState.playing, MurottalState.loading,
+            MurottalState.paused
+        ) && !finished
+        holder.card.background = roundedBg(
+            if (active) themed("#DFF3E4") else cardColor, 22f
+        )
+        holder.status.text = when {
+            finished ->
+                if (Lang.english) {
+                    "Finished. Tap listen to hear it again."
+                } else {
+                    "Selesai. Ketuk dengar untuk mendengar lagi."
+                }
+            active && MurottalState.loading ->
+                if (Lang.english) {
+                    "Preparing audio..."
+                } else {
+                    "Menyiapkan audio..."
+                }
+            active && MurottalState.playing ->
+                if (Lang.english) {
+                    "Playing this verse now."
+                } else {
+                    "Sedang memutar ayat ini."
+                }
+            active && MurottalState.paused ->
+                if (Lang.english) {
+                    "Paused. Tap continue to resume."
+                } else {
+                    "Dijeda. Ketuk lanjut untuk meneruskan."
+                }
+            tajwidActiveKey == key &&
+                MurottalState.errorMessage != null ->
+                MurottalState.errorMessage ?: ""
+            else -> ""
+        }
+        holder.controls.removeAllViews()
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val primaryLabel = when (button) {
+            TajwidPlaybackLogic.ExampleButton.PAUSE ->
+                if (Lang.english) "Pause" else "Jeda"
+            TajwidPlaybackLogic.ExampleButton.RESUME ->
+                if (Lang.english) "Continue" else "Lanjut dengar"
+            TajwidPlaybackLogic.ExampleButton.PLAY ->
+                if (Lang.english) {
+                    "Listen to this verse"
+                } else {
+                    "Dengar contoh ayat ini"
+                }
+        }
+        val primaryIcon = when (button) {
+            TajwidPlaybackLogic.ExampleButton.PAUSE -> R.drawable.ic_pause
+            else -> R.drawable.ic_play
+        }
+        row.addView(
+            actionButton(primaryLabel, primaryIcon, tealBg, Color.WHITE) {
+                when (button) {
+                    TajwidPlaybackLogic.ExampleButton.PAUSE ->
+                        MurottalService.send(
+                            this,
+                            Intent(this, MurottalService::class.java)
+                                .setAction(MurottalService.ACTION_PAUSE)
+                        )
+                    TajwidPlaybackLogic.ExampleButton.RESUME ->
+                        MurottalService.send(
+                            this,
+                            Intent(this, MurottalService::class.java)
+                                .setAction(MurottalService.ACTION_RESUME)
+                        )
+                    TajwidPlaybackLogic.ExampleButton.PLAY ->
+                        playTajwidExample(holder)
+                }
+            },
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 2f
+            )
+        )
+        if (TajwidPlaybackLogic.showStop(
+                tajwidActiveKey, key, example.surah, example.ayah,
+                MurottalState.surah, MurottalState.ayah,
+                MurottalState.playing, MurottalState.loading,
+                MurottalState.paused, finished
+            )
+        ) {
+            row.addView(View(this), LinearLayout.LayoutParams(dp(10), 1))
+            row.addView(
+                actionButton(
+                    if (Lang.english) "Stop" else "Berhenti",
+                    R.drawable.ic_stop, cardColor,
+                    themed("#9B2C2C")
+                ) { stopTajwidAudio() },
+                LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                )
+            )
+        }
+        holder.controls.addView(row)
+    }
+
+    /** Perbarui semua kartu contoh di tempat, tanpa membangun ulang layar. */
+    private fun refreshTajwidExamples() {
+        if (screen != Screen.TAJWID_LESSON) return
+        for (holder in tajwidExampleHolders) {
+            fillTajwidExampleControls(holder)
+        }
+    }
+
+    /**
+     * Putar ayat contoh di layar tajwid ini juga. Memakai mesin
+     * murottal yang sama dengan rentang satu ayat dan ulangan satu
+     * kali, tanpa membuka layar Al-Qur'an dan tanpa mengubah
+     * posisi baca atau pengaturan ulangan hafalan pengguna.
+     */
+    private fun playTajwidExample(holder: TajwidExampleHolder) {
+        val example = holder.example
+        tajwidActiveKey = TajwidPlaybackLogic.exampleKey(
+            holder.lessonId, holder.index
+        )
+        tajwidFinishedKey = null
+        val (rangeFrom, rangeTo) =
+            TajwidPlaybackLogic.exampleRange(example.ayah)
+        playMurottal(
+            example.surah, example.ayah, rangeFrom, rangeTo,
+            sessionRepeats = 1,
+            tajwidLessonId = holder.lessonId,
+            touchReadingPosition = false
+        )
+        refreshTajwidExamples()
+    }
+
+    /** Hentikan audio contoh tajwid bila sedang dimiliki layar ini. */
+    private fun stopTajwidAudio() {
+        if (tajwidActiveKey == null) return
+        tajwidActiveKey = null
+        tajwidFinishedKey = null
+        if (MurottalState.playing || MurottalState.loading ||
+            MurottalState.paused
+        ) {
+            MurottalService.send(
+                this,
+                Intent(this, MurottalService::class.java)
+                    .setAction(MurottalService.ACTION_STOP)
+            )
+        }
+        refreshTajwidExamples()
+    }
+
+    private fun tajwidQuizList(): List<TajwidQuiz> =
+        tajwidQuizLessonId?.let { TajwidData.quizForLesson(it) }
+            ?: TajwidData.QUIZ
+
     private fun buildTajwidQuiz(): View {
         val (scroll, col) = scrollColumn()
+        val quizLesson = tajwidQuizLessonId?.let { TajwidData.lesson(it) }
         col.addView(screenHeader(
             if (Lang.english) "Quiz practice" else "Latihan kuis"
-        ) { showScreen(Screen.TAJWID) })
+        ) {
+            if (quizLesson != null) {
+                tajwidLessonId = quizLesson.id
+                showScreen(Screen.TAJWID_LESSON)
+            } else {
+                showScreen(Screen.TAJWID)
+            }
+        })
         col.addView(spacer(12))
-        val total = TajwidData.QUIZ.size
-        if (tajwidQuizIndex >= total) {
-            val best = tajwidPrefs().getInt("tajwid_quiz_best", -1)
-            if (tajwidQuizScore > best) {
+        if (quizLesson != null) {
+            col.addView(text(
+                if (Lang.english) {
+                    "Lesson quiz: ${quizLesson.titleEn}"
+                } else {
+                    "Kuis bab: ${quizLesson.title}"
+                },
+                13f, teal, bold = true
+            ))
+            col.addView(spacer(10))
+        }
+        val quizzes = tajwidQuizList()
+        val total = quizzes.size
+        if (total == 0 || tajwidQuizIndex >= total) {
+            val bestKey = if (quizLesson != null) {
+                "tajwid_quiz_best_${quizLesson.id}"
+            } else {
+                "tajwid_quiz_best"
+            }
+            val best = tajwidPrefs().getInt(bestKey, -1)
+            if (total > 0 && tajwidQuizScore > best) {
                 tajwidPrefs().edit()
-                    .putInt("tajwid_quiz_best", tajwidQuizScore).apply()
+                    .putInt(bestKey, tajwidQuizScore).apply()
             }
             col.addView(text(
                 if (Lang.english) {
@@ -7389,12 +7946,33 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             ).apply { gravity = Gravity.CENTER })
             col.addView(spacer(8))
             col.addView(text(
-                if (Lang.english) {
-                    "Keep practising gently, and check your " +
-                        "reading with a teacher when you can."
-                } else {
-                    "Terus latihan pelan-pelan, dan periksakan " +
-                        "bacaanmu ke guru bila sempat."
+                when {
+                    total > 0 && tajwidQuizScore == total ->
+                        if (Lang.english) {
+                            "All correct. Try reading the examples " +
+                                "aloud once more."
+                        } else {
+                            "Semua benar. Coba baca lagi contoh " +
+                                "ayatnya dengan suara terdengar."
+                        }
+                    total > 0 && tajwidQuizScore * 2 >= total ->
+                        if (Lang.english) {
+                            "Good progress. Review the explanations " +
+                                "you missed, then try again."
+                        } else {
+                            "Kemajuan bagus. Baca lagi penjelasan " +
+                                "yang belum tepat, lalu coba lagi."
+                        }
+                    else ->
+                        if (Lang.english) {
+                            "Keep practising gently, and check " +
+                                "your reading with a teacher when " +
+                                "you can."
+                        } else {
+                            "Terus latihan pelan-pelan, dan " +
+                                "periksakan bacaanmu ke guru bila " +
+                                "sempat."
+                        }
                 },
                 13.5f, muted
             ).apply { gravity = Gravity.CENTER })
@@ -7416,10 +7994,17 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                     "Kembali ke pelajaran"
                 },
                 R.drawable.ic_book, cardColor, teal
-            ) { showScreen(Screen.TAJWID) })
+            ) {
+                if (quizLesson != null) {
+                    tajwidLessonId = quizLesson.id
+                    showScreen(Screen.TAJWID_LESSON)
+                } else {
+                    showScreen(Screen.TAJWID)
+                }
+            })
             return scroll
         }
-        val quiz = TajwidData.QUIZ[tajwidQuizIndex]
+        val quiz = quizzes[tajwidQuizIndex]
         col.addView(text(
             if (Lang.english) {
                 "Question ${tajwidQuizIndex + 1} of $total • " +
@@ -7430,17 +8015,44 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             },
             12.5f, teal, bold = true
         ))
+        col.addView(spacer(8))
+        // Batang kemajuan kuis.
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = roundedBg(themed("#EAF4F2"), 8f)
+        }
+        bar.addView(
+            View(this).apply { background = roundedBg(tealBg, 8f) },
+            LinearLayout.LayoutParams(
+                0, dp(8), (tajwidQuizIndex + 1).toFloat()
+            )
+        )
+        bar.addView(
+            View(this),
+            LinearLayout.LayoutParams(
+                0, dp(8), (total - tajwidQuizIndex - 1).coerceAtLeast(0).toFloat()
+            )
+        )
+        col.addView(bar)
         col.addView(spacer(10))
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = roundedBg(cardColor, 22f)
             setPadding(dp(16), dp(14), dp(16), dp(14))
         }
-        card.addView(arabicText(quiz.arabic, 28f))
+        card.addView(arabicText(quiz.arabic, 30f))
         card.addView(spacer(8))
         card.addView(text(
             if (Lang.english) quiz.questionEn else quiz.question,
             15f, ink, bold = true
+        ).apply { setLineSpacing(0f, 1.4f) })
+        val quizInfo = QuranData.surah(quiz.surah)
+        card.addView(spacer(6))
+        card.addView(text(
+            "QS. ${quizInfo.latinName} " +
+                (if (Lang.english) "verse" else "ayat") +
+                " ${quiz.ayah}",
+            12.5f, muted, bold = true
         ))
         col.addView(card)
         col.addView(spacer(12))
@@ -7481,7 +8093,15 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         }
         if (tajwidQuizAnswered != null) {
             val correct = tajwidQuizAnswered == quiz.answerIndex
-            col.addView(text(
+            val feedback = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = roundedBg(
+                    if (correct) themed("#DFF3E4") else themed("#FFF3D6"),
+                    18f
+                )
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+            }
+            feedback.addView(text(
                 (if (correct) {
                     if (Lang.english) "Correct. " else "Benar. "
                 } else {
@@ -7493,6 +8113,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 },
                 14f, if (correct) greenText else ink
             ).apply { setLineSpacing(0f, 1.4f) })
+            col.addView(feedback)
             col.addView(spacer(12))
             col.addView(actionButton(
                 if (tajwidQuizIndex + 1 >= total) {
@@ -8740,10 +9361,20 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     private fun currentReciter(): MurottalLogic.Reciter =
         MurottalLogic.reciter(MurottalState.reciterId)
 
-    private fun playMurottal(surah: Int, ayah: Int, rangeFrom: Int, rangeTo: Int) {
+    private fun playMurottal(
+        surah: Int, ayah: Int, rangeFrom: Int, rangeTo: Int,
+        sessionRepeats: Int? = null,
+        tajwidLessonId: String? = null,
+        touchReadingPosition: Boolean = true
+    ) {
         // Ayat yang diketuk adalah titik mulai; layar tetap di ayat
-        // itu, tidak kembali ke awal surah (bug v1.2.0).
-        if (surah == readingSurah && ayah >= 1) readingAyah = ayah
+        // itu, tidak kembali ke awal surah (bug v1.2.0). Contoh
+        // tajwid tidak menyentuh posisi baca Al-Qur'an.
+        if (touchReadingPosition && surah == readingSurah &&
+            ayah >= 1
+        ) {
+            readingAyah = ayah
+        }
         val reciter = currentReciter()
         val downloaded = MurottalDownloads.isDownloaded(this, reciter, surah)
         if (!downloaded && !MurottalDownloads.isOnline(this)) {
@@ -8757,6 +9388,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 )
                 .setPositiveButton(Lang.tr("Mengerti"), null)
                 .show()
+            if (tajwidLessonId != null) {
+                tajwidActiveKey = null
+                refreshTajwidExamples()
+            }
             return
         }
         MurottalService.send(
@@ -8768,6 +9403,18 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 putExtra(MurottalService.EXTRA_RECITER, reciter.id)
                 putExtra(MurottalService.EXTRA_RANGE_FROM, rangeFrom)
                 putExtra(MurottalService.EXTRA_RANGE_TO, rangeTo)
+                if (sessionRepeats != null) {
+                    putExtra(
+                        MurottalService.EXTRA_SESSION_REPEATS,
+                        sessionRepeats
+                    )
+                }
+                if (tajwidLessonId != null) {
+                    putExtra(
+                        MurottalService.EXTRA_TAJWID_LESSON,
+                        tajwidLessonId
+                    )
+                }
             }
         )
     }
@@ -10816,6 +11463,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         const val SCREEN_RAMADAN = "ramadan"
         const val SCREEN_ZAKAT = "zakat"
         const val SCREEN_QURAN = "quran"
+        const val SCREEN_TAJWID_LESSON = "tajwid_lesson"
         private const val REQ_LOCATION = 1001
         private const val REQ_NOTIFICATIONS = 1002
         private const val REQ_CUSTOM_AUDIO = 1003

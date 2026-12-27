@@ -10,8 +10,8 @@ import org.junit.Test
 class V20TajwidTest {
 
     @Test
-    fun delapanPelajaranDenganIdUnik() {
-        assertEquals(8, TajwidData.LESSONS.size)
+    fun pelajaranDenganIdUnik() {
+        assertEquals(21, TajwidData.LESSONS.size)
         val ids = TajwidData.LESSONS.map { it.id }
         assertEquals(ids.size, ids.toSet().size)
         assertTrue(ids.all { it.isNotBlank() })

@@ -1002,6 +1002,20 @@ Kriteria penerimaan:
       interaktif sekali tampil, dapat diulang dari Bantuan.
 - [x] Belajar Tajwid riwayat Hafs dari Tuhfatul Athfal dan
       Muqaddimah al-Jazariyyah, kuis dan kemajuan lokal.
+- [x] v2.0.3: Belajar Tajwid diperluas menjadi 21 pelajaran
+      bertahap (sifat huruf, idgham, hamzah washal/lam ta'rif,
+      mad cabang, qalqalah, tafkhim-tarqiq, lam jalalah, ra,
+      tanda mushaf, waqaf-ibtida, bacaan khusus Hafs, latihan
+      baca, glosarium), 41 soal kuis termasuk kuis per bab,
+      sumber klasik domain publik per pelajaran (Makki, ad-Dani,
+      as-Sajawandi, asy-Syathibi, Ibn al-Jazari, Zakariya
+      al-Anshari, Mulla 'Ali al-Qari, al-Jamzuri) dengan Mushaf
+      Standar Indonesia/LPMQ sebagai rujukan silang tanda dan
+      transliterasi saja. Bug tombol dengar contoh yang
+      terlempar ke layar Al-Qur'an diperbaiki: audio contoh
+      diputar di layar tajwid dengan jeda/lanjut/berhenti,
+      berhenti saat pindah pelajaran, ID pelajaran lama dan
+      kemajuan pengguna tidak berubah.
 - [ ] Repo Git lokal siap; unggahan isi teks ke repo publik
       https://github.com/patriotkusuma/qiblatku ditolak 403,
       aplikasi GitHub Muse belum diberi akses ke repo itu.

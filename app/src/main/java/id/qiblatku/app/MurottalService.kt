@@ -41,6 +41,14 @@ object MurottalState {
     var rangeFrom: Int = 1
     var rangeTo: Int = 0 // 0 = sampai akhir surah
     var errorMessage: String? = null
+    /**
+     * True sesaat setelah rentang putar selesai dengan sendirinya
+     * (bukan dijeda pengguna). Layar tajwid memakainya untuk
+     * mengembalikan tombol contoh ke keadaan putar; layar Al-Qur'an
+     * mengabaikannya. Dibersihkan pada putar/jeda/lanjut/berhenti
+     * berikutnya.
+     */
+    var finishedRange: Boolean = false
     var listener: (() -> Unit)? = null
 
     fun notifyChanged() {
@@ -243,6 +251,13 @@ class MurottalService : Service() {
     // Permintaan putar terbaru menang; hasil muat data waktu dari
     // ketukan lama tidak boleh menimpa ketukan yang lebih baru.
     private var playGeneration = 0
+    // Ulangan khusus sesi ini (contoh tajwid selalu 1 kali) tanpa
+    // mengubah pengaturan ulangan hafalan pengguna. Null berarti
+    // mengikuti MurottalState.repeats.
+    private var sessionRepeats: Int? = null
+    // Id pelajaran tajwid pemilik audio sesi ini, agar ketukan
+    // notifikasi kembali ke pelajaran itu, bukan ke Al-Qur'an.
+    private var sessionTajwidLessonId: String? = null
     private var audioFocusRequest: AudioFocusRequest? = null
     private var resumeOnFocusGain = false
     private val handler = Handler(Looper.getMainLooper())
@@ -263,7 +278,14 @@ class MurottalService : Service() {
                 val reciterId = intent.getStringExtra(EXTRA_RECITER) ?: "alafasy"
                 val rangeFrom = intent.getIntExtra(EXTRA_RANGE_FROM, ayah)
                 val rangeTo = intent.getIntExtra(EXTRA_RANGE_TO, 0)
-                playSurah(surah, ayah, reciterId, rangeFrom, rangeTo)
+                val sessionRepeats = intent
+                    .getIntExtra(EXTRA_SESSION_REPEATS, -1)
+                    .takeIf { it >= 0 }
+                playSurah(
+                    surah, ayah, reciterId, rangeFrom, rangeTo,
+                    sessionRepeats,
+                    intent.getStringExtra(EXTRA_TAJWID_LESSON)
+                )
             }
             ACTION_PAUSE -> pausePlayback(byUser = true)
             ACTION_RESUME -> resumePlayback()
@@ -282,6 +304,7 @@ class MurottalService : Service() {
                 MurottalState.notifyChanged()
             }
             ACTION_SET_REPEAT -> {
+                sessionRepeats = null
                 MurottalState.repeats = intent.getIntExtra(EXTRA_REPEATS, 1)
                 MurottalState.round = 1
                 savePrefs()
@@ -292,8 +315,13 @@ class MurottalService : Service() {
     }
 
     private fun playSurah(
-        surah: Int, ayah: Int, reciterId: String, rangeFrom: Int, rangeTo: Int
+        surah: Int, ayah: Int, reciterId: String, rangeFrom: Int,
+        rangeTo: Int, sessionRepeats: Int? = null,
+        tajwidLessonId: String? = null
     ) {
+        this.sessionRepeats = sessionRepeats
+        sessionTajwidLessonId = tajwidLessonId
+        MurottalState.finishedRange = false
         val reciter = MurottalLogic.reciter(reciterId)
         MurottalState.surah = surah
         MurottalState.ayah = ayah
@@ -473,7 +501,8 @@ class MurottalService : Service() {
                 when (
                     MurottalLogic.repeatDecision(
                         position, endTiming.endMs,
-                        MurottalState.round, MurottalState.repeats
+                        MurottalState.round,
+                        sessionRepeats ?: MurottalState.repeats
                     )
                 ) {
                     "ulang" -> {
@@ -488,6 +517,7 @@ class MurottalService : Service() {
                         pausePlayback(byUser = true)
                         seekPlayerTo(mp, startTiming.startMs)
                         MurottalState.round = 1
+                        MurottalState.finishedRange = true
                         MurottalState.notifyChanged()
                         return
                     }
@@ -508,6 +538,8 @@ class MurottalService : Service() {
         // ke surah berikutnya kecuali sedang mode rentang.
         if (MurottalState.rangeTo > 0) {
             pausePlayback(byUser = true)
+            MurottalState.finishedRange = true
+            MurottalState.notifyChanged()
             return
         }
         val next = MurottalState.surah + 1
@@ -537,11 +569,13 @@ class MurottalService : Service() {
         playSurah(
             MurottalState.surah, target.coerceAtLeast(1),
             MurottalState.reciterId, MurottalState.rangeFrom,
-            MurottalState.rangeTo
+            MurottalState.rangeTo, sessionRepeats,
+            sessionTajwidLessonId
         )
     }
 
     private fun pausePlayback(byUser: Boolean) {
+        MurottalState.finishedRange = false
         try {
             if (player?.isPlaying == true) player?.pause()
         } catch (_: Exception) {
@@ -555,6 +589,7 @@ class MurottalService : Service() {
     }
 
     private fun resumePlayback() {
+        MurottalState.finishedRange = false
         val mp = player
         if (mp == null) {
             val prefs = getSharedPreferences("qiblatku", Context.MODE_PRIVATE)
@@ -583,6 +618,9 @@ class MurottalService : Service() {
     }
 
     private fun stopPlayback() {
+        MurottalState.finishedRange = false
+        sessionRepeats = null
+        sessionTajwidLessonId = null
         handler.removeCallbacks(ticker)
         releasePlayer()
         abandonAudioFocus()
@@ -727,7 +765,21 @@ class MurottalService : Service() {
         val openIntent = PendingIntent.getActivity(
             this, 10,
             Intent(this, MainActivity::class.java).apply {
-                putExtra(MainActivity.EXTRA_SCREEN, MainActivity.SCREEN_QURAN)
+                val lessonId = sessionTajwidLessonId
+                if (lessonId != null) {
+                    // Audio contoh tajwid: kembali ke pelajaran,
+                    // bukan terlempar ke layar Al-Qur'an.
+                    putExtra(
+                        MainActivity.EXTRA_SCREEN,
+                        MainActivity.SCREEN_TAJWID_LESSON
+                    )
+                    putExtra(EXTRA_TAJWID_LESSON, lessonId)
+                } else {
+                    putExtra(
+                        MainActivity.EXTRA_SCREEN,
+                        MainActivity.SCREEN_QURAN
+                    )
+                }
                 putExtra(EXTRA_SURAH, MurottalState.surah)
                 putExtra(EXTRA_AYAH, MurottalState.ayah.coerceAtLeast(1))
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -810,6 +862,8 @@ class MurottalService : Service() {
         const val EXTRA_RANGE_TO = "murottal_range_to"
         const val EXTRA_SPEED = "murottal_speed"
         const val EXTRA_REPEATS = "murottal_repeats"
+        const val EXTRA_SESSION_REPEATS = "murottal_session_repeats"
+        const val EXTRA_TAJWID_LESSON = "murottal_tajwid_lesson"
         private const val CHANNEL_ID = "murottal"
         private const val NOTIFICATION_ID = 1002
 

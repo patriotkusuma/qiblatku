@@ -155,7 +155,7 @@ share-alike.
 | Bidang | Sudah ada di v2.0.0 |
 |---|---|
 | Sholat dan kiblat | Jadwal metode Kemenag dan metode lain (MWL, ISNA, Mesir, Makkah, kustom, mazhab Ashar, ihtiyath), adzan otomatis aplikasi tertutup, empat muadzin berlisensi plus berkas sendiri, pengingat sebelum adzan, iqamah, kompas kiblat, GPS dengan nama tempat, banyak lokasi tersimpan, jadwal bulanan bagikan gambar/teks, dua widget berilustrasi pagi/siang/sore/malam |
-| Qur'an dan belajar | Al-Qur'an offline 114 surah berharakat dan tanda waqaf, terjemahan Indonesia Kemenag, basmalah bukan ayat, murottal per ayat/per surah dua qari dengan unduhan offline, belajar tajwid 8 pelajaran dan kuis, Asmaul Husna, ayat dan hadits harian, kalender Masehi–Hijriah |
+| Qur'an dan belajar | Al-Qur'an offline 114 surah berharakat dan tanda waqaf, terjemahan Indonesia Kemenag, basmalah bukan ayat, murottal per ayat/per surah dua qari dengan unduhan offline, belajar tajwid 8 pelajaran dan kuis (diperluas v2.0.3 menjadi 21 pelajaran bertahap, 41 soal kuis per bab, dan glosarium), Asmaul Husna, ayat dan hadits harian, kalender Masehi–Hijriah |
 | Do'a, dzikir, kebiasaan | 35 do'a harian, dzikir/tasbih dan rangkaian setelah sholat, tracker sholat, target dan ringkasan kebiasaan mingguan, catatan ibadah |
 | Puasa, Ramadhan, zakat | Pengingat puasa sunnah, mode Ramadhan (imsak, berbuka, tracker puasa/tarawih), kalkulator zakat penghasilan/tabungan/fitrah |
 | Masjid | Masjid/musholla terdekat dari OpenStreetMap, radius sampai 20 km, favorit, rute ke aplikasi peta |
