@@ -164,6 +164,72 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     }
 
     private var screen = Screen.HOME
+
+    /**
+     * Potret satu halaman untuk tombol kembali (v2.1.1): layar
+     * beserta konteksnya, agar kembali mengikuti halaman dan tab
+     * sebelumnya persis (mis. Belajar mode Pemula, kelompok
+     * pengaturan, halaman pelajaran tajwid, surah/ayat terakhir).
+     */
+    private data class NavSnapshot(
+        val screen: Screen,
+        val settingsGroup: SettingsGroup?,
+        val tajwidLessonId: String?,
+        val tajwidLessonPage: Int,
+        val tajwidQuizLessonId: String?,
+        val tajwidQuizIndex: Int,
+        val readingSurah: Int,
+        val readingAyah: Int,
+        val selectedDuaId: String?,
+        val editingNoteId: Long?
+    )
+
+    private val navStack = NavigationStack<NavSnapshot>()
+
+    private fun navSnapshot(): NavSnapshot = NavSnapshot(
+        screen = screen,
+        settingsGroup = settingsGroup,
+        tajwidLessonId = tajwidLessonId,
+        tajwidLessonPage = tajwidLessonPage,
+        tajwidQuizLessonId = tajwidQuizLessonId,
+        tajwidQuizIndex = tajwidQuizIndex,
+        readingSurah = readingSurah,
+        readingAyah = readingAyah,
+        selectedDuaId = selectedDuaId,
+        editingNoteId = editingNoteId
+    )
+
+    /** Catat halaman sekarang sebelum pindah di dalam layar sama. */
+    private fun pushHistory() {
+        navStack.push(navSnapshot())
+    }
+
+    /**
+     * Kembali ke halaman sebelumnya persis seperti ditinggalkan.
+     * Mengembalikan false bila riwayat kosong (halaman awal).
+     */
+    private fun goBack(): Boolean {
+        val prev = navStack.pop() ?: return false
+        settingsGroup = prev.settingsGroup
+        tajwidLessonId = prev.tajwidLessonId
+        tajwidLessonPage = prev.tajwidLessonPage
+        tajwidQuizLessonId = prev.tajwidQuizLessonId
+        tajwidQuizIndex = prev.tajwidQuizIndex
+        readingSurah = prev.readingSurah
+        readingAyah = prev.readingAyah
+        selectedDuaId = prev.selectedDuaId
+        editingNoteId = prev.editingNoteId
+        showScreen(prev.screen, recordHistory = false)
+        if (prev.screen == Screen.QURAN_READ && prev.readingAyah > 1) {
+            scrollQuranToAyahAfterLayout(prev.readingAyah)
+        }
+        return true
+    }
+
+    /** Kembali mengikuti riwayat; tanpa riwayat pakai tujuan cadangan. */
+    private fun goBackOr(fallback: Screen) {
+        if (!goBack()) showScreen(fallback, recordHistory = false)
+    }
     private lateinit var content: FrameLayout
     private lateinit var rootLayout: FrameLayout
     private val navItems = mutableMapOf<Screen, Triple<LinearLayout, ImageView, TextView>>()
@@ -586,7 +652,13 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         }
     }
 
-    private fun showScreen(scr: Screen) {
+    private fun showScreen(scr: Screen, recordHistory: Boolean = true) {
+        // Tombol kembali mengikuti halaman/tab sebelumnya (v2.1.1):
+        // catat halaman sekarang sebelum pindah layar. Segarkan
+        // layar yang sama tidak dicatat.
+        if (recordHistory && scr != screen) {
+            navStack.push(navSnapshot())
+        }
         // Pindah dari layar pelajaran tajwid menghentikan audio
         // contohnya; membangun ulang pelajaran yang sama tidak.
         val toSameLesson = scr == Screen.TAJWID_LESSON &&
@@ -3061,7 +3133,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
 
     private fun buildDua(): View {
         val (scroll, col) = scrollColumn()
-        col.addView(screenHeader("Do'a Harian") { showScreen(Screen.HOME) })
+        col.addView(screenHeader("Do'a Harian") { goBackOr(Screen.HOME) })
         col.addView(spacer(6))
         col.addView(text(
             "${DuaData.ALL.size} do'a pilihan, bisa dibaca tanpa internet dengan " +
@@ -3222,7 +3294,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         val dua = selectedDuaId?.let { DuaData.byId(it) }
             ?: return buildDua()
         val (scroll, col) = scrollColumn()
-        col.addView(screenHeader(dua.title) { showScreen(Screen.DOA) })
+        col.addView(screenHeader(dua.title) { goBackOr(Screen.DOA) })
         col.addView(spacer(8))
         col.addView(text("${dua.category} • ${dua.source}", 12.5f, muted).apply {
             setPadding(dp(54), 0, 0, 0)
@@ -3410,7 +3482,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
 
     private fun buildDzikir(): View {
         val (scroll, col) = scrollColumn()
-        col.addView(screenHeader("Dzikir") { showScreen(Screen.HOME) })
+        col.addView(screenHeader("Dzikir") { goBackOr(Screen.HOME) })
         col.addView(spacer(6))
         val todayTotal = store().dzikirDayTotal(LocalDate.now())
         col.addView(text(
@@ -3912,7 +3984,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             .filter { it.title.isBlank() && it.body.isBlank() }
             .forEach { store().deleteNote(it.id) }
 
-        col.addView(screenHeader("Catatan") { showScreen(Screen.HOME) })
+        col.addView(screenHeader("Catatan") { goBackOr(Screen.HOME) })
         col.addView(spacer(6))
         col.addView(text(
             "Catatan target, kajian, dan pengingat ibadah. Tersimpan " +
@@ -4066,7 +4138,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         val note = store().notes().firstOrNull { it.id == editingNoteId }
             ?: return buildNotes()
         val (scroll, col) = scrollColumn()
-        col.addView(screenHeader("Catatan") { showScreen(Screen.CATATAN) })
+        col.addView(screenHeader("Catatan") { goBackOr(Screen.CATATAN) })
         col.addView(spacer(6))
         col.addView(text(
             "Dibuat ${noteDateLabel(note.createdAt)} • tersimpan otomatis",
@@ -4164,7 +4236,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
 
     private fun buildMonthly(): View {
         val (scroll, col) = scrollColumn()
-        col.addView(screenHeader("Jadwal Bulanan") { showScreen(Screen.JADWAL) })
+        col.addView(screenHeader("Jadwal Bulanan") { goBackOr(Screen.JADWAL) })
         col.addView(spacer(6))
         col.addView(locationHeader())
         col.addView(spacer(12))
@@ -5345,6 +5417,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             }
             for (row in shown) {
                 listBox.addView(settingsGroupRow(row.iconRes, row.title, row.desc, row.value) {
+                    pushHistory()
                     settingsGroup = row.group
                     showScreen(Screen.SETTINGS)
                 })
@@ -5431,8 +5504,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             isClickable = true
             contentDescription = Lang.tr("Kembali ke Pengaturan")
             setOnClickListener {
-                settingsGroup = null
-                showScreen(Screen.SETTINGS)
+                if (!goBack()) {
+                    settingsGroup = null
+                    showScreen(Screen.SETTINGS, recordHistory = false)
+                }
             }
         }
         back.addView(
@@ -6914,10 +6989,18 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             typeface = arabicTypeface()
             textDirection = View.TEXT_DIRECTION_RTL
             gravity = Gravity.END
-            // Jarak baris lega agar harakat atas/bawah dan tanda
-            // waqaf tidak terpotong; dapat diatur di Tema baca.
+            // Ayat tampil utuh, tidak kepotong kotak (v2.1.1):
+            // tanpa batas baris, tanpa titik-titik pemotong, tanpa
+            // pemenggalan kata, jarak baris lega minimum 1,9 agar
+            // harakat atas/bawah dan tanda waqaf tidak terpotong.
+            maxLines = Int.MAX_VALUE
+            ellipsize = null
+            breakStrategy = android.text.Layout.BREAK_STRATEGY_SIMPLE
+            hyphenationFrequency =
+                android.text.Layout.HYPHENATION_FREQUENCY_NONE
             setLineSpacing(0f, readingLineSpacing())
             includeFontPadding = true
+            setPadding(0, dp(2), 0, dp(2))
         }
 
     // =====================================================================
@@ -6975,14 +7058,17 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     }
 
     /**
-     * Teks Arab dengan warna hukum tajwid. Ketuk huruf berwarna
-     * untuk penjelasan singkat dan tautan pelajaran terkait.
+     * Teks Arab dengan warna hukum tajwid per kata utuh (v2.1.1):
+     * kalimat ayat tetap utuh menyambung, warna hanya membantu
+     * melihat kata yang memuat hukumnya, bukan memecah huruf demi
+     * huruf dan tanpa kotak. Ketuk kata berwarna untuk penjelasan
+     * singkat dan tautan pelajaran terkait.
      */
     private fun highlightedArabicText(
         value: String, sizeSp: Float, baseColor: Int, darkBg: Boolean
     ): TextView {
         val view = arabicText(value, sizeSp, baseColor)
-        val spans = TajwidHighlight.analyze(value)
+        val spans = TajwidHighlight.wordSpans(value)
         if (spans.isEmpty()) return view
         val spannable = android.text.SpannableString(value)
         for (span in spans) {
@@ -6994,17 +7080,12 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 span.start, span.end,
                 android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
             )
-            spannable.setSpan(
-                android.text.style.StyleSpan(Typeface.BOLD),
-                span.start, span.end,
-                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
             val group = span.group
-            val rule = span.rule
+            val rules = span.rules
             spannable.setSpan(
                 object : android.text.style.ClickableSpan() {
                     override fun onClick(widget: View) {
-                        showTajwidRuleDialog(group, rule)
+                        showTajwidRuleDialog(group, rules.joinToString(", "))
                     }
 
                     override fun updateDrawState(
@@ -7063,8 +7144,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         ))
         card.addView(spacer(4))
         card.addView(text(
-            "Ketuk warna atau huruf berwarna untuk penjelasan " +
-                "singkatnya.",
+            "Warna pada kata membantu melihat hukumnya, ayatnya " +
+                "tetap utuh menyambung. Ketuk kata berwarna untuk " +
+                "penjelasan singkatnya.",
             12f, colors.muted
         ))
         card.addView(spacer(8))
@@ -7493,6 +7575,57 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         return card
     }
 
+    /**
+     * Terapkan preset Murottal anak-anak (v2.1.1): qari berizin
+     * yang bacaannya pelan dan jelas, tempo diperlambat, ulangan
+     * tiga kali. Bukan suara anak, dinyatakan jujur di UI.
+     */
+    private fun applyKidsMurottalPreset() {
+        val preset = MurottalLogic.KidsPreset
+        MurottalState.reciterId = preset.RECITER_ID
+        MurottalState.speed = preset.SPEED
+        MurottalState.repeats = preset.REPEATS
+        murottalPrefs().edit()
+            .putString("murottal_reciter", preset.RECITER_ID)
+            .putFloat("murottal_speed", preset.SPEED)
+            .putInt("murottal_repeats", preset.REPEATS)
+            .apply()
+        MurottalService.send(
+            this,
+            Intent(this, MurottalService::class.java).apply {
+                action = MurottalService.ACTION_SET_SPEED
+                putExtra(MurottalService.EXTRA_SPEED, preset.SPEED)
+            }
+        )
+        MurottalService.send(
+            this,
+            Intent(this, MurottalService::class.java).apply {
+                action = MurottalService.ACTION_SET_REPEAT
+                putExtra(MurottalService.EXTRA_REPEATS, preset.REPEATS)
+            }
+        )
+    }
+
+    /** Kartu Murottal anak-anak untuk mode Pemula dan Anak. */
+    private fun kidsMurottalCard(): View {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(themed("#EAF4F2"), 22f)
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+        }
+        card.addView(sectionHeader(
+            R.drawable.ic_headphones, MurottalLogic.KidsPreset.LABEL
+        ))
+        card.addView(spacer(4))
+        card.addView(text(
+            MurottalLogic.KidsPreset.DESC +
+                " Ketuk tombol putar besar pada surah pendek di " +
+                "bawah untuk mulai mendengar sambil melihat ayatnya.",
+            12.5f, muted
+        ).apply { setLineSpacing(0f, 1.4f) })
+        return card
+    }
+
     /** Kisi kartu surah pendek besar, dua kolom sama lebar. */
     private fun shortSurahGrid(bigPlay: Boolean): View {
         val box = LinearLayout(this).apply {
@@ -7553,8 +7686,16 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                             isClickable = true
                             isFocusable = true
                             setOnClickListener {
+                                // Murottal anak-anak: tempo pelan,
+                                // surah pendek diulang tiga kali,
+                                // layar tetap di ayat yang dibaca.
+                                applyKidsMurottalPreset()
                                 openQuran(number, 1)
-                                playMurottal(number, 1, 1, 0)
+                                playMurottal(
+                                    number, 1, 1, info.ayahCount,
+                                    sessionRepeats =
+                                        MurottalLogic.KidsPreset.REPEATS
+                                )
                             }
                             addView(
                                 icon(
@@ -7614,7 +7755,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             12.5f, muted
         ))
         box.addView(spacer(10))
-        box.addView(shortSurahGrid(bigPlay = false))
+        box.addView(kidsMurottalCard())
+        box.addView(spacer(10))
+        box.addView(shortSurahGrid(bigPlay = true))
         box.addView(spacer(14))
         box.addView(sectionHeader(
             R.drawable.ic_star, "Kenali huruf dan harakat"
@@ -7660,6 +7803,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 "besar untuk mendengar.",
             12.5f, muted
         ))
+        box.addView(spacer(10))
+        box.addView(kidsMurottalCard())
         box.addView(spacer(10))
         box.addView(shortSurahGrid(bigPlay = true))
         box.addView(spacer(14))
@@ -7727,7 +7872,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
 
     private fun buildBelajar(): View {
         val (scroll, col) = scrollColumn()
-        col.addView(screenHeader("Belajar") { showScreen(Screen.HOME) })
+        col.addView(screenHeader("Belajar") { goBackOr(Screen.HOME) })
         col.addView(spacer(6))
         col.addView(text(
             "Al-Qur'an, Asmaul Husna, kalender Masehi & Hijriah, " +
@@ -7818,7 +7963,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 "Hukum bacaan bertahap, lengkap dengan kuis"
             },
             "#EAF4F2", teal
-        ) { showScreen(Screen.TAJWID) })
+        ) { goBackOr(Screen.TAJWID) })
         col.addView(spacer(10))
         val hijriToday = BelajarLogic.hijriOf(LocalDate.now())
         col.addView(belajarMenuRow(
@@ -7918,6 +8063,14 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
 
     /** Buka pembaca Al-Qur'an pada surah dan ayat tertentu. */
     private fun openQuran(surah: Int, ayah: Int) {
+        // Pindah halaman/surah di dalam layar baca: catat halaman
+        // baca sebelumnya agar tombol kembali ke situ dulu.
+        if (screen == Screen.QURAN_READ &&
+            (surah != readingSurah ||
+                (ayah - 1) / quranPageSize != (readingAyah - 1) / quranPageSize)
+        ) {
+            pushHistory()
+        }
         readingSurah = surah.coerceIn(1, 114)
         readingAyah = ayah.coerceIn(1, QuranData.surah(readingSurah).ayahCount)
         store().setQuranLastRead(readingSurah, readingAyah)
@@ -8101,7 +8254,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     private fun buildTajwid(): View {
         val (scroll, col) = scrollColumn()
         col.addView(screenHeader("Belajar Tajwid") {
-            showScreen(Screen.BELAJAR)
+            goBackOr(Screen.BELAJAR)
         })
         col.addView(spacer(6))
         col.addView(text(
@@ -8338,7 +8491,11 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         ).apply { setLineSpacing(0f, 1.4f) })
     }
 
-    /** Teks Arab besar dengan bagian hukum disorot warna. */
+    /**
+     * Teks Arab besar contoh tajwid (v2.1.1): kalimat contoh
+     * tampil utuh menyambung, sorotan mewarnai kata utuh yang
+     * memuat hukumnya, tanpa kotak latar dan tanpa memecah huruf.
+     */
     private fun tajwidHighlightedArabic(
         example: TajwidExample
     ): TextView {
@@ -8346,28 +8503,21 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         val view = arabicText(example.arabic, 34f, colors.ink)
         val start = example.arabic.indexOf(example.highlight)
         if (start >= 0 && example.highlight.isNotBlank()) {
-            val spannable = android.text.SpannableString(example.arabic)
-            val end = start + example.highlight.length
-            spannable.setSpan(
-                android.text.style.BackgroundColorSpan(
-                    colors.bg
-                ),
-                start, end,
-                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            val word = TajwidHighlight.expandToWord(
+                example.arabic, start, start + example.highlight.length
             )
-            spannable.setSpan(
-                android.text.style.ForegroundColorSpan(
-                    colors.accent
-                ),
-                start, end,
-                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-            spannable.setSpan(
-                android.text.style.StyleSpan(Typeface.BOLD),
-                start, end,
-                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-            view.text = spannable
+            if (!word.isEmpty()) {
+                val spannable =
+                    android.text.SpannableString(example.arabic)
+                spannable.setSpan(
+                    android.text.style.ForegroundColorSpan(
+                        colors.accent
+                    ),
+                    word.first, word.last + 1,
+                    android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                view.text = spannable
+            }
         }
         return view
     }
@@ -9029,11 +9179,13 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 R.drawable.ic_chevron_left, cardColor, teal
             ) {
                 stopTajwidAudio()
-                if (page > 0) {
-                    tajwidLessonPage = page - 1
-                    showScreen(Screen.TAJWID_LESSON)
-                } else {
-                    showScreen(Screen.TAJWID)
+                if (!goBack()) {
+                    if (page > 0) {
+                        tajwidLessonPage = page - 1
+                        showScreen(Screen.TAJWID_LESSON, recordHistory = false)
+                    } else {
+                        showScreen(Screen.TAJWID, recordHistory = false)
+                    }
                 }
             },
             LinearLayout.LayoutParams(
@@ -9048,6 +9200,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                     R.drawable.ic_chevron_right, tealBg, Color.WHITE
                 ) {
                     stopTajwidAudio()
+                    pushHistory()
                     tajwidLessonPage = page + 1
                     showScreen(Screen.TAJWID_LESSON)
                 },
@@ -9256,11 +9409,13 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         col.addView(screenHeader(
             if (Lang.english) "Quiz practice" else "Latihan kuis"
         ) {
-            if (quizLesson != null) {
-                tajwidLessonId = quizLesson.id
-                showScreen(Screen.TAJWID_LESSON)
-            } else {
-                showScreen(Screen.TAJWID)
+            if (!goBack()) {
+                if (quizLesson != null) {
+                    tajwidLessonId = quizLesson.id
+                    showScreen(Screen.TAJWID_LESSON, recordHistory = false)
+                } else {
+                    showScreen(Screen.TAJWID, recordHistory = false)
+                }
             }
         })
         col.addView(spacer(12))
@@ -9487,7 +9642,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
 
     private fun buildQuranList(): View {
         val (scroll, col) = scrollColumn()
-        col.addView(screenHeader("Al-Qur'an") { showScreen(Screen.BELAJAR) })
+        col.addView(screenHeader("Al-Qur'an") { goBackOr(Screen.BELAJAR) })
         col.addView(spacer(6))
         col.addView(text(
             "114 surah, teks Arab Utsmani dan terjemahan Bahasa " +
@@ -9822,7 +9977,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 updateQuranBackButton()
             }
         }
-        col.addView(screenHeader(info.latinName) { showScreen(Screen.QURAN_LIST) })
+        col.addView(screenHeader(info.latinName) { goBackOr(Screen.QURAN_LIST) })
         col.addView(spacer(6))
         col.addView(text(
             "Surah ke-${info.number} • ${info.meaning} • $total ayat • " +
@@ -10096,7 +10251,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 },
                 20f
             )
-            setPadding(dp(16), dp(12), dp(16), dp(14))
+            // Kartu menyesuaikan tinggi ayat, ayat panjang tampil
+            // penuh dan tidak kepotong kotak (v2.1.1).
+            setPadding(dp(18), dp(14), dp(18), dp(16))
+            clipToPadding = false
             contentDescription = Lang.tr("${info.latinName} ayat $ayah")
             isClickable = true
             isFocusable = true
@@ -10343,7 +10501,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
 
     private fun buildMasjid(): View {
         val (scroll, col) = scrollColumn()
-        col.addView(screenHeader("Masjid Terdekat") { showScreen(Screen.HOME) })
+        col.addView(screenHeader("Masjid Terdekat") { goBackOr(Screen.HOME) })
         col.addView(spacer(8))
         col.addView(text(
             "Cari masjid dan musholla di sekitar lokasimu.",
@@ -10925,6 +11083,24 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             "Qari: ${reciter.displayName}",
             12f, muted
         ).apply { gravity = Gravity.CENTER })
+        card.addView(spacer(8))
+        // Murottal anak-anak: preset tempo pelan + ulang tiga kali.
+        card.addView(actionButton(
+            MurottalLogic.KidsPreset.LABEL,
+            R.drawable.ic_headphones, themed("#FFF3D6"),
+            themed("#8A5A00")
+        ) {
+            applyKidsMurottalPreset()
+            playMurottal(
+                info.number, 1, 1, info.ayahCount,
+                sessionRepeats = MurottalLogic.KidsPreset.REPEATS
+            )
+            updateMurottalInPlace(false)
+        })
+        card.addView(spacer(4))
+        card.addView(text(
+            MurottalLogic.KidsPreset.DESC, 11.5f, muted
+        ).apply { setLineSpacing(0f, 1.35f) })
         card.addView(spacer(10))
 
         // Keadaan putar surah ini.
@@ -11422,11 +11598,11 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         val guide = V11Logic.batteryGuide(Build.MANUFACTURER, Build.BRAND)
 
         col.addView(screenHeader("Bantuan & tentang") {
-            showScreen(Screen.SETTINGS)
+            goBackOr(Screen.SETTINGS)
         })
         col.addView(spacer(6))
         col.addView(text(
-            "Qiblatku v2.0.1 • Jadwal Sholat & Arah Kiblat",
+            "Qiblatku v2.1.1 • Jadwal Sholat & Arah Kiblat",
             15f, ink, bold = true
         ).apply { setPadding(dp(54), 0, 0, 0) })
         col.addView(text(
@@ -11608,7 +11784,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
 
     private fun buildAsmaul(): View {
         val (scroll, col) = scrollColumn()
-        col.addView(screenHeader("Asmaul Husna") { showScreen(Screen.BELAJAR) })
+        col.addView(screenHeader("Asmaul Husna") { goBackOr(Screen.BELAJAR) })
         col.addView(spacer(6))
         col.addView(text(
             "99 nama Allah yang indah beserta artinya.",
@@ -11740,7 +11916,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         }
 
         val (scroll, col) = scrollColumn()
-        col.addView(screenHeader("Kalender") { showScreen(Screen.BELAJAR) })
+        col.addView(screenHeader("Kalender") { goBackOr(Screen.BELAJAR) })
         col.addView(spacer(6))
         col.addView(text(
             "Hari ini ${BelajarLogic.gregorianFullLabel(today)}, " +
@@ -12131,7 +12307,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         val settings = RamadanSettings(this)
         val today = LocalDate.now()
         val active = settings.isActive(today)
-        col.addView(screenHeader("Ramadhan") { showScreen(Screen.HOME) })
+        col.addView(screenHeader("Ramadhan") { goBackOr(Screen.HOME) })
         col.addView(spacer(6))
         col.addView(text(
             "Hari ini ${BelajarLogic.hijriOf(today).label()}. Mode " +
@@ -12487,7 +12663,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     private fun buildZakat(): View {
         val (scroll, col) = scrollColumn()
         val settings = ZakatSettings(this)
-        col.addView(screenHeader("Zakat") { showScreen(Screen.HOME) })
+        col.addView(screenHeader("Zakat") { goBackOr(Screen.HOME) })
         col.addView(spacer(6))
         col.addView(text(
             "Kalkulator bantu hitung zakat penghasilan, tabungan/emas, " +
@@ -12847,23 +13023,29 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        // Kembali mengikuti halaman dan tab sebelumnya persis
+        // (v2.1.1). Peta cadangan di bawah hanya dipakai bila
+        // riwayat kosong, misalnya aplikasi dibuat ulang sistem.
+        if (goBack()) return
         when (screen) {
-            Screen.DOA_DETAIL -> showScreen(Screen.DOA)
-            Screen.NOTE_EDIT -> showScreen(Screen.CATATAN)
+            Screen.DOA_DETAIL -> showScreen(Screen.DOA, recordHistory = false)
+            Screen.NOTE_EDIT -> showScreen(Screen.CATATAN, recordHistory = false)
             Screen.DOA, Screen.DZIKIR, Screen.CATATAN, Screen.TRACKER,
             Screen.BELAJAR, Screen.RAMADAN, Screen.ZAKAT, Screen.MASJID ->
-                showScreen(Screen.HOME)
+                showScreen(Screen.HOME, recordHistory = false)
             Screen.QURAN_LIST, Screen.ASMAUL, Screen.HIJRI_CALENDAR,
-            Screen.TAJWID -> showScreen(Screen.BELAJAR)
+            Screen.TAJWID -> showScreen(Screen.BELAJAR, recordHistory = false)
             Screen.TAJWID_LESSON, Screen.TAJWID_QUIZ ->
-                showScreen(Screen.TAJWID)
-            Screen.QURAN_READ -> showScreen(Screen.QURAN_LIST)
-            Screen.HELP -> showScreen(Screen.SETTINGS)
+                showScreen(Screen.TAJWID, recordHistory = false)
+            Screen.QURAN_READ ->
+                showScreen(Screen.QURAN_LIST, recordHistory = false)
+            Screen.HELP -> showScreen(Screen.SETTINGS, recordHistory = false)
             Screen.SETTINGS -> if (settingsGroup != null) {
                 settingsGroup = null
-                showScreen(Screen.SETTINGS)
+                showScreen(Screen.SETTINGS, recordHistory = false)
             } else super.onBackPressed()
-            Screen.JADWAL_BULANAN -> showScreen(Screen.JADWAL)
+            Screen.JADWAL_BULANAN ->
+                showScreen(Screen.JADWAL, recordHistory = false)
             else -> super.onBackPressed()
         }
     }

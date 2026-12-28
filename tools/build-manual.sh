@@ -43,6 +43,7 @@ echo "== Unit test Kotlin (logika penjadwalan) =="
   app/src/main/java/id/qiblatku/app/OnboardingLogic.kt \
   app/src/main/java/id/qiblatku/app/TajwidData.kt \
   app/src/main/java/id/qiblatku/app/QuranReadingLogic.kt \
+  app/src/main/java/id/qiblatku/app/NavigationLogic.kt \
   app/src/test/java/id/qiblatku/app/ScheduleLogicTest.kt \
   app/src/test/java/id/qiblatku/app/V02LogicTest.kt \
   app/src/test/java/id/qiblatku/app/V03LogicTest.kt \
@@ -61,10 +62,11 @@ echo "== Unit test Kotlin (logika penjadwalan) =="
   app/src/test/java/id/qiblatku/app/V203TajwidTest.kt \
   app/src/test/java/id/qiblatku/app/V204TajwidReadingTest.kt \
   app/src/test/java/id/qiblatku/app/V210ReadingTest.kt \
+  app/src/test/java/id/qiblatku/app/V211RevisionTest.kt \
   -cp "$ANDROID_JAR:$HOME/.toolchains/junit.jar:$HOME/.toolchains/hamcrest.jar" \
   -d "$WORK/test-classes"
 java -Xmx256m -cp "$WORK/test-classes:$KOTLINC_HOME/lib/kotlin-stdlib.jar:$HOME/.toolchains/junit.jar:$HOME/.toolchains/hamcrest.jar" \
-  org.junit.runner.JUnitCore id.qiblatku.app.ScheduleLogicTest id.qiblatku.app.V02LogicTest id.qiblatku.app.V03LogicTest id.qiblatku.app.V04LogicTest id.qiblatku.app.V05CalcTest id.qiblatku.app.V05BackupTest id.qiblatku.app.V10LogicTest id.qiblatku.app.V101LogicTest id.qiblatku.app.V11V12LogicTest id.qiblatku.app.V13LogicTest id.qiblatku.app.V14LogicTest id.qiblatku.app.V141LogicTest id.qiblatku.app.V20LogicTest id.qiblatku.app.V20CryptoTest id.qiblatku.app.V20TajwidTest id.qiblatku.app.V203TajwidTest id.qiblatku.app.V204TajwidReadingTest id.qiblatku.app.V210ReadingTest
+  org.junit.runner.JUnitCore id.qiblatku.app.ScheduleLogicTest id.qiblatku.app.V02LogicTest id.qiblatku.app.V03LogicTest id.qiblatku.app.V04LogicTest id.qiblatku.app.V05CalcTest id.qiblatku.app.V05BackupTest id.qiblatku.app.V10LogicTest id.qiblatku.app.V101LogicTest id.qiblatku.app.V11V12LogicTest id.qiblatku.app.V13LogicTest id.qiblatku.app.V14LogicTest id.qiblatku.app.V141LogicTest id.qiblatku.app.V20LogicTest id.qiblatku.app.V20CryptoTest id.qiblatku.app.V20TajwidTest id.qiblatku.app.V203TajwidTest id.qiblatku.app.V204TajwidReadingTest id.qiblatku.app.V210ReadingTest id.qiblatku.app.V211RevisionTest
 
 echo "== Kompilasi sumber daya (aapt2) =="
 # aapt2 manual butuh atribut package (Gradle menyuntikkannya dari namespace).
@@ -78,8 +80,8 @@ sed 's|<manifest |<manifest package="id.qiblatku.app" |' \
   --java "$WORK/gen" \
   --min-sdk-version 26 \
   --target-sdk-version 34 \
-  --version-code 19 \
-  --version-name "2.1.0" \
+  --version-code 20 \
+  --version-name "2.1.1" \
   "$WORK/compiled-res.zip"
 
 echo "== Kompilasi Kotlin + R.java =="
@@ -132,8 +134,8 @@ KEYPASS="$(sed -n 's/^keypass=//p' "$CRED_FILE")"
 KEY_ALIAS="$(sed -n 's/^alias=//p' "$CRED_FILE")"
 "$BT/apksigner" sign --ks "$KEYSTORE" --ks-key-alias "$KEY_ALIAS" \
   --ks-pass "pass:$STOREPASS" --key-pass "pass:$KEYPASS" \
-  --out dist/Qiblatku-v2.1.0-release.apk "$WORK/aligned.apk"
+  --out dist/Qiblatku-v2.1.1-release.apk "$WORK/aligned.apk"
 unset STOREPASS KEYPASS
-"$BT/apksigner" verify dist/Qiblatku-v2.1.0-release.apk
+"$BT/apksigner" verify dist/Qiblatku-v2.1.1-release.apk
 echo "== Selesai =="
-ls -lh dist/Qiblatku-v2.1.0-release.apk
+ls -lh dist/Qiblatku-v2.1.1-release.apk

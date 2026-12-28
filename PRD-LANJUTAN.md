@@ -163,6 +163,22 @@ sebelum menyatakan tahap selesai.
     asing diberi arti awam, daftar pelajaran kartu ringkas.
     Materi, kemajuan, dan kuis tidak boleh berkurang karena
     perubahan tampilan.
+13. **Kalimat ayat utuh, highlight hanya membantu** (revisi
+    penting pemilik 2026-12-28). Walaupun warna tajwid menyala,
+    kalimat Al-Qur'an harus tampil utuh menyambung dan tidak
+    boleh dipecah, termasuk mode Belajar, Pemula, dan Anak.
+    Warna diterapkan pada kata utuh yang memuat hukumnya (batas
+    warna selalu di spasi), bukan huruf demi huruf, tanpa kotak
+    latar per kata/huruf dan tanpa tebal sebagian kata yang
+    memisah bentuk huruf Arab. Kartu ayat menyesuaikan tinggi
+    ayat; ayat panjang terbaca penuh, tidak kepotong kotak;
+    jarak baris Arab minimum 1,9.
+14. **Tombol kembali mengikuti riwayat** (2026-12-28). Tombol
+    kembali HP dan tombol kembali di aplikasi mengikuti halaman
+    dan tab sebelumnya persis beserta konteksnya (mode Belajar,
+    kelompok pengaturan, pelajaran/halaman tajwid, surah/ayat),
+    bukan tebakan tetap per layar. Dari Pemula kembali ke
+    Pemula, dari Anak ke Anak, dari tajwid ke tajwid.
 
 ### 1.3 Batasan yang tetap berlaku dan harus dinyatakan jujur
 
@@ -1050,6 +1066,35 @@ Kriteria penerimaan:
       Catatan penomoran: nomor v2.1.0 dipakai rilis ini atas
       permintaan pemilik; peta jalan PRD-V2.1.md (keandalan
       adzan dan seterusnya) tidak berubah isinya.
+- [x] v2.1.1 (28 Desember 2026, revisi penting pemilik):
+      **aturan permanen ayat utuh** — walaupun highlight tajwid
+      menyala, kalimat Al-Qur'an harus tampil utuh menyambung
+      dan tidak boleh dipecah, termasuk mode Belajar, Pemula,
+      dan Anak. Highlight hanya membantu: warna diterapkan pada
+      kata utuh yang memuat hukumnya (batas warna di spasi),
+      bukan huruf demi huruf, tanpa kotak latar per kata/huruf,
+      tanpa huruf tebal sebagian kata. Kartu ayat menyesuaikan
+      tinggi ayat, ayat panjang terbaca penuh, tidak kepotong
+      kotak; jarak baris Arab minimum 1,9 agar harakat dan
+      tanda waqaf tidak terpotong. Berlaku layar baca, contoh
+      tajwid, mode Biasa/Pemula/Anak.
+      **Aturan permanen navigasi kembali** — tombol kembali HP
+      dan tombol kembali di aplikasi mengikuti riwayat halaman
+      dan tab sebelumnya persis (layar + konteksnya: mode
+      Belajar, kelompok pengaturan, pelajaran dan halaman
+      tajwid, surah/ayat yang dibaca), bukan tebakan tetap per
+      layar. Bug yang diperbaiki: dari mode Pemula membuka
+      surah lalu kembali melompat ke Al-Qur'an; sekarang
+      kembali ke Belajar mode Pemula.
+      **Murottal anak-anak** di mode Pemula dan Anak serta
+      panel murottal: belum ada sumber qari anak berketentuan
+      jelas seperti MP3Quran, jadi memakai qari berizin yang
+      sudah ada (Mahmoud Khalil Al-Husary, bacaan pelan dan
+      jelas) dengan tempo 0,75x dan surah pendek diulang tiga
+      kali, tombol dengar besar, tetap di ayat dengan
+      jeda/berhenti per ayat. UI menyatakan jujur suaranya qari
+      dewasa, bukan suara anak; jangan mengarang lisensi qari
+      anak.
 - [ ] Repo Git lokal siap; unggahan isi teks ke repo publik
       https://github.com/patriotkusuma/qiblatku ditolak 403,
       aplikasi GitHub Muse belum diberi akses ke repo itu.

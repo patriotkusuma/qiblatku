@@ -418,6 +418,67 @@ object TajwidHighlight {
         val found = analyze(text).map { it.group }.toSet()
         return Group.entries.filter { it in found }
     }
+
+    /**
+     * Rentang tampilan satu kata utuh (v2.1.1, aturan pemilik):
+     * kalimat ayat harus tetap utuh menyambung, highlight hanya
+     * membantu, bukan memecah huruf demi huruf. Karena itu warna
+     * diterapkan pada kata utuh yang memuat hukumnya, bukan pada
+     * gugus huruf di tengah kata: batas warna selalu di spasi
+     * (tempat huruf memang tidak menyambung), bentuk huruf Arab
+     * tidak terpisah, dan tidak ada kotak per huruf/kata.
+     */
+    data class WordSpan(
+        val start: Int,
+        val end: Int,
+        /** Kelompok warna kata ini (hukum terpenting di kata itu). */
+        val group: Group,
+        /** Semua hukum yang ditemukan di kata ini, untuk penjelasan. */
+        val rules: List<String>
+    )
+
+    /** Perluas rentang ke batas kata utuh terdekat (spasi). */
+    fun expandToWord(text: String, start: Int, end: Int): IntRange {
+        if (text.isEmpty()) return 0..0
+        var s = start.coerceIn(0, text.length)
+        var e = end.coerceIn(s, text.length)
+        while (s > 0 && text[s - 1] != ' ') s--
+        while (e < text.length && text[e] != ' ') e++
+        return s until e
+    }
+
+    /**
+     * Warna tampilan per kata utuh: hasil [analyze] yang diperluas
+     * ke kata utuhnya lalu digabung per kata. Satu kata satu warna
+     * (prioritas nun/tanwin, mim, qalqalah, mad, tafkhim, waqaf),
+     * semua hukumnya tetap tercatat untuk penjelasan ketuk kata.
+     * Rentang tidak tumpang tindih dan selalu berbatas spasi/tepi
+     * teks, sehingga kalimat ayat tampil utuh menyambung.
+     */
+    fun wordSpans(text: String): List<WordSpan> {
+        if (text.isBlank()) return emptyList()
+        val priority = listOf(
+            Group.NUN, Group.MIM, Group.QALQALAH,
+            Group.MAD, Group.TAFKHIM, Group.WAQAF
+        )
+        val byWord = linkedMapOf<IntRange, MutableList<Span>>()
+        for (span in analyze(text)) {
+            val word = expandToWord(text, span.start, span.end)
+            if (word.isEmpty()) continue
+            byWord.getOrPut(word) { mutableListOf() } += span
+        }
+        return byWord.entries.map { (word, spans) ->
+            val main = spans.minByOrNull {
+                priority.indexOf(it.group)
+            } ?: spans.first()
+            WordSpan(
+                start = word.first,
+                end = word.last + 1,
+                group = main.group,
+                rules = spans.map { it.rule }.distinct()
+            )
+        }.sortedBy { it.start }
+    }
 }
 
 /** Tema warna layar baca (Al-Qur'an, do'a, contoh tajwid). */
@@ -476,8 +537,12 @@ object ReadingThemes {
     /** Pilihan ukuran huruf latin (terjemahan) dalam sp. */
     val LATIN_SIZES: List<Float> = listOf(13f, 14.5f, 16f, 18f)
 
-    /** Pilihan jarak baris teks Arab. */
-    val LINE_SPACINGS: List<Float> = listOf(1.6f, 1.9f, 2.2f)
+    /**
+     * Pilihan jarak baris teks Arab. Minimum 1,9 agar harakat
+     * atas/bawah dan tanda waqaf tidak terpotong kotak kartu
+     * (revisi v2.1.1); pilihan lama 1,6 otomatis naik ke 1,9.
+     */
+    val LINE_SPACINGS: List<Float> = listOf(1.9f, 2.2f, 2.5f)
 
     fun latinSizeLabel(size: Float): String = when (size) {
         13f -> "Kecil"
@@ -487,8 +552,8 @@ object ReadingThemes {
     }
 
     fun lineSpacingLabel(spacing: Float): String = when (spacing) {
-        1.6f -> "Rapat"
         2.2f -> "Sangat lega"
+        2.5f -> "Paling lega"
         else -> "Lega"
     }
 }

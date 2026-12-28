@@ -256,6 +256,29 @@ object MurottalLogic {
     fun reciter(id: String?): Reciter =
         RECITERS.firstOrNull { it.id == id } ?: RECITERS.first()
 
+    /**
+     * Murottal anak-anak (v2.1.1): belum ditemukan sumber qari
+     * anak dengan ketentuan pakai yang jelas seperti MP3Quran,
+     * jadi mode dengar anak memakai qari yang sudah berizin di
+     * aplikasi ini dengan cara dengar ramah anak: bacaan
+     * Al-Husary yang pelan dan jelas, tempo diperlambat, surah
+     * pendek diulang tiga kali untuk ditirukan. Keadaan ini
+     * dinyatakan jujur di UI bahasa awam, tidak diklaim sebagai
+     * suara anak. Bila kelak ada sumber qari anak berizin jelas,
+     * preset ini tinggal diganti qari-nya.
+     */
+    object KidsPreset {
+        const val RECITER_ID = "husary"
+        const val SPEED = 0.75f
+        const val REPEATS = 3
+        const val LABEL = "Murottal anak-anak"
+        const val DESC =
+            "Bacaan pelan dan jelas untuk ditirukan anak: tempo " +
+                "diperlambat dan surah pendek diulang tiga kali. " +
+                "Suaranya qari dewasa Mahmoud Khalil Al-Husary, " +
+                "bukan suara anak."
+    }
+
     /** URL berkas MP3 satu surah penuh dari server MP3Quran. */
     fun surahAudioUrl(reciter: Reciter, surah: Int): String =
         reciter.audioBase + String.format(Locale.US, "%03d.mp3", surah)

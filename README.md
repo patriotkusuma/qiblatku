@@ -13,6 +13,20 @@ Aplikasi Android jadwal sholat, kiblat, Al-Qur'an, murottal,
 tajwid, dan masjid terdekat". Topik: `android`, `kotlin`, `rust`,
 `prayer-times`, `qibla`, `quran`.
 
+**v2.1.1** adalah revisi penting Al-Qur'an dari pemilik:
+kalimat ayat selalu tampil **utuh menyambung** walaupun warna
+tajwid menyala — warna diterapkan pada kata utuh yang memuat
+hukumnya, bukan memecah huruf demi huruf, tanpa kotak, dan
+kartu ayat tidak memotong ayat panjang. Tombol kembali HP dan
+di aplikasi kini mengikuti halaman dan tab sebelumnya persis
+(dari mode Pemula kembali ke Pemula, bukan melompat ke
+Al-Qur'an). Ditambah **Murottal anak-anak** di mode Pemula dan
+Anak: bacaan pelan dan jelas untuk ditirukan, tempo
+diperlambat, surah pendek diulang tiga kali dengan tombol
+dengar besar; suaranya qari dewasa Mahmoud Khalil Al-Husary
+yang sudah berizin di aplikasi ini, bukan suara anak, dan itu
+dinyatakan jujur di aplikasi.
+
 **v2.1.0** mengembangkan bagian Al-Qur'an: saklar **Warna
 tajwid** di layar baca mewarnai hukum nun sakinah/tanwin, mim
 sakinah, mad, qalqalah, tafkhim, dan tanda waqaf dengan legenda
@@ -74,7 +88,7 @@ otomatis dari folder `landing/`).
 
 ## Pasang APK
 
-Unduh `Qiblatku-v2.1.0-release.apk` dari GitHub Releases atau
+Unduh `Qiblatku-v2.1.1-release.apk` dari GitHub Releases atau
 tautan rilis resmi, lalu buka berkasnya di HP (izinkan instal
 dari sumber tidak dikenal bila diminta). Syarat: Android 8
 (API 26) atau lebih baru, arm64-v8a atau armeabi-v7a. APK ini
