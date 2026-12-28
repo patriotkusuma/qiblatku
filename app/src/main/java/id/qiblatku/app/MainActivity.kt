@@ -161,7 +161,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         HOME, JADWAL, KIBLAT, SETTINGS, TRACKER,
         DOA, DOA_DETAIL, DZIKIR, CATATAN, NOTE_EDIT, JADWAL_BULANAN,
         BELAJAR, QURAN_LIST, QURAN_READ, MUROTTAL_DETAIL, ASMAUL, HIJRI_CALENDAR,
-        RAMADAN, ZAKAT, HELP, MASJID, TAJWID, TAJWID_LESSON, TAJWID_QUIZ
+        RAMADAN, ZAKAT, HELP, MASJID, TAJWID, TAJWID_LESSON, TAJWID_QUIZ,
+        DEVELOPER, GUIDE
     }
 
     private var screen = Screen.HOME
@@ -331,6 +332,21 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     private var mosqueCenterLabel: String? = null
     private var mosqueCenterLat: Double? = null
     private var mosqueCenterLng: Double? = null
+    // Panduan ke masjid dalam aplikasi (v2.3.0).
+    private var guidePlace: MosqueLogic.Place? = null
+    private var guideMode = RouteLogic.TravelMode.FOOT
+    private var guideStarted = false
+    private var guideLoading = false
+    private var guideRoute: RouteLogic.Route? = null
+    private var guideRoads: List<RouteLogic.RoadWay> = emptyList()
+    private var guideFallback = false
+    private var guideUserPoint: RouteLogic.GeoPoint? = null
+    private var guideArrived = false
+    private var guideOffRoute = false
+    private var guideMapView: GuideMapView? = null
+    private var guideInstructionView: TextView? = null
+    private var guideStatsView: TextView? = null
+    private var guideLocationListener: LocationListener? = null
     private var asmaulQuery = ""
     private var asmaulListBox: LinearLayout? = null
     private var hijriYear = 0
@@ -581,6 +597,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     override fun onPause() {
         super.onPause()
         MurottalState.listener = null
+        stopGuideLocation()
         stopPreview()
         sensorManager?.unregisterListener(this)
         handler.removeCallbacks(ticker)
@@ -662,8 +679,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 Screen.ASMAUL, Screen.HIJRI_CALENDAR,
                 Screen.RAMADAN, Screen.ZAKAT, Screen.MASJID,
                 Screen.TAJWID, Screen.TAJWID_LESSON,
-                Screen.TAJWID_QUIZ -> Screen.HOME
-                Screen.HELP -> Screen.SETTINGS
+                Screen.TAJWID_QUIZ, Screen.GUIDE -> Screen.HOME
+                Screen.HELP, Screen.DEVELOPER -> Screen.SETTINGS
                 Screen.JADWAL_BULANAN -> Screen.JADWAL
                 else -> screen
             }
@@ -701,6 +718,12 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         ) {
             stopTajwidAudio()
         }
+        // Keluar layar panduan menghentikan pemakaian lokasi;
+        // tidak ada pelacakan latar (v2.3.0).
+        if (screen == Screen.GUIDE && scr != Screen.GUIDE) {
+            stopGuideLocation()
+            guideStarted = false
+        }
         screen = scr
         compassView = null
         headingStatusView = null
@@ -733,13 +756,17 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             Screen.RAMADAN -> buildRamadan()
             Screen.ZAKAT -> buildZakat()
             Screen.HELP -> buildHelp()
+            Screen.DEVELOPER -> buildDeveloper()
+            Screen.GUIDE -> buildGuide()
             Screen.MASJID -> buildMasjid()
             Screen.TAJWID -> buildTajwid()
             Screen.TAJWID_LESSON -> buildTajwidLesson()
             Screen.TAJWID_QUIZ -> buildTajwidQuiz()
         }
-        // Layar dzikir boleh menahan layar menyala selama sesi aktif.
-        if (scr == Screen.DZIKIR && dzikirKeepScreenOn()) {
+        // Layar dzikir dan panduan perjalanan menahan layar menyala.
+        if ((scr == Screen.DZIKIR && dzikirKeepScreenOn()) ||
+            (scr == Screen.GUIDE && guideStarted)
+        ) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -2041,6 +2068,17 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             (prev + delta * 0.25f + 360f) % 360f
         }
         if (screen == Screen.KIBLAT && !useManualHeading) updateCompassUi()
+        if (screen == Screen.GUIDE) {
+            val map = guideMapView
+            val shown = map?.headingDeg
+            if (map != null && deviceHeading != null &&
+                (shown == null ||
+                    abs(CompassView.angleDiff(deviceHeading!!, shown)) > 3f)
+            ) {
+                map.headingDeg = deviceHeading
+                map.invalidate()
+            }
+        }
     }
 
     private fun computeFromAccelMagnet(rotationMatrix: FloatArray): Boolean {
@@ -3094,6 +3132,25 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
 
     private fun toast(message: String) {
         Toast.makeText(this, Lang.tr(message), Toast.LENGTH_SHORT).show()
+    }
+
+    /**
+     * Versi aplikasi yang sebenarnya dari paket terpasang, agar
+     * tulisan versi di Bantuan dan laporan diagnostik tidak basi
+     * lagi setiap rilis (sebelumnya tertulis tangan dan tertinggal).
+     */
+    private fun appVersionName(): String = try {
+        packageManager.getPackageInfo(packageName, 0).versionName
+            ?: "?"
+    } catch (_: Exception) {
+        "?"
+    }
+
+    private fun appVersionCode(): Int = try {
+        @Suppress("DEPRECATION")
+        packageManager.getPackageInfo(packageName, 0).versionCode
+    } catch (_: Exception) {
+        0
     }
 
     /**
@@ -5771,9 +5828,11 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             ),
             GroupRow(
                 SettingsGroup.HELP, R.drawable.ic_help, "Bantuan dan tentang",
-                "Panduan dan tentang aplikasi",
-                "v2.2.1",
-                "bantuan panduan tentang izin versi sumber kredit masalah"
+                "Panduan, tentang aplikasi, kontak pengembang",
+                "v${appVersionName()}",
+                "bantuan panduan tentang izin versi sumber kredit masalah " +
+                    "pengembang kontak kolaborasi kritik saran email " +
+                    "instagram github ustadz silaturahmi donasi patriot"
             )
         )
         fun render() {
@@ -6206,7 +6265,12 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         }
         if (group == SettingsGroup.HELP) {
         col.addView(actionButton(
-            "Bantuan & tentang", R.drawable.ic_help, tealBg, Color.WHITE
+            "Tentang pengembang", R.drawable.ic_developer,
+            tealBg, Color.WHITE
+        ) { showScreen(Screen.DEVELOPER) })
+        col.addView(spacer(8))
+        col.addView(actionButton(
+            "Bantuan & tentang", R.drawable.ic_help, cardColor, ink
         ) { showScreen(Screen.HELP) })
         col.addView(spacer(8))
         col.addView(actionButton(
@@ -11397,8 +11461,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             col.addView(mosqueSchematicMap(visible))
             col.addView(spacer(6))
             col.addView(text(
-                "Titik tengah adalah lokasimu. Untuk jalan " +
-                    "sebenarnya, ketuk Rute pada masjid tujuan.",
+                "Titik tengah adalah lokasimu. Ketuk Panduan ke " +
+                    "sini pada masjid tujuan untuk dipandu sampai " +
+                    "tujuan di dalam Qiblatku.",
                 12f, muted
             ).apply { setLineSpacing(0f, 1.35f) })
             col.addView(spacer(14))
@@ -11498,8 +11563,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
         }
-        val routeBtn = compactActionButton("Rute", R.drawable.ic_navigation) {
-            openMosqueRoute(place)
+        val routeBtn = compactActionButton(
+            "Panduan ke sini", R.drawable.ic_navigation
+        ) {
+            openGuide(place)
         }
         val detailBtn = compactActionButton("Rincian", R.drawable.ic_info) {
             showMosqueDetail(place)
@@ -11537,7 +11604,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         QiblatDialogBuilder(this)
             .setTitle(place.displayName)
             .setMessage(message)
-            .setPositiveButton(Lang.tr("Rute")) { _, _ -> openMosqueRoute(place) }
+            .setPositiveButton(Lang.tr("Panduan ke sini")) { _, _ ->
+                openGuide(place)
+            }
             .setNeutralButton(Lang.tr("Arah kiblat")) { _, _ ->
                 showScreen(Screen.KIBLAT)
             }
@@ -11559,11 +11628,518 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                     "${place.displayName} berada " +
                         "${MosqueLogic.formatDistance(place.distanceM)} " +
                         "ke arah ${MosqueLogic.cardinal(place.bearingDeg)} " +
-                        "dari lokasimu. Pasang aplikasi peta untuk " +
-                        "melihat rutenya."
+                        "dari lokasimu. Panduan di dalam Qiblatku tetap " +
+                        "bisa dipakai tanpa aplikasi peta lain."
                 )
                 .setPositiveButton(Lang.tr("Mengerti"), null)
                 .show()
+        }
+    }
+
+    // =====================================================================
+    // Panduan ke masjid di dalam aplikasi (v2.3.0)
+    //
+    // Peta ilustrasi digambar sendiri dari jalan OpenStreetMap,
+    // rute mengikuti jalan dari OSRM, panduan hidup selama layar
+    // terbuka. Lokasi hanya dipakai selama layar ini terbuka;
+    // keluar layar menghentikannya. Bila rute gagal diambil,
+    // panduan arah lurus tetap ditampilkan dengan label jujur.
+    // =====================================================================
+
+    private fun openGuide(place: MosqueLogic.Place) {
+        if (guidePlace?.id != place.id) {
+            guideRoute = null
+            guideRoads = emptyList()
+            guideFallback = false
+            guideArrived = false
+            guideOffRoute = false
+            guideStarted = false
+        }
+        guidePlace = place
+        guideUserPoint = RouteLogic.GeoPoint(
+            mosqueCenterLat ?: lat, mosqueCenterLng ?: lng
+        )
+        showScreen(Screen.GUIDE)
+    }
+
+    private fun guidePalette(): GuideMapView.Palette =
+        GuideMapView.Palette(
+            background = themed("#EAF4F2"),
+            park = themed("#D6F0DC"),
+            water = if (isDark) {
+                Color.parseColor("#1E3A4A")
+            } else {
+                Color.parseColor("#BFE0EE")
+            },
+            roadCasing = if (isDark) {
+                Color.parseColor("#4A4436")
+            } else {
+                Color.parseColor("#D8CFBC")
+            },
+            road = if (isDark) {
+                Color.parseColor("#3A352A")
+            } else {
+                Color.WHITE
+            },
+            roadMajor = if (isDark) {
+                Color.parseColor("#57492A")
+            } else {
+                Color.parseColor("#F7E3B8")
+            },
+            route = tealBg,
+            routeCasing = gold,
+            routePassed = muted,
+            userDot = Color.parseColor("#1D6FD1"),
+            destPin = tealBg,
+            gold = gold,
+            ink = ink,
+            muted = muted,
+            labelHalo = if (isDark) {
+                Color.parseColor("#242019")
+            } else {
+                Color.parseColor("#FBF3E2")
+            }
+        )
+
+    private fun buildGuide(): View {
+        val place = guidePlace ?: return buildMasjid()
+        val dest = RouteLogic.GeoPoint(place.lat, place.lng)
+        val user = guideUserPoint ?: RouteLogic.GeoPoint(lat, lng)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(cream)
+            setPadding(dp(pagePad), dp(14), dp(pagePad), dp(16))
+        }
+        root.addView(screenHeader("Panduan ke masjid") {
+            goBackOr(Screen.MASJID)
+        })
+        root.addView(spacer(6))
+        val kindLabel = if (place.kind == MosqueLogic.Kind.MUSHOLLA) {
+            "Musholla"
+        } else {
+            "Masjid"
+        }
+        root.addView(text(place.displayName, 17f, ink, bold = true))
+        root.addView(text(
+            "$kindLabel • ${MosqueLogic.formatDistance(place.distanceM)} " +
+                "dari titik awal",
+            12.5f, muted
+        ))
+        root.addView(spacer(10))
+
+        if (guideStarted) {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = when {
+                    guideArrived -> roundedBg(darkGreen, 20f)
+                    guideOffRoute || guideFallback ->
+                        roundedBg(themed("#FFF3D6"), 20f)
+                    else -> developerGradient(20f)
+                }
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                minimumHeight = dp(72)
+            }
+            val onCard = if (guideOffRoute || guideFallback) {
+                ink
+            } else {
+                Color.WHITE
+            }
+            card.addView(
+                iconCircle(
+                    if (guideArrived) {
+                        R.drawable.ic_check
+                    } else {
+                        R.drawable.ic_navigation
+                    },
+                    48, 24,
+                    if (guideOffRoute || guideFallback) {
+                        themed("#F7E3B8")
+                    } else {
+                        Color.argb(46, 255, 255, 255)
+                    },
+                    if (guideOffRoute || guideFallback) {
+                        themed("#9A6B12")
+                    } else {
+                        Color.WHITE
+                    }
+                ),
+                LinearLayout.LayoutParams(dp(48), dp(48))
+            )
+            val texts = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), 0, 0, 0)
+            }
+            val instruction = text("", 16f, onCard, bold = true).apply {
+                setLineSpacing(0f, 1.2f)
+            }
+            guideInstructionView = instruction
+            texts.addView(instruction)
+            val stats = text(
+                "", 12.5f,
+                if (guideOffRoute || guideFallback) {
+                    muted
+                } else {
+                    goldOnGreen
+                }
+            )
+            guideStatsView = stats
+            texts.addView(stats)
+            card.addView(
+                texts,
+                LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                )
+            )
+            root.addView(card)
+            root.addView(spacer(10))
+        }
+
+        val map = GuideMapView(this).apply {
+            palette = guidePalette()
+            roads = guideRoads
+            route = guideRoute
+            userPoint = user
+            destPoint = dest
+            destLabel = place.displayName
+            headingDeg = deviceHeading
+            fallbackStraight = guideFallback || guideRoute == null
+            northLabel = if (Lang.english) "N" else "U"
+            contentDescription = Lang.tr("Peta panduan ke masjid")
+            onUserPanned = { /* tombol Ikuti saya tetap tersedia */ }
+        }
+        guideMapView = map
+        map.minimumHeight = dp(240)
+        root.addView(
+            map,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+            )
+        )
+        root.addView(spacer(10))
+
+        val bottom = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(cardColor, 22f)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+        }
+        bottom.addView(text("Cara jalan", 13f, muted, bold = true))
+        bottom.addView(spacer(6))
+        bottom.addView(mosqueChipRow(
+            listOf("Jalan kaki", "Motor atau mobil"),
+            if (guideMode == RouteLogic.TravelMode.FOOT) {
+                "Jalan kaki"
+            } else {
+                "Motor atau mobil"
+            }
+        ) { label ->
+            val picked = if (label == "Jalan kaki") {
+                RouteLogic.TravelMode.FOOT
+            } else {
+                RouteLogic.TravelMode.VEHICLE
+            }
+            if (picked != guideMode) {
+                guideMode = picked
+                if (guideStarted && !guideLoading) {
+                    fetchGuideRoute()
+                } else {
+                    showScreen(Screen.GUIDE, recordHistory = false)
+                }
+            }
+        })
+        bottom.addView(spacer(10))
+        if (!guideStarted) {
+            bottom.addView(text(
+                "Titik awal dan tujuan dikirim ke layanan rute " +
+                    "OpenStreetMap hanya saat kamu menekan Mulai " +
+                    "panduan, agar jalannya bisa digambar. Selama " +
+                    "panduan, posisimu hanya dibaca di HP ini dan " +
+                    "berhenti begitu kamu keluar layar ini.",
+                12.5f, muted
+            ).apply { setLineSpacing(0f, 1.3f) })
+            bottom.addView(spacer(10))
+            bottom.addView(actionButton(
+                "Mulai panduan", R.drawable.ic_navigation,
+                tealBg, Color.WHITE
+            ) { startGuide() })
+            bottom.addView(spacer(4))
+            bottom.addView(text(
+                "Buka di aplikasi peta lain", 13f, teal, bold = true
+            ).apply {
+                gravity = Gravity.CENTER
+                minimumHeight = dp(44)
+                setPadding(0, dp(12), 0, dp(8))
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { openMosqueRoute(place) }
+            })
+        } else {
+            if (guideLoading) {
+                bottom.addView(text(
+                    "Mengambil rute dan gambar jalan...",
+                    13f, muted, bold = true
+                ).apply { gravity = Gravity.CENTER })
+                bottom.addView(spacer(10))
+            }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            val followBtn = compactActionButton(
+                "Ikuti saya", R.drawable.ic_locate
+            ) {
+                guideMapView?.follow(
+                    if (guideMode == RouteLogic.TravelMode.FOOT) {
+                        2.2
+                    } else {
+                        4.0
+                    }
+                )
+            }
+            val recalcBtn = compactActionButton(
+                if (guideFallback) "Coba rute lagi" else "Hitung ulang",
+                R.drawable.ic_reset
+            ) {
+                if (!guideLoading) fetchGuideRoute()
+            }
+            val doneBtn = compactActionButton(
+                "Selesai", R.drawable.ic_check
+            ) {
+                goBackOr(Screen.MASJID)
+            }
+            val buttons = listOf(followBtn, recalcBtn, doneBtn)
+            buttons.forEachIndexed { index, button ->
+                val lp = LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                )
+                if (index > 0) lp.setMargins(dp(6), 0, 0, 0)
+                row.addView(button, lp)
+            }
+            bottom.addView(row)
+            bottom.addView(spacer(8))
+            bottom.addView(text(
+                "Peta dan rute dari OpenStreetMap. Bila jalan di " +
+                    "lapangan berbeda, utamakan keadaan sebenarnya.",
+                11.5f, muted
+            ).apply { gravity = Gravity.CENTER })
+        }
+        root.addView(bottom)
+        if (guideStarted) {
+            startGuideLocation()
+            refreshGuideUi()
+        }
+        return root
+    }
+
+    private fun startGuide() {
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) !=
+            PackageManager.PERMISSION_GRANTED &&
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                ),
+                REQ_LOCATION
+            )
+            toast("Izinkan lokasi, lalu ketuk Mulai panduan lagi")
+            return
+        }
+        guideStarted = true
+        guideArrived = false
+        guideOffRoute = false
+        showScreen(Screen.GUIDE, recordHistory = false)
+        fetchGuideRoute()
+    }
+
+    /** Minta rute + jalan sekali; gagal berarti panduan arah lurus. */
+    private fun fetchGuideRoute() {
+        val place = guidePlace ?: return
+        val dest = RouteLogic.GeoPoint(place.lat, place.lng)
+        val from = guideUserPoint ?: RouteLogic.GeoPoint(lat, lng)
+        val mode = guideMode
+        guideLoading = true
+        showScreen(Screen.GUIDE, recordHistory = false)
+        kotlin.concurrent.thread(name = "panduan-rute") {
+            val route = RouteService.fetchRoute(mode, from, dest)
+            val roads = RouteService.fetchRoads(
+                RouteLogic.bboxFor(from, dest)
+            )
+            var usedRoute = route
+            var usedRoads = roads
+            var fallback = false
+            if (route != null) {
+                RouteService.saveCache(
+                    filesDir,
+                    RouteLogic.GuideCache(place.id, mode, route, roads)
+                )
+            } else {
+                val cache = RouteService.loadCache(filesDir)
+                if (cache != null && cache.destId == place.id &&
+                    cache.mode == mode
+                ) {
+                    usedRoute = cache.route
+                    if (usedRoads.isEmpty()) usedRoads = cache.roads
+                } else {
+                    fallback = true
+                }
+            }
+            runOnUiThread {
+                guideLoading = false
+                if (screen != Screen.GUIDE || guidePlace?.id != place.id) {
+                    return@runOnUiThread
+                }
+                guideRoute = usedRoute
+                guideRoads = usedRoads
+                guideFallback = fallback
+                showScreen(Screen.GUIDE, recordHistory = false)
+                guideMapView?.follow(
+                    if (mode == RouteLogic.TravelMode.FOOT) 2.2 else 4.0
+                )
+                if (fallback) {
+                    toast(
+                        "Rute jalan belum bisa diambil, panduan arah " +
+                            "lurus ditampilkan"
+                    )
+                }
+            }
+        }
+    }
+
+    private fun startGuideLocation() {
+        if (guideLocationListener != null) return
+        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) !=
+            PackageManager.PERMISSION_GRANTED &&
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val lm = getSystemService(Context.LOCATION_SERVICE)
+            as LocationManager
+        val listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                guideUserPoint = RouteLogic.GeoPoint(
+                    location.latitude, location.longitude
+                )
+                if (screen == Screen.GUIDE) refreshGuideUi()
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onStatusChanged(
+                provider: String?, status: Int, extras: Bundle?
+            ) {
+            }
+
+            override fun onProviderEnabled(provider: String) {}
+            override fun onProviderDisabled(provider: String) {}
+        }
+        guideLocationListener = listener
+        try {
+            lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
+                ?.let {
+                    guideUserPoint = RouteLogic.GeoPoint(
+                        it.latitude, it.longitude
+                    )
+                }
+            if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                lm.requestLocationUpdates(
+                    LocationManager.GPS_PROVIDER, 2000L, 2f, listener
+                )
+            }
+            if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                lm.requestLocationUpdates(
+                    LocationManager.NETWORK_PROVIDER, 5000L, 5f, listener
+                )
+            }
+        } catch (_: SecurityException) {
+            guideLocationListener = null
+        }
+    }
+
+    private fun stopGuideLocation() {
+        val listener = guideLocationListener ?: return
+        guideLocationListener = null
+        try {
+            val lm = getSystemService(Context.LOCATION_SERVICE)
+                as LocationManager
+            lm.removeUpdates(listener)
+        } catch (_: Exception) {
+        }
+    }
+
+    /** Perbarui petunjuk, sisa jarak, dan peta tanpa membangun ulang. */
+    private fun refreshGuideUi() {
+        val place = guidePlace ?: return
+        val dest = RouteLogic.GeoPoint(place.lat, place.lng)
+        val user = guideUserPoint ?: return
+        val arrivedNow = guideStarted &&
+            RouteLogic.isArrived(user, dest)
+        val route = guideRoute
+        var offRouteNow = false
+        var instructionText: String
+        var statsText: String
+        if (guideLoading) {
+            instructionText = Lang.tr("Mengambil rute...")
+            statsText = Lang.tr("Sebentar, jalan sedang digambar")
+        } else if (arrivedNow) {
+            instructionText = Lang.tr("Sudah sampai. Selamat beribadah")
+            statsText = place.displayName
+        } else if (route != null && !guideFallback) {
+            val progress = RouteLogic.progressOnRoute(route, user)
+            offRouteNow = RouteLogic.isOffRoute(progress)
+            val instruction = RouteLogic.nextInstruction(
+                route, progress, Lang.english
+            )
+            instructionText = if (offRouteNow) {
+                Lang.tr("Kamu keluar dari rute. Ketuk Hitung ulang")
+            } else {
+                instruction.text
+            }
+            val eta = RouteLogic.etaMinutes(route, progress)
+            statsText = if (Lang.english) {
+                "Remaining ${MosqueLogic.formatDistance(progress.remainingM)}" +
+                    " • about $eta min"
+            } else {
+                "Sisa ${MosqueLogic.formatDistance(progress.remainingM)}" +
+                    " • sekitar $eta menit"
+            }
+            guideMapView?.let { map ->
+                map.snappedPoint = progress.snapped
+                map.alongM = progress.alongM
+            }
+        } else {
+            val straight = RouteLogic.distanceM(user, dest)
+            val bearing = MosqueLogic.bearingDeg(
+                user.lat, user.lng, dest.lat, dest.lng
+            )
+            instructionText = Lang.tr(
+                "Ikuti panah putus-putus ke arah masjid"
+            )
+            statsText = if (Lang.english) {
+                "Straight-line ${MosqueLogic.formatDistance(straight)}" +
+                    " • ${MosqueLogic.cardinal(bearing)}" +
+                    " • not a road route"
+            } else {
+                "Jarak lurus ${MosqueLogic.formatDistance(straight)}" +
+                    " • ke arah ${MosqueLogic.cardinal(bearing)}" +
+                    " • bukan rute jalan"
+            }
+        }
+        guideInstructionView?.text = instructionText
+        guideStatsView?.text = statsText
+        guideMapView?.let { map ->
+            map.userPoint = user
+            map.headingDeg = deviceHeading
+            map.invalidate()
+        }
+        if (arrivedNow != guideArrived || offRouteNow != guideOffRoute) {
+            guideArrived = arrivedNow
+            guideOffRoute = offRouteNow
+            if (screen == Screen.GUIDE) {
+                showScreen(Screen.GUIDE, recordHistory = false)
+            }
         }
     }
 
@@ -12831,7 +13407,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         })
         col.addView(spacer(6))
         col.addView(text(
-            "Qiblatku v2.1.2 • Jadwal Sholat & Arah Kiblat",
+            "Qiblatku v${appVersionName()} • Jadwal Sholat & Arah Kiblat",
             15f, ink, bold = true
         ).apply { setPadding(dp(54), 0, 0, 0) })
         col.addView(text(
@@ -12844,6 +13420,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         col.addView(actionButton(
             "Lihat panduan lagi", R.drawable.ic_help, tealBg, Color.WHITE
         ) { showGuide(0) })
+        col.addView(spacer(14))
+        col.addView(developerEntryCard())
         col.addView(spacer(14))
 
         // Keadaan izin dan tombol perbaikannya.
@@ -12958,8 +13536,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             tealBg, Color.WHITE
         ) {
             val report = V11Logic.diagnosticReport(
-                appVersion = "2.0.1",
-                versionCode = 15,
+                appVersion = appVersionName(),
+                versionCode = appVersionCode(),
                 androidVersion = Build.VERSION.RELEASE ?: "?",
                 sdkInt = Build.VERSION.SDK_INT,
                 manufacturer = Build.MANUFACTURER ?: "?",
@@ -12976,7 +13554,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             cardColor, ink
         ) {
             shareText(
-                V11Logic.bugReportTemplate("2.0.1"),
+                V11Logic.bugReportTemplate(appVersionName()),
                 "Bagikan contoh laporan masalah Qiblatku"
             )
         })
@@ -13009,6 +13587,410 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             12f, muted
         ))
         return scroll
+    }
+
+    // =====================================================================
+    // Tentang pengembang & kontak kolaborasi (v2.2.2)
+    //
+    // Keputusan pemilik: tidak ada donasi di Qiblatku. Halaman ini
+    // memperkenalkan pengembang dan membuka jalur kritik, saran,
+    // koreksi isi (termasuk dari ustadz/guru), dan kolaborasi,
+    // dibingkai silaturahmi. Semua tautan dibuka atas ketukan
+    // pengguna; tidak ada yang terkirim otomatis.
+    // =====================================================================
+
+    /** Gradasi teal ke hijau tua senada kartu jadwal Qiblatku. */
+    private fun developerGradient(radiusDp: Float): GradientDrawable =
+        GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(tealBg, darkGreen)
+        ).apply {
+            cornerRadius = radiusDp * resources.displayMetrics.density
+        }
+
+    /** Kartu pintu masuk menonjol di Bantuan & tentang. */
+    private fun developerEntryCard(): View {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = developerGradient(22f)
+            setPadding(dp(14), dp(14), dp(12), dp(14))
+            minimumHeight = dp(80)
+            isClickable = true
+            isFocusable = true
+            contentDescription = Lang.tr("Tentang pengembang")
+            setOnClickListener { showScreen(Screen.DEVELOPER) }
+        }
+        val logoRing = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#FBF3E2"))
+                setStroke(dp(3), gold)
+            }
+            addView(
+                ImageView(this@MainActivity).apply {
+                    setImageResource(R.drawable.qiblatku_logo)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    contentDescription = Lang.tr("Logo Qiblatku")
+                },
+                FrameLayout.LayoutParams(dp(38), dp(38), Gravity.CENTER)
+            )
+        }
+        card.addView(logoRing, LinearLayout.LayoutParams(dp(54), dp(54)))
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, dp(8), 0)
+        }
+        texts.addView(text(
+            "Tentang pengembang", 16f, Color.WHITE, bold = true
+        ))
+        texts.addView(text(
+            "Kenalan dan hubungi Patriot Kusuma Sejati",
+            12.5f, goldOnGreen
+        ))
+        texts.addView(text(
+            "Kritik, saran, koreksi isi, dan kolaborasi",
+            12f, Color.WHITE
+        ))
+        card.addView(
+            texts,
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+        )
+        card.addView(
+            icon(R.drawable.ic_chevron_right, 22, Color.WHITE, null),
+            LinearLayout.LayoutParams(dp(22), dp(22))
+        )
+        return card
+    }
+
+    private fun developerChip(label: String): View =
+        text(label, 10.5f, Color.WHITE, bold = true).apply {
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                setColor(Color.argb(46, 255, 255, 255))
+                cornerRadius = 999f
+                setStroke(dp(1), Color.argb(90, 242, 179, 61))
+            }
+            setPadding(dp(9), dp(5), dp(9), dp(5))
+        }
+
+    private fun buildDeveloper(): View {
+        val (scroll, col) = scrollColumn()
+        col.addView(screenHeader("Tentang pengembang") {
+            goBackOr(Screen.HELP)
+        })
+        col.addView(spacer(12))
+
+        // Kartu hero: logo Qiblatku dalam cincin emas di atas
+        // gradasi teal-hijau, nama dan peran di tengah simetris.
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            background = developerGradient(26f)
+            setPadding(dp(16), dp(22), dp(16), dp(20))
+        }
+        val logoRing = FrameLayout(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.parseColor("#FBF3E2"))
+                setStroke(dp(3), gold)
+            }
+            addView(
+                ImageView(this@MainActivity).apply {
+                    setImageResource(R.drawable.qiblatku_logo)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    contentDescription = Lang.tr("Logo Qiblatku")
+                },
+                FrameLayout.LayoutParams(dp(62), dp(62), Gravity.CENTER)
+            )
+        }
+        hero.addView(logoRing, LinearLayout.LayoutParams(dp(86), dp(86)))
+        hero.addView(spacer(12))
+        hero.addView(text(
+            DeveloperLogic.NAME, 21f, Color.WHITE, bold = true
+        ).apply { gravity = Gravity.CENTER })
+        hero.addView(spacer(3))
+        hero.addView(text(
+            "Pengembang Qiblatku • Software engineer, Yogyakarta",
+            12.5f, goldOnGreen, bold = true
+        ).apply { gravity = Gravity.CENTER })
+        hero.addView(spacer(12))
+        val chips = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        for ((index, label) in listOf(
+            "Gratis", "Tanpa iklan", "Tanpa akun"
+        ).withIndex()) {
+            if (index > 0) {
+                chips.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
+            }
+            chips.addView(developerChip(label))
+        }
+        hero.addView(chips)
+        hero.addView(spacer(14))
+        hero.addView(text(
+            "Assalamu'alaikum. Qiblatku saya bangun agar jadwal " +
+                "sholat, Al-Qur'an, dan belajar tajwid mudah dipakai " +
+                "siapa saja, termasuk di HP sederhana, tanpa iklan " +
+                "dan tanpa akun. Semoga bermanfaat dan menjadi " +
+                "amal jariyah bagi kita semua.",
+            13f, Color.WHITE
+        ).apply {
+            gravity = Gravity.CENTER
+            setLineSpacing(0f, 1.3f)
+        })
+        col.addView(hero)
+        col.addView(spacer(14))
+
+        // Undangan silaturahmi dan koreksi isi.
+        val invite = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(cardColor, 22f)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+        }
+        invite.addView(sectionHeader(R.drawable.ic_users, "Mari silaturahmi"))
+        invite.addView(spacer(6))
+        invite.addView(text(
+            "Kritik, saran, dan koreksi isi sangat saya sambut. " +
+                "Khusus untuk para ustadz dan guru: bila ada materi " +
+                "yang keliru atau bisa diperbaiki, mohon berkenan " +
+                "mengabari saya langsung. Itu bantuan besar agar " +
+                "aplikasi ini makin benar dan bermanfaat.",
+            13f, muted
+        ).apply { setLineSpacing(0f, 1.3f) })
+        invite.addView(spacer(8))
+        invite.addView(text(
+            "Pengembang, desainer, dan penerjemah yang ingin " +
+                "berkolaborasi juga dipersilakan menghubungi saya.",
+            13f, muted
+        ).apply { setLineSpacing(0f, 1.3f) })
+        col.addView(invite)
+        col.addView(spacer(16))
+
+        col.addView(text("Hubungi saya", 16f, ink, bold = true))
+        col.addView(spacer(4))
+        col.addView(text(
+            "Ketuk kartu untuk membuka. Email terisi subjek dan " +
+                "contoh isi, tinggal dilengkapi.",
+            12.5f, muted
+        ))
+        col.addView(spacer(10))
+        for (contact in DeveloperLogic.CONTACTS) {
+            col.addView(developerContactCard(contact))
+            col.addView(spacer(10))
+        }
+        col.addView(spacer(6))
+
+        // Penegasan tanpa donasi.
+        val noDonation = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundedBg(themed("#FFF3D6"), 22f)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+        }
+        noDonation.addView(
+            iconCircle(
+                R.drawable.ic_heart, 48, 24,
+                themed("#F7E3B8"), themed("#9A6B12")
+            ),
+            LinearLayout.LayoutParams(dp(48), dp(48))
+        )
+        val noDonationTexts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+        }
+        noDonationTexts.addView(text(
+            "Gratis, tanpa donasi", 15f, ink, bold = true
+        ))
+        noDonationTexts.addView(text(
+            "Qiblatku tidak menerima donasi lewat aplikasi. " +
+                "Dukungan terbaik adalah kritik, saran, koreksi " +
+                "isi, dan doa.",
+            12.5f, muted
+        ).apply { setLineSpacing(0f, 1.3f) })
+        noDonation.addView(
+            noDonationTexts,
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+        )
+        col.addView(noDonation)
+        col.addView(spacer(16))
+        col.addView(text(
+            if (Lang.english) {
+                "Qiblatku v${appVersionName()} • Made in Yogyakarta"
+            } else {
+                "Qiblatku v${appVersionName()} • Dibuat di Yogyakarta"
+            },
+            12f, muted
+        ).apply { gravity = Gravity.CENTER })
+        return scroll
+    }
+
+    /** Satu kartu kontak yang bisa diketuk. */
+    private fun developerContactCard(
+        contact: DeveloperLogic.Contact
+    ): View {
+        val (iconRes, softBg, tint, desc) = when (contact.id) {
+            "email" -> ContactStyle(
+                R.drawable.ic_mail, themed("#EAF4F2"), teal,
+                "Kritik, saran, koreksi isi, kolaborasi"
+            )
+            "github" -> ContactStyle(
+                R.drawable.ic_github, themed("#F1E4C8"), ink,
+                "Profil dan proyek lain"
+            )
+            "repo" -> ContactStyle(
+                R.drawable.ic_code, themed("#DFF3E4"), greenText,
+                "Kode sumber Qiblatku, silakan berkolaborasi"
+            )
+            "instagram" -> ContactStyle(
+                R.drawable.ic_instagram, themed("#F7E3E3"),
+                themed("#9B2C2C"), "Sapaan dan kabar terbaru"
+            )
+            else -> ContactStyle(
+                R.drawable.ic_globe, themed("#E3D9F7"),
+                themed("#5B4B8A"), "Profil dan tulisan pribadi"
+            )
+        }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundedBg(cardColor, 20f)
+            setPadding(dp(14), dp(12), dp(8), dp(12))
+            minimumHeight = dp(76)
+            isClickable = true
+            isFocusable = true
+            contentDescription = Lang.tr(
+                "${contact.title}: ${contact.value}"
+            )
+            setOnClickListener {
+                if (contact.id == "email") {
+                    openDeveloperEmail()
+                } else {
+                    openExternalUrl(contact.url)
+                }
+            }
+        }
+        card.addView(
+            iconCircle(iconRes, 48, 24, softBg, tint),
+            LinearLayout.LayoutParams(dp(48), dp(48))
+        )
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, dp(6), 0)
+        }
+        texts.addView(text(contact.title, 15f, ink, bold = true))
+        // Alamat email panjang diberi titik patah tak terlihat
+        // setelah @ agar tidak terpotong di layar 320dp.
+        val shownValue = if (contact.id == "email") {
+            contact.value.replace("@", "@\u200B")
+        } else {
+            contact.value
+        }
+        texts.addView(text(shownValue, 12.5f, teal, bold = true).apply {
+            maxLines = 2
+        })
+        texts.addView(text(desc, 11.5f, muted).apply { maxLines = 2 })
+        card.addView(
+            texts,
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+        )
+        if (contact.id == "email") {
+            val copyButton = FrameLayout(this).apply {
+                background = roundedBg(themed("#FFF3D6"), 999f)
+                isClickable = true
+                isFocusable = true
+                contentDescription = Lang.tr("Salin alamat email")
+                setOnClickListener { copyDeveloperEmail() }
+                addView(
+                    icon(
+                        R.drawable.ic_copy, 20, themed("#9A6B12"), null
+                    ),
+                    FrameLayout.LayoutParams(
+                        dp(20), dp(20), Gravity.CENTER
+                    )
+                )
+            }
+            card.addView(
+                copyButton, LinearLayout.LayoutParams(dp(44), dp(44))
+            )
+        } else {
+            val chevronBox = FrameLayout(this).apply {
+                addView(
+                    icon(R.drawable.ic_chevron_right, 22, muted, null),
+                    FrameLayout.LayoutParams(
+                        dp(22), dp(22), Gravity.CENTER
+                    )
+                )
+            }
+            card.addView(
+                chevronBox, LinearLayout.LayoutParams(dp(44), dp(44))
+            )
+        }
+        return card
+    }
+
+    private data class ContactStyle(
+        val iconRes: Int,
+        val softBg: Int,
+        val tint: Int,
+        val desc: String
+    )
+
+    /** Buka tautan luar atas ketukan pengguna; gagal dengan sopan. */
+    private fun openExternalUrl(url: String) {
+        try {
+            startActivity(
+                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+            )
+        } catch (_: Exception) {
+            toast("Tidak ada aplikasi untuk membuka tautan ini di HP kamu")
+        }
+    }
+
+    /** Email ke pengembang dengan subjek dan template terisi. */
+    private fun openDeveloperEmail() {
+        val english = Lang.english
+        val intent = Intent(
+            Intent.ACTION_SENDTO,
+            android.net.Uri.parse(DeveloperLogic.mailtoUri(english))
+        ).apply {
+            putExtra(
+                Intent.EXTRA_SUBJECT,
+                DeveloperLogic.emailSubject(english)
+            )
+            putExtra(Intent.EXTRA_TEXT, DeveloperLogic.emailBody(english))
+        }
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            toast(
+                "Tidak ada aplikasi email di HP ini. Ketuk ikon salin " +
+                    "untuk menyalin alamat emailnya"
+            )
+        }
+    }
+
+    private fun copyDeveloperEmail() {
+        try {
+            val clipboard = getSystemService(
+                Context.CLIPBOARD_SERVICE
+            ) as android.content.ClipboardManager
+            clipboard.setPrimaryClip(
+                android.content.ClipData.newPlainText(
+                    "Email pengembang Qiblatku", DeveloperLogic.EMAIL
+                )
+            )
+            toast("Alamat email tersalin")
+        } catch (_: Exception) {
+            toast("Alamat email belum bisa disalin di HP ini")
+        }
     }
 
     private fun buildAsmaul(): View {

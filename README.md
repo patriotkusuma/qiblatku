@@ -13,6 +13,25 @@ Aplikasi Android jadwal sholat, kiblat, Al-Qur'an, murottal,
 tajwid, dan masjid terdekat". Topik: `android`, `kotlin`, `rust`,
 `prayer-times`, `qibla`, `quran`.
 
+**v2.3.0** menambah dua hal. Pertama, halaman **Tentang
+pengembang**: profil Patriot Kusuma Sejati dengan UI sendiri,
+kartu kontak yang bisa diketuk (email
+patriot.kusumasejati@gmail.com dengan subjek dan contoh isi
+terisi, GitHub @patriotkusuma, kode Qiblatku, Instagram
+@patriotkusuma, situs patriotkusuma.my.id), undangan kritik,
+saran, koreksi isi — termasuk dari ustadz/guru — dan kolaborasi
+sekalian silaturahmi. Qiblatku tetap gratis dan **tidak menerima
+donasi** lewat aplikasi. Kedua, **peta ilustrasi dan panduan ke
+masjid di dalam aplikasi**: tombol Panduan ke sini membuka peta
+yang digambar sendiri dari jalan OpenStreetMap (tanpa ubin
+peta), rute mengikuti jalan dari OSRM untuk jalan kaki atau
+motor/mobil, petunjuk belokan bahasa awam, sisa jarak dan
+perkiraan tiba, titik posisi mengikuti GPS selama layar
+terbuka, dan cadangan arah lurus berlabel jujur bila rute gagal
+diambil. Tidak perlu membuka aplikasi peta lain. Tulisan versi
+di Bantuan dan laporan diagnostik kini membaca versi paket
+sebenarnya agar tidak basi lagi.
+
 **v2.2.1** memperluas pilihan qari menjadi **20 qari**
 murattal Hafs lengkap dari MP3Quran, ditampilkan sebagai
 **dropdown ringkas** dengan cari nama di rincian murottal
@@ -142,7 +161,7 @@ otomatis dari folder `landing/`).
 
 ## Pasang APK
 
-Unduh `Qiblatku-v2.1.2-release.apk` dari GitHub Releases atau
+Unduh `Qiblatku-v2.3.0-release.apk` dari GitHub Releases atau
 tautan rilis resmi, lalu buka berkasnya di HP (izinkan instal
 dari sumber tidak dikenal bila diminta). Syarat: Android 8
 (API 26) atau lebih baru, arm64-v8a atau armeabi-v7a. APK ini
@@ -217,6 +236,24 @@ v1.1 Bantuan & tentang dan v1.2 pemutar murottal terang/gelap
 `assets/branding/qiblatku-preview-murottal-v12-320dp.png` (dan
 varian `-gelap` masing-masing; render ulang:
 `python3 tools/make_preview_v12.py`).
+
+## Kontak & kolaborasi pengembang
+
+Qiblatku dikembangkan oleh **Patriot Kusuma Sejati**, software
+engineer di Yogyakarta. Aplikasi ini gratis, tanpa iklan, tanpa
+akun, dan tidak menerima donasi. Kritik, saran, koreksi isi —
+termasuk dari ustadz dan guru yang menemukan materi yang keliru
+atau bisa diperbaiki — serta tawaran kolaborasi sangat disambut,
+sekalian silaturahmi:
+
+- Email: patriot.kusumasejati@gmail.com
+- GitHub: https://github.com/patriotkusuma
+  (kode Qiblatku: https://github.com/patriotkusuma/qiblatku)
+- Instagram: https://instagram.com/patriotkusuma
+- Situs: https://patriotkusuma.my.id
+
+Di dalam aplikasi, halaman yang sama ada di Pengaturan >
+Bantuan dan tentang > Tentang pengembang.
 
 ## Fitur
 

@@ -27,8 +27,9 @@ import kotlin.math.sin
  *
  * Peta ubin tile.openstreetmap.org TIDAK dipakai: kebijakan ubin OSM
  * meminta pemakaian ringan dari server donasi dan melarang unduhan
- * massal; sebagai gantinya layar menampilkan peta skematik posisi
- * relatif plus daftar, dan rute dibuka di aplikasi peta pengguna.
+ * massal; sebagai gantinya Qiblatku menggambar peta ilustrasinya
+ * sendiri dari geometri OpenStreetMap dan memandu pengguna ke
+ * masjid di dalam aplikasi (v2.3.0, lihat RouteLogic).
  */
 object MosqueLogic {
 
@@ -44,7 +45,9 @@ object MosqueLogic {
         "https://lz4.overpass-api.de/api/interpreter",
         "https://z.overpass-api.de/api/interpreter"
     )
-    const val USER_AGENT = "Qiblatku/1.4.1 (Android; aplikasi jadwal sholat gratis)"
+    const val USER_AGENT =
+        "Qiblatku (Android; aplikasi jadwal sholat gratis; " +
+            "github.com/patriotkusuma/qiblatku)"
     val RADIUS_CHOICES_M = listOf(1000, 2000, 5000, 10000, 20000)
     const val MAX_RESULTS = 60
     const val QUERY_LIMIT = 200

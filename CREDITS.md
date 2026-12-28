@@ -264,19 +264,36 @@ resmi masing-masing sumber sebelum implementasi.
   yang diminta OpenStreetMap Foundation adalah
   "© OpenStreetMap contributors" dengan keterangan data tersedia
   di bawah ODbL (https://www.openstreetmap.org/copyright).
-  Qiblatku menampilkan "Data peta © OpenStreetMap contributors
-  (ODbL)" di layar Masjid Terdekat dan rincian tempat.
+  Qiblatku menampilkan atribusi OpenStreetMap di layar Masjid
+  Terdekat, rincian tempat, dan pada peta panduan
+  ("© OpenStreetMap contributors").
 - **Kebijakan pemakaian Overpass**: instans utama menyatakan
   pemakaian di bawah 10.000 kueri/hari dan unduhan di bawah
   1 GB/hari tidak mengganggu pengguna lain
   (https://wiki.openstreetmap.org/wiki/Overpass_API). Qiblatku
   mengirim satu kueri kecil per pencarian manual, radius maksimal
-  10 km, hasil dibatasi 60, User-Agent aplikasi dikirim, hasil
+  20 km, hasil dibatasi 60, User-Agent aplikasi dikirim, hasil
   di-cache lokal, dan tidak ada permintaan latar belakang.
 - **Peta ubin tidak dipakai**: ubin tile.openstreetmap.org tunduk
   pada kebijakan pemakaian ubin tersendiri dari server donasi;
-  Qiblatku memakai peta skematik posisi relatif dan membuka rute
-  di aplikasi peta pengguna, jadi tidak membebani server ubin.
+  Qiblatku menggambar peta ilustrasinya sendiri di canvas dari
+  geometri jalan/sungai/taman OpenStreetMap yang diambil sekali
+  lewat Overpass saat pengguna memulai panduan, jadi tidak
+  membebani server ubin.
+- **Rute mengikuti jalan (v2.3.0)**: OSRM FOSSGIS
+  (https://routing.openstreetmap.de, profil routed-foot untuk
+  jalan kaki dan routed-car untuk motor/mobil). Syarat layanannya:
+  pemakaian wajar non-komersial, sekitar maks 1 permintaan/detik,
+  User-Agent pengenal aplikasi, atribusi OpenStreetMap, dan
+  tautan perbaiki peta bagi yang menemukan data keliru.
+  Qiblatku gratis non-komersial tanpa donasi; rute hanya diminta
+  saat pengguna menekan Mulai panduan, mengganti cara jalan, atau
+  menghitung ulang, dengan jeda antarpermintaan dijaga di kode,
+  dan rute/jalan terakhir di-cache lokal agar panduan tetap
+  berjalan saat sinyal hilang. Titik awal dan tujuan dikirim ke
+  layanan rute hanya pada saat permintaan itu; posisi selama
+  perjalanan hanya dibaca di HP dan berhenti saat layar panduan
+  ditutup.
 - Data OpenStreetMap dibuat komunitas dan dapat belum lengkap
   atau berubah; aplikasi menyatakannya dengan bahasa awam.
 

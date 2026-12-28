@@ -74,6 +74,119 @@ object Lang {
     }
 
     private val exact: Map<String, String> = mapOf(
+        // Tentang pengembang & kontak kolaborasi (v2.2.2)
+        "Tentang pengembang" to "About the developer",
+        "Kenalan dan hubungi Patriot Kusuma Sejati" to
+            "Meet and contact Patriot Kusuma Sejati",
+        "Kritik, saran, koreksi isi, dan kolaborasi" to
+            "Feedback, suggestions, content corrections, collaboration",
+        "Pengembang Qiblatku • Software engineer, Yogyakarta" to
+            "Qiblatku developer • Software engineer, Yogyakarta",
+        "Gratis" to "Free",
+        "Tanpa iklan" to "No ads",
+        "Tanpa akun" to "No account",
+        "Assalamu'alaikum. Qiblatku saya bangun agar jadwal " +
+            "sholat, Al-Qur'an, dan belajar tajwid mudah dipakai " +
+            "siapa saja, termasuk di HP sederhana, tanpa iklan " +
+            "dan tanpa akun. Semoga bermanfaat dan menjadi " +
+            "amal jariyah bagi kita semua." to
+            "Assalamu'alaikum. I built Qiblatku so prayer times, " +
+            "the Qur'an, and tajwid learning are easy for anyone " +
+            "to use, including on a simple phone, with no ads " +
+            "and no account. May it be beneficial and a lasting " +
+            "charity for us all.",
+        "Mari silaturahmi" to "Let's stay in touch",
+        "Kritik, saran, dan koreksi isi sangat saya sambut. " +
+            "Khusus untuk para ustadz dan guru: bila ada materi " +
+            "yang keliru atau bisa diperbaiki, mohon berkenan " +
+            "mengabari saya langsung. Itu bantuan besar agar " +
+            "aplikasi ini makin benar dan bermanfaat." to
+            "Feedback, suggestions, and content corrections are " +
+            "warmly welcome. Especially for ustadz and teachers: " +
+            "if any material is mistaken or could be improved, " +
+            "please let me know directly. It is a great help in " +
+            "making this app more correct and beneficial.",
+        "Pengembang, desainer, dan penerjemah yang ingin " +
+            "berkolaborasi juga dipersilakan menghubungi saya." to
+            "Developers, designers, and translators who would " +
+            "like to collaborate are also welcome to contact me.",
+        "Hubungi saya" to "Contact me",
+        "Ketuk kartu untuk membuka. Email terisi subjek dan " +
+            "contoh isi, tinggal dilengkapi." to
+            "Tap a card to open it. The email comes with a " +
+            "subject and a sample message to complete.",
+        "Kritik, saran, koreksi isi, kolaborasi" to
+            "Feedback, suggestions, corrections, collaboration",
+        "Profil dan proyek lain" to "Profile and other projects",
+        "Kode Qiblatku" to "Qiblatku code",
+        "Kode sumber Qiblatku, silakan berkolaborasi" to
+            "Qiblatku source code, collaboration welcome",
+        "Sapaan dan kabar terbaru" to "Greetings and latest news",
+        "Situs pribadi" to "Personal site",
+        "Profil dan tulisan pribadi" to "Profile and personal writing",
+        "Salin alamat email" to "Copy email address",
+        "Gratis, tanpa donasi" to "Free, no donations",
+        "Qiblatku tidak menerima donasi lewat aplikasi. " +
+            "Dukungan terbaik adalah kritik, saran, koreksi " +
+            "isi, dan doa." to
+            "Qiblatku does not accept donations through the app. " +
+            "The best support is feedback, suggestions, content " +
+            "corrections, and prayers.",
+        "Tidak ada aplikasi untuk membuka tautan ini di HP kamu" to
+            "No app on this phone can open this link",
+        "Tidak ada aplikasi email di HP ini. Ketuk ikon salin " +
+            "untuk menyalin alamat emailnya" to
+            "No email app on this phone. Tap the copy icon to " +
+            "copy the email address",
+        "Alamat email tersalin" to "Email address copied",
+        "Alamat email belum bisa disalin di HP ini" to
+            "The email address could not be copied on this phone",
+        "Panduan, tentang aplikasi, kontak pengembang" to
+            "Guide, about the app, developer contact",
+        // Panduan ke masjid dalam aplikasi (v2.3.0)
+        "Panduan ke masjid" to "Guide to the mosque",
+        "Panduan ke sini" to "Guide me there",
+        "Peta panduan ke masjid" to "Mosque guidance map",
+        "Cara jalan" to "Travel mode",
+        "Jalan kaki" to "Walking",
+        "Motor atau mobil" to "Motorbike or car",
+        "Titik awal dan tujuan dikirim ke layanan rute " +
+            "OpenStreetMap hanya saat kamu menekan Mulai " +
+            "panduan, agar jalannya bisa digambar. Selama " +
+            "panduan, posisimu hanya dibaca di HP ini dan " +
+            "berhenti begitu kamu keluar layar ini." to
+            "Your start point and destination are sent to the " +
+            "OpenStreetMap routing service only when you tap " +
+            "Start guidance, so the road can be drawn. During " +
+            "guidance your position is only read on this phone " +
+            "and stops as soon as you leave this screen.",
+        "Mulai panduan" to "Start guidance",
+        "Buka di aplikasi peta lain" to "Open in another maps app",
+        "Mengambil rute dan gambar jalan..." to
+            "Fetching the route and road drawing...",
+        "Ikuti saya" to "Follow me",
+        "Hitung ulang" to "Recalculate",
+        "Coba rute lagi" to "Retry route",
+        "Selesai" to "Done",
+        "Peta dan rute dari OpenStreetMap. Bila jalan di " +
+            "lapangan berbeda, utamakan keadaan sebenarnya." to
+            "Map and route from OpenStreetMap. If the road on " +
+            "the ground differs, trust the real situation.",
+        "Izinkan lokasi, lalu ketuk Mulai panduan lagi" to
+            "Allow location, then tap Start guidance again",
+        "Rute jalan belum bisa diambil, panduan arah " +
+            "lurus ditampilkan" to
+            "The road route could not be fetched, straight-line " +
+            "guidance is shown",
+        "Mengambil rute..." to "Fetching route...",
+        "Sebentar, jalan sedang digambar" to
+            "One moment, the road is being drawn",
+        "Sudah sampai. Selamat beribadah" to
+            "You have arrived. Happy worship",
+        "Kamu keluar dari rute. Ketuk Hitung ulang" to
+            "You left the route. Tap Recalculate",
+        "Ikuti panah putus-putus ke arah masjid" to
+            "Follow the dashed arrow towards the mosque",
         "Dengar ayat ini" to "Listen to this verse",
         "Buka pelajaran tajwid" to "Open the tajwid lesson",
         "Cara membacanya" to "How to read it",
@@ -499,10 +612,12 @@ object Lang {
             "Your location is only used when you tap search.",
         "Nama dan alamat bisa belum lengkap di sebagian daerah." to
             "Names and addresses may be incomplete in some areas.",
-        "Titik tengah adalah lokasimu. Untuk jalan" to
-            "The center point is your location. For directions",
-        "sebenarnya, ketuk Rute pada masjid tujuan." to
-            "tap Route on the mosque you choose.",
+        "Titik tengah adalah lokasimu. Ketuk Panduan ke" to
+            "The center point is your location. Tap Guide me",
+        "sini pada masjid tujuan untuk dipandu sampai" to
+            "there on the mosque you choose to be guided",
+        "tujuan di dalam Qiblatku." to
+            "to your destination inside Qiblatku.",
         "Mencari masjid dan musholla di sekitar" to
             "Searching for mosques and prayer rooms around",
         "tempat terdekat" to "nearest places",
@@ -531,9 +646,10 @@ object Lang {
         "ke arah" to "towards",
         "Alamat di data peta:" to "Address in map data:",
         "Gambar arah masjid terdekat" to "Nearest mosque direction image",
-        "dari lokasimu. Pasang aplikasi peta untuk" to
-            "from your location. Install a maps app to",
-        "melihat rutenya." to "see the route.",
+        "dari lokasimu. Panduan di dalam Qiblatku tetap" to
+            "from your location. Guidance inside Qiblatku still",
+        "bisa dipakai tanpa aplikasi peta lain." to
+            "works without another maps app.",
         "Adzan berbunyi sendiri saat waktu sholat tiba," to
             "The adhan sounds by itself when prayer time comes,",
         "meskipun aplikasi ditutup." to "even when the app is closed.",
