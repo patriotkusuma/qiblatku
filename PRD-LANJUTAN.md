@@ -1111,6 +1111,30 @@ Kriteria penerimaan:
       1,9 menjadi bawaan 1,45 (Rapat/Nyaman/Lega
       1,45/1,65/1,85); nilai lama pengguna dipetakan setara
       kelegaannya, harakat dan waqaf tetap utuh.
+- [x] v2.1.3 (28 Desember 2026, permintaan pemilik):
+      **sorotan kata per kata saat murottal**. Kata yang sedang
+      dibaca tersorot lembut bergerak mengikuti bacaan di dalam
+      kalimat ayat yang tetap utuh menyambung dari kanan —
+      sorotan hanya membantu, bukan memecah huruf demi huruf,
+      batasnya selalu di spasi, tanpa kotak yang memotong ayat
+      (aturan ayat utuh v2.1.1 tetap berlaku). Sumbernya data
+      waktu kata asli endpoint `word-timings` API MP3Quran v4,
+      sumber yang sama dengan audio dan data waktu ayat, untuk
+      kedua qari (Alafasy dan Al-Husary, termasuk Murottal
+      anak-anak); kata yang diulang qari disorot lagi, basmalah
+      pembuka ayat 0 ikut tersorot kata per kata tanpa menjadi
+      ayat bernomor. Dokumentasi sumber menyatakan waktu kata
+      dibuat otomatis dan bisa meleset sedikit, keterangan itu
+      tampil jujur bahasa awam di panel murottal. Bila data
+      asli tidak tersedia, sorotan diperkirakan dari lama ayat
+      dibagi bobot panjang kata dan dinyatakan sebagai
+      perkiraan di UI. Saklar **Sorotan kata saat murottal**
+      bisa dimatikan (bawaan menyala); jeda membekukan sorotan,
+      lanjut meneruskannya, tempo berapa pun tetap sinkron
+      karena posisi audio dalam milidetik berkas, dan layar
+      mengikuti baris kata aktif pada ayat panjang tanpa
+      melawan guliran pengguna. Data waktu kata ikut unduhan
+      offline surah.
 - [ ] Repo Git lokal siap; unggahan isi teks ke repo publik
       https://github.com/patriotkusuma/qiblatku ditolak 403,
       aplikasi GitHub Muse belum diberi akses ke repo itu.

@@ -13,6 +13,18 @@ Aplikasi Android jadwal sholat, kiblat, Al-Qur'an, murottal,
 tajwid, dan masjid terdekat". Topik: `android`, `kotlin`, `rust`,
 `prayer-times`, `qibla`, `quran`.
 
+**v2.1.3** menambah **sorotan kata per kata saat murottal**:
+kata yang sedang dibaca tersorot lembut bergerak mengikuti
+bacaan qari di dalam kalimat ayat yang tetap utuh menyambung
+dari kanan, membantu pemula dan anak mengikuti bacaan. Data
+waktu katanya asli dari MP3Quran, sumber yang sama dengan
+audionya, untuk Alafasy dan Al-Husary; dibuat otomatis
+sehingga bisa sedikit meleset, dan itu dinyatakan jujur di
+panel murottal. Bila data asli tidak tersedia, sorotannya
+perkiraan dari lama ayat dan dinyatakan sebagai perkiraan.
+Saklarnya bisa dimatikan, jeda membekukan sorotan, dan layar
+mengikuti baris kata aktif pada ayat panjang.
+
 **v2.1.2** merevisi alert dan teks Arab: semua alert
 informasi (juga pilihan dan isian) memakai cangkang Qiblatku
 sendiri — kepala berikon, judul jelas, tombol besar — bukan

@@ -313,6 +313,13 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     private var quranProgrammaticScroll = false
     private var lastMurottalUiKey: String? = null
     private var lastMurottalUiAyah: Int = -1
+    // Sorotan kata per kata saat murottal (v2.1.3): teks Arab
+    // tiap kartu ayat dan basmalah kepala surah disimpan agar
+    // kata aktif dapat disorot di tempat tanpa render ulang.
+    private val quranAyahTexts = mutableMapOf<Int, TextView>()
+    private var quranBasmalahText: TextView? = null
+    private var lastWordUiKey: String? = null
+    private var lastWordLineKey: String? = null
     // Masjid terdekat v1.3.
     private var mosqueRadiusM = 2000
     private var mosqueFilter = "Semua"
@@ -512,7 +519,23 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                     MurottalState.repeats, MurottalState.round,
                     MurottalState.rangeFrom, MurottalState.rangeTo
                 ).joinToString("|")
+                val wordKey = listOf(
+                    playingSurah, playingAyah,
+                    MurottalState.wordPosition,
+                    MurottalState.wordTimingReal,
+                    MurottalState.playing, MurottalState.paused
+                ).joinToString("|")
+                if (uiKey == lastMurottalUiKey &&
+                    wordKey != lastWordUiKey
+                ) {
+                    // Hanya kata yang berganti: sorot kata baru di
+                    // tempat, panel dan guliran tidak disentuh
+                    // kecuali baris kata aktif keluar pandangan.
+                    lastWordUiKey = wordKey
+                    refreshWordHighlight()
+                }
                 if (uiKey != lastMurottalUiKey) {
+                    lastWordUiKey = wordKey
                     val ayahChanged = playingAyah != lastMurottalUiAyah
                     lastMurottalUiKey = uiKey
                     lastMurottalUiAyah = playingAyah
@@ -7384,6 +7407,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     private fun quranHighlightOn(): Boolean =
         readingPrefs().getBoolean("quran_tajwid_highlight", false)
 
+    /** Saklar sorotan kata per kata saat murottal (v2.1.3). */
+    private fun quranWordHighlightOn(): Boolean =
+        readingPrefs().getBoolean("quran_word_highlight", true)
+
     private fun learnMode(): LearnMode =
         LearnMode.parse(readingPrefs().getString("belajar_mode", null))
 
@@ -7420,50 +7447,187 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         surah: Int = 0, ayah: Int = 0
     ): TextView {
         val view = arabicText(value, sizeSp, baseColor)
-        val spans = TajwidHighlight.wordSpans(value)
-        if (spans.isEmpty()) return view
-        val spannable = android.text.SpannableString(value)
-        for (span in spans) {
-            val color = Color.parseColor(
-                if (darkBg) span.group.darkHex else span.group.lightHex
-            )
-            spannable.setSpan(
-                android.text.style.ForegroundColorSpan(color),
-                span.start, span.end,
-                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-            val group = span.group
-            val rules = span.rules
-            val spanStart = span.start
-            val spanEnd = span.end
-            spannable.setSpan(
-                object : android.text.style.ClickableSpan() {
-                    override fun onClick(widget: View) {
-                        // Alert menyertakan potongan ayat yang
-                        // ditekan, utuh menyambung dari kanan.
-                        showTajwidRuleDialog(
-                            group, rules.joinToString(", "),
-                            ayahText = value,
-                            wordStart = spanStart, wordEnd = spanEnd,
-                            surah = surah, ayah = ayah
-                        )
-                    }
-
-                    override fun updateDrawState(
-                        ds: android.text.TextPaint
-                    ) {
-                        ds.isUnderlineText = false
-                    }
-                },
-                span.start, span.end,
-                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-        }
-        view.text = spannable
+        view.text = arabicSpannable(
+            value, darkBg, surah, ayah, null, forceTajwid = true
+        )
         view.movementMethod =
             android.text.method.LinkMovementMethod.getInstance()
         view.highlightColor = Color.TRANSPARENT
         return view
+    }
+
+    /**
+     * Isi teks Arab satu ayat: warna tajwid per kata utuh bila
+     * menyala, ditambah sorotan lembut pada kata yang sedang
+     * dibaca murottal (v2.1.3) bila [activeWord] terisi.
+     * Sorotan kata hanya warna latar lembut dan tinta tegas pada
+     * kata utuh berbatas spasi; kalimat ayat tetap utuh
+     * menyambung dari kanan, huruf tidak dipecah, dan tidak ada
+     * kotak yang memotong ayat.
+     */
+    private fun arabicSpannable(
+        value: String, darkBg: Boolean,
+        surah: Int, ayah: Int, activeWord: IntRange?,
+        forceTajwid: Boolean = false
+    ): CharSequence {
+        // Contoh tajwid selalu berwarna; layar baca mengikuti
+        // saklar Warna tajwid pengguna.
+        val tajwidOn = forceTajwid || quranHighlightOn()
+        if (!tajwidOn && activeWord == null) return value
+        val spannable = android.text.SpannableString(value)
+        if (tajwidOn) {
+            for (span in TajwidHighlight.wordSpans(value)) {
+                val color = Color.parseColor(
+                    if (darkBg) span.group.darkHex
+                    else span.group.lightHex
+                )
+                spannable.setSpan(
+                    android.text.style.ForegroundColorSpan(color),
+                    span.start, span.end,
+                    android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                val group = span.group
+                val rules = span.rules
+                val spanStart = span.start
+                val spanEnd = span.end
+                spannable.setSpan(
+                    object : android.text.style.ClickableSpan() {
+                        override fun onClick(widget: View) {
+                            // Alert menyertakan potongan ayat yang
+                            // ditekan, utuh menyambung dari kanan.
+                            showTajwidRuleDialog(
+                                group, rules.joinToString(", "),
+                                ayahText = value,
+                                wordStart = spanStart, wordEnd = spanEnd,
+                                surah = surah, ayah = ayah
+                            )
+                        }
+
+                        override fun updateDrawState(
+                            ds: android.text.TextPaint
+                        ) {
+                            ds.isUnderlineText = false
+                        }
+                    },
+                    span.start, span.end,
+                    android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+        }
+        if (activeWord != null && !activeWord.isEmpty()) {
+            val colors = readingColors()
+            val anak = readingTheme().id == "anak"
+            val bg = when {
+                colors.dark -> Color.parseColor("#14532D")
+                anak -> Color.parseColor("#FFD9A8")
+                else -> Color.parseColor("#FCE9A8")
+            }
+            val fg = if (colors.dark) {
+                Color.parseColor("#EAF7EE")
+            } else {
+                Color.parseColor("#4A2F00")
+            }
+            spannable.setSpan(
+                android.text.style.BackgroundColorSpan(bg),
+                activeWord.first, activeWord.last + 1,
+                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            spannable.setSpan(
+                android.text.style.ForegroundColorSpan(fg),
+                activeWord.first, activeWord.last + 1,
+                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        return spannable
+    }
+
+    /** Rentang kata aktif murottal pada teks ayat ini, atau null. */
+    private fun activeWordRange(
+        surah: Int, ayah: Int, value: String
+    ): IntRange? {
+        if (!quranWordHighlightOn()) return null
+        if (MurottalState.surah != surah ||
+            MurottalState.ayah != ayah ||
+            MurottalState.wordPosition < 1 ||
+            !(MurottalState.playing || MurottalState.paused)
+        ) {
+            return null
+        }
+        return MurottalLogic.wordRanges(value)
+            .getOrNull(MurottalState.wordPosition - 1)
+    }
+
+    /**
+     * Sorot kata yang sedang dibaca di tempat (v2.1.3), tanpa
+     * membangun ulang layar: hanya kartu ayat aktif dan kartu
+     * sebelumnya yang digambar ulang teksnya. Layar mengikuti
+     * baris kata aktif hanya bila baris itu keluar pandangan
+     * dan pengguna tidak sedang menggulir menjauh.
+     */
+    private fun refreshWordHighlight() {
+        if (screen != Screen.QURAN_READ) return
+        val colors = readingColors()
+        val arabicAyahs = quranArabic()[readingSurah].orEmpty()
+        for ((ayah, view) in quranAyahTexts) {
+            val value = QuranData.displayAyahText(
+                readingSurah, ayah,
+                arabicAyahs.getOrNull(ayah - 1).orEmpty()
+            )
+            if (value.isEmpty()) continue
+            view.text = arabicSpannable(
+                value, colors.dark, readingSurah, ayah,
+                activeWordRange(readingSurah, ayah, value)
+            )
+            view.movementMethod =
+                android.text.method.LinkMovementMethod.getInstance()
+            view.highlightColor = Color.TRANSPARENT
+        }
+        quranBasmalahText?.let { view ->
+            val range = activeWordRange(
+                readingSurah, 0, QuranData.BASMALAH
+            )
+            view.text = arabicSpannable(
+                QuranData.BASMALAH, true, readingSurah, 0, range
+            )
+        }
+        followActiveWordLine()
+    }
+
+    /** Geser layar seperlunya agar baris kata aktif terlihat. */
+    private fun followActiveWordLine() {
+        if (!quranFollowAyah || !MurottalState.playing) return
+        if (MurottalState.surah != readingSurah) return
+        val ayah = MurottalState.ayah
+        if (ayah < 1) return
+        val view = quranAyahTexts[ayah] ?: return
+        val card = quranAyahCards[ayah] ?: return
+        val scroll = quranScrollView ?: return
+        val value = QuranData.displayAyahText(
+            readingSurah, ayah,
+            quranArabic()[readingSurah]
+                .orEmpty().getOrNull(ayah - 1).orEmpty()
+        )
+        val range = activeWordRange(readingSurah, ayah, value)
+            ?: return
+        val layout = view.layout ?: return
+        val line = layout.getLineForOffset(range.first)
+        val lineKey = "$readingSurah:$ayah:$line"
+        if (lineKey == lastWordLineKey) return
+        lastWordLineKey = lineKey
+        val lineTop = card.top + view.top + layout.getLineTop(line)
+        val lineBottom = card.top + view.top +
+            layout.getLineBottom(line)
+        val visibleTop = scroll.scrollY + dp(90)
+        val visibleBottom = scroll.scrollY + scroll.height - dp(90)
+        if (lineTop < visibleTop || lineBottom > visibleBottom) {
+            quranProgrammaticScroll = true
+            scroll.smoothScrollTo(
+                0, (lineTop - dp(110)).coerceAtLeast(0)
+            )
+            scroll.postDelayed(
+                { quranProgrammaticScroll = false }, 500
+            )
+        }
     }
 
     /**
@@ -10411,6 +10575,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             }
         }
         refreshQuranAyahHighlights()
+        refreshWordHighlight()
         val playingAyah = MurottalState.ayah
         if (ayahChanged && quranFollowAyah &&
             MurottalState.surah == readingSurah && playingAyah >= 1 &&
@@ -10551,6 +10716,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         quranScrollView = scroll
         quranAyahCards.clear()
         quranAyahLabels.clear()
+        quranAyahTexts.clear()
+        quranBasmalahText = null
+        lastWordLineKey = null
         quranAyahPlayBtns.clear()
         quranAyahPlayIcons.clear()
         quranAyahStopBtns.clear()
@@ -10595,9 +10763,15 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         // At-Taubah dimulai tanpa basmalah.
         if (pageStart == 1 && QuranData.hasBasmalahHeader(info.number)) {
             headCard.addView(spacer(6))
-            headCard.addView(arabicText(
+            val basmalahView = arabicText(
                 QuranData.BASMALAH, 24f, Color.WHITE
-            ).apply { gravity = Gravity.CENTER })
+            ).apply { gravity = Gravity.CENTER }
+            basmalahView.text = arabicSpannable(
+                QuranData.BASMALAH, true, info.number, 0,
+                activeWordRange(info.number, 0, QuranData.BASMALAH)
+            )
+            quranBasmalahText = basmalahView
+            headCard.addView(basmalahView)
             headCard.addView(text(
                 "Basmalah pembuka surah, bukan ayat",
                 11.5f, themed("#CFE8D8")
@@ -10946,16 +11120,25 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         headRow.addView(pinBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
         card.addView(headRow)
         card.addView(spacer(6))
-        card.addView(
-            if (quranHighlightOn()) {
-                highlightedArabicText(
-                    arabic, quranArabicSize(), colors.ink, colors.dark,
-                    surah = info.number, ayah = ayah
-                )
-            } else {
-                arabicText(arabic, quranArabicSize(), colors.ink)
-            }
+        val arabicView = if (quranHighlightOn()) {
+            highlightedArabicText(
+                arabic, quranArabicSize(), colors.ink, colors.dark,
+                surah = info.number, ayah = ayah
+            )
+        } else {
+            arabicText(arabic, quranArabicSize(), colors.ink)
+        }
+        // Kata yang sedang dibaca murottal tersorot lembut di
+        // dalam kalimat ayat yang utuh (v2.1.3).
+        arabicView.text = arabicSpannable(
+            arabic, colors.dark, info.number, ayah,
+            activeWordRange(info.number, ayah, arabic)
         )
+        arabicView.movementMethod =
+            android.text.method.LinkMovementMethod.getInstance()
+        arabicView.highlightColor = Color.TRANSPARENT
+        quranAyahTexts[ayah] = arabicView
+        card.addView(arabicView)
         if (quranShowTranslation() && translation.isNotEmpty()) {
             card.addView(spacer(10))
             card.addView(
@@ -11628,8 +11811,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         card.addView(sectionHeader(R.drawable.ic_headphones, "Murottal"))
         card.addView(spacer(4))
         card.addView(text(
-            "Dengarkan bacaan ${reciter.displayName}. Ayat yang " +
-                "sedang dibaca akan tersorot dan layar mengikutinya.",
+            "Dengarkan bacaan ${reciter.displayName}. Ayat dan " +
+                "kata yang sedang dibaca akan tersorot dan layar " +
+                "mengikutinya.",
             12f, muted
         ))
         card.addView(spacer(8))
@@ -11817,6 +12001,37 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         optionRow.addView(speedBtn, olpLeft)
         optionRow.addView(repeatBtn, olpRight)
         card.addView(optionRow)
+        // Sorotan kata per kata saat murottal (v2.1.3): kata
+        // yang sedang dibaca tersorot lembut di dalam kalimat
+        // ayat yang utuh, membantu pemula dan anak mengikuti
+        // bacaan. Keterangan sumbernya jujur bahasa awam.
+        card.addView(switchRow(
+            "Sorotan kata saat murottal", quranWordHighlightOn()
+        ) { on ->
+            readingPrefs().edit()
+                .putBoolean("quran_word_highlight", on).apply()
+            refreshWordHighlight()
+        })
+        card.addView(text(
+            when {
+                !quranWordHighlightOn() ->
+                    "Sorotan kata mati. Ayat yang dibaca tetap " +
+                        "tersorot seluruhnya."
+                MurottalState.wordTimingReal == true ->
+                    "Kata yang sedang dibaca tersorot mengikuti " +
+                        "bacaan qari. Waktu kata dibuat otomatis, " +
+                        "jadi bisa sedikit meleset."
+                MurottalState.wordTimingReal == false ->
+                    "Kata yang sedang dibaca tersorot mengikuti " +
+                        "bacaan. Sorotannya perkiraan dari lama " +
+                        "ayat, jadi bisa tidak tepat di kata " +
+                        "yang sama."
+                else ->
+                    "Kata yang sedang dibaca akan tersorot " +
+                        "mengikuti bacaan qari."
+            },
+            11.5f, muted
+        ).apply { setLineSpacing(0f, 1.35f) })
         card.addView(spacer(12))
 
         // Unduhan offline.

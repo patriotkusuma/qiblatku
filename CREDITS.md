@@ -154,6 +154,25 @@ resmi masing-masing sumber sebelum implementasi.
   dokumentasi https://docs.mp3quran.net/); ayat `0` pada data itu
   adalah basmalah pembuka dan `-1` isti'adzah, sehingga basmalah
   tidak pernah dihitung ayat bernomor.
+- **Data waktu kata** (v2.1.3, sorotan kata per kata saat
+  murottal): endpoint `word-timings` API MP3Quran v4 yang sama
+  (`.../surahs/{n}/word-timings`), untuk berkas audio surah yang
+  sama persis dengan yang diputar, kedua qari di atas
+  (`mishary-alafasy/r1` dan `mahmoud-husary/r1`). Entri
+  `[ayah, word_position, start_ms, end_ms, occurrence]`; kata
+  yang diulang qari muncul lagi dengan occurrence berikutnya.
+  Dokumentasi resmi (diperiksa 28 Desember 2026) menyatakan
+  waktu kata dibuat otomatis dan dapat meleset sedikit
+  (sekitar 50 ms antar pemutar), dan mewajibkan keterangan itu
+  tampil di dekat sorotannya; aplikasi menampilkannya bahasa
+  awam di panel murottal. Sebagian entri ditandai `estimated`
+  oleh sumber. Bila data waktu kata tidak tersedia (misalnya
+  tanpa internet dan belum tersimpan), sorotan diperkirakan
+  dari lama ayat dibagi bobot panjang kata dan UI
+  menyatakannya sebagai perkiraan, bukan kata pasti. Data
+  waktu kata ikut tersimpan saat surah diunduh offline dan
+  terhapus bersama unduhannya. Ketentuan sumbernya sama
+  dengan audio dan data waktu ayat di bawah.
 - **Ketentuan sumber**: halaman kebijakan MP3Quran
   (https://www.mp3quran.net/ar/privacy) menyatakan semua hak
   tersedia bagi semua orang dan setiap pengunjung atau pengembang

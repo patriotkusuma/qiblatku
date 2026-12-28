@@ -295,6 +295,25 @@ object MurottalLogic {
     fun timingsFileName(reciter: Reciter, surah: Int): String =
         String.format(Locale.US, "%s-%03d-timings.json", reciter.id, surah)
 
+    /**
+     * URL data waktu kata (v2.1.3): endpoint word-timings API
+     * MP3Quran v4 yang sama dengan data waktu ayat, untuk berkas
+     * audio surah yang sama persis dengan yang diputar aplikasi.
+     * Dokumentasi resmi docs.mp3quran.net (diperiksa 28 Desember
+     * 2026): entri [ayah, word_position, start_ms, end_ms,
+     * occurrence], posisi kata mulai 1, kata yang diulang qari
+     * muncul lagi dengan occurrence berikutnya, dan waktu kata
+     * dibuat otomatis sehingga bisa meleset sedikit — keterangan
+     * itu wajib tampil di UI bahasa awam. Ketentuan sumber sama
+     * dengan audio dan data waktu ayat (lihat CREDITS.md).
+     */
+    fun wordTimingsUrl(reciter: Reciter, surah: Int): String =
+        "https://api.mp3quran.net/v4/recitations/${reciter.code}" +
+            "/surahs/$surah/word-timings"
+
+    fun wordTimingsFileName(reciter: Reciter, surah: Int): String =
+        String.format(Locale.US, "%s-%03d-word-timings.json", reciter.id, surah)
+
     /** Waktu satu ayat di dalam berkas surah, milidetik. */
     data class AyahTiming(val ayah: Int, val startMs: Long, val endMs: Long)
 
@@ -373,6 +392,183 @@ object MurottalLogic {
         } else {
             (cardTop - topMargin).coerceAtLeast(0)
         }
+    }
+
+    // ---- Sorotan kata per kata saat murottal (v2.1.3) ----
+    //
+    // Ayat tetap tampil utuh menyambung (aturan pemilik v2.1.1):
+    // sorotan hanya mewarnai kata utuh yang sedang dibaca, batas
+    // sorotan selalu di spasi, huruf tidak pernah dipecah dan
+    // tidak ada kotak yang memotong ayat. Data waktu kata asli
+    // dari MP3Quran dipakai bila tersedia; bila tidak, sorotan
+    // diperkirakan dari lama ayat dibagi bobot panjang kata dan
+    // dinyatakan jujur sebagai perkiraan di UI.
+
+    /** Waktu satu kata di dalam berkas surah, milidetik. */
+    data class WordTiming(
+        val ayah: Int,
+        /** Posisi kata dalam ayat, mulai 1. */
+        val position: Int,
+        val startMs: Long,
+        val endMs: Long,
+        /** 1 = pertama dibaca, 2 = diulang qari, dan seterusnya. */
+        val occurrence: Int = 1,
+        /** True bila waktunya dihitung sumber, bukan terdeteksi. */
+        val estimated: Boolean = false
+    )
+
+    /**
+     * Mem-parse jawaban API word-timings MP3Quran:
+     * {"data":{"surah":1,"complete":true,
+     *  "words":[[0,1,233,900,1],[0,2,900,1500,1],...],
+     *  "estimated":[3]}}
+     * Ayah 0 adalah basmalah pembuka (bukan ayat bernomor),
+     * ayah negatif (isti'adzah) dibuang. Parser toleran terhadap
+     * JSON rapi maupun rapat, seperti parser waktu ayat.
+     */
+    fun parseWordTimings(json: String): List<WordTiming> {
+        val wordsStart = json.indexOf("\"words\"")
+        if (wordsStart < 0) return emptyList()
+        val estimatedStart = json.indexOf("\"estimated\"", wordsStart)
+        val wordsSlice = if (estimatedStart > wordsStart) {
+            json.substring(wordsStart, estimatedStart)
+        } else {
+            json.substring(wordsStart)
+        }
+        val estimatedIndexes: Set<Int> = if (estimatedStart > wordsStart) {
+            val tail = json.substring(estimatedStart)
+            val arrayEnd = tail.indexOf(']')
+            val arraySlice = if (arrayEnd >= 0) {
+                tail.substring(0, arrayEnd)
+            } else {
+                tail
+            }
+            Regex("""\d+""").findAll(arraySlice.substringAfter('['))
+                .mapNotNull { it.value.toIntOrNull() }.toSet()
+        } else {
+            emptySet()
+        }
+        val quintuple = Regex(
+            """\[\s*(-?\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*]"""
+        )
+        return quintuple.findAll(wordsSlice).mapIndexedNotNull { index, match ->
+            val ayah = match.groupValues[1].toIntOrNull()
+                ?: return@mapIndexedNotNull null
+            val position = match.groupValues[2].toIntOrNull()
+                ?: return@mapIndexedNotNull null
+            val start = match.groupValues[3].toLongOrNull()
+                ?: return@mapIndexedNotNull null
+            val end = match.groupValues[4].toLongOrNull()
+                ?: return@mapIndexedNotNull null
+            val occurrence = match.groupValues[5].toIntOrNull() ?: 1
+            if (ayah < 0 || position < 1 || end <= start) {
+                null
+            } else {
+                WordTiming(
+                    ayah, position, start, end, occurrence,
+                    estimated = index in estimatedIndexes
+                )
+            }
+        }.sortedBy { it.startMs }.toList()
+    }
+
+    /**
+     * Kata yang sedang dibaca pada posisi [positionMs], atau null.
+     * Kata yang tumpang tindih (idgham antar kata) dimenangkan
+     * kata yang paling akhir mulai. Jeda napas pendek sesudah
+     * kata (sampai [holdMs]) sorotan tetap di kata terakhir agar
+     * tidak berkedip; jeda pemutaran ditangani pemanggil dengan
+     * membekukan posisi, jadi sorotan ikut berhenti.
+     */
+    fun wordAtPosition(
+        timings: List<WordTiming>,
+        positionMs: Long,
+        holdMs: Long = 1500L
+    ): WordTiming? {
+        if (timings.isEmpty()) return null
+        // Pencarian biner entri terakhir yang sudah mulai.
+        var lo = 0
+        var hi = timings.lastIndex
+        var found = -1
+        while (lo <= hi) {
+            val mid = (lo + hi) / 2
+            if (timings[mid].startMs <= positionMs) {
+                found = mid
+                lo = mid + 1
+            } else {
+                hi = mid - 1
+            }
+        }
+        if (found < 0) return null
+        val current = timings[found]
+        return if (positionMs < current.endMs + holdMs) current else null
+    }
+
+    /**
+     * Rentang kata utuh pada teks ayat, urut posisi kata 1..n.
+     * Token yang hanya tanda waqaf/sajdah/rubu' berdiri sendiri
+     * bukan kata dan tidak dihitung, sesuai posisi kata mushaf;
+     * rentang selalu berbatas spasi/tepi teks sehingga kalimat
+     * ayat tampil utuh menyambung.
+     */
+    fun wordRanges(text: String): List<IntRange> {
+        val ranges = mutableListOf<IntRange>()
+        var i = 0
+        while (i < text.length) {
+            if (text[i] == ' ') {
+                i++
+                continue
+            }
+            var j = i
+            while (j < text.length && text[j] != ' ') j++
+            val token = text.substring(i, j)
+            val onlyMark = token.all {
+                it.code in 0x06D6..0x06ED
+            }
+            if (!onlyMark) ranges += i until j
+            i = j
+        }
+        return ranges
+    }
+
+    /** Bobot lama baca satu kata: jumlah huruf dasarnya. */
+    fun wordWeight(word: String): Int =
+        word.count {
+            it.code in 0x0621..0x064A && it.code != 0x0640 ||
+                it.code == 0x0671
+        }.coerceAtLeast(1)
+
+    /** Bobot semua kata satu ayat, urut posisi kata. */
+    fun wordWeights(text: String): List<Int> =
+        wordRanges(text).map { wordWeight(text.substring(it)) }
+
+    /**
+     * Perkiraan posisi kata (mulai 1) pada [positionMs] di dalam
+     * ayat [ayahStartMs]..[ayahEndMs], dibagi menurut bobot
+     * panjang kata. Dipakai hanya bila data waktu kata asli
+     * tidak tersedia, dan UI menyatakannya sebagai perkiraan.
+     * Null bila posisi di luar ayat atau tidak ada kata.
+     */
+    fun estimatedWordPosition(
+        weights: List<Int>,
+        ayahStartMs: Long,
+        ayahEndMs: Long,
+        positionMs: Long
+    ): Int? {
+        if (weights.isEmpty() || ayahEndMs <= ayahStartMs) return null
+        if (positionMs < ayahStartMs || positionMs >= ayahEndMs) {
+            return null
+        }
+        val total = weights.sum().toDouble()
+        if (total <= 0) return null
+        val fraction = (positionMs - ayahStartMs).toDouble() /
+            (ayahEndMs - ayahStartMs).toDouble()
+        var cumulative = 0.0
+        for ((index, weight) in weights.withIndex()) {
+            cumulative += weight / total
+            if (fraction < cumulative) return index + 1
+        }
+        return weights.size
     }
 
     /**

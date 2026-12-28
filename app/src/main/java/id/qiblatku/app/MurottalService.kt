@@ -49,6 +49,18 @@ object MurottalState {
      * berikutnya.
      */
     var finishedRange: Boolean = false
+    /**
+     * Posisi kata yang sedang dibaca dalam ayat aktif (mulai 1,
+     * 0 = tidak ada sorotan kata), untuk sorotan kata per kata
+     * v2.1.3. Ayatnya tetap [ayah] (0 = basmalah pembuka).
+     */
+    var wordPosition: Int = 0
+    /**
+     * True bila sorotan kata memakai data waktu kata asli dari
+     * sumber audio, false bila perkiraan dari lama ayat, null
+     * bila belum diketahui. UI menyatakannya jujur bahasa awam.
+     */
+    var wordTimingReal: Boolean? = null
     var listener: (() -> Unit)? = null
 
     fun notifyChanged() {
@@ -67,6 +79,11 @@ object MurottalDownloads {
 
     fun timingsFile(context: Context, reciter: MurottalLogic.Reciter, surah: Int): File =
         File(dir(context), MurottalLogic.timingsFileName(reciter, surah))
+
+    fun wordTimingsFile(
+        context: Context, reciter: MurottalLogic.Reciter, surah: Int
+    ): File =
+        File(dir(context), MurottalLogic.wordTimingsFileName(reciter, surah))
 
     fun isDownloaded(context: Context, reciter: MurottalLogic.Reciter, surah: Int): Boolean {
         val file = audioFile(context, reciter, surah)
@@ -89,6 +106,7 @@ object MurottalDownloads {
     fun delete(context: Context, reciter: MurottalLogic.Reciter, surah: Int) {
         audioFile(context, reciter, surah).delete()
         timingsFile(context, reciter, surah).delete()
+        wordTimingsFile(context, reciter, surah).delete()
     }
 
     fun deleteAll(context: Context) {
@@ -159,6 +177,17 @@ object MurottalDownloads {
             ) {
                 timingsFile(context, reciter, surah)
                     .writeText(timingsJson, Charsets.UTF_8)
+            }
+            // Data waktu kata juga (kecil), agar sorotan kata per
+            // kata tetap jalan saat didengar tanpa internet.
+            val wordJson = fetchText(
+                MurottalLogic.wordTimingsUrl(reciter, surah)
+            )
+            if (wordJson != null &&
+                MurottalLogic.parseWordTimings(wordJson).isNotEmpty()
+            ) {
+                wordTimingsFile(context, reciter, surah)
+                    .writeText(wordJson, Charsets.UTF_8)
             }
             connection = URL(MurottalLogic.surahAudioUrl(reciter, surah))
                 .openConnection() as HttpURLConnection
@@ -241,6 +270,11 @@ class MurottalService : Service() {
 
     private var player: MediaPlayer? = null
     private var timings: List<MurottalLogic.AyahTiming> = emptyList()
+    // Sorotan kata per kata (v2.1.3): data waktu kata asli dari
+    // sumber yang sama; kosong berarti sorotan diperkirakan dari
+    // lama ayat dibagi bobot panjang kata [ayahWordWeights].
+    private var wordTimings: List<MurottalLogic.WordTiming> = emptyList()
+    private var ayahWordWeights: Map<Int, List<Int>> = emptyMap()
     // Bug v1.2.0: seekTo() bersifat asinkron. Memulai putar dan
     // membaca posisi sebelum seek selesai membuat audio terdengar
     // dari awal surah dan ayat aktif melompat ke basmalah/ayat 1.
@@ -264,7 +298,7 @@ class MurottalService : Service() {
     private val ticker = object : Runnable {
         override fun run() {
             tick()
-            handler.postDelayed(this, 250)
+            handler.postDelayed(this, 120)
         }
     }
 
@@ -332,15 +366,22 @@ class MurottalService : Service() {
         MurottalState.loading = true
         MurottalState.paused = false
         MurottalState.errorMessage = null
+        MurottalState.wordPosition = 0
+        MurottalState.wordTimingReal = null
         val generation = ++playGeneration
         startForegroundWithNotification()
         MurottalState.notifyChanged()
 
         thread(name = "murottal-load") {
             val loadedTimings = loadTimings(reciter, surah)
+            val loadedWords = loadWordTimings(reciter, surah)
+            val loadedWeights = loadAyahWordWeights(surah)
             handler.post {
                 if (generation != playGeneration) return@post
                 timings = loadedTimings
+                wordTimings = loadedWords
+                ayahWordWeights = loadedWeights
+                MurottalState.wordTimingReal = loadedWords.isNotEmpty()
                 startPlayer(reciter, surah, ayah)
             }
         }
@@ -369,6 +410,94 @@ class MurottalService : Service() {
             }
         }
         return parsed
+    }
+
+    /**
+     * Data waktu kata asli satu surah: dari simpanan unduhan bila
+     * ada, selain itu diambil sekali dari sumber audio lalu
+     * disimpan. Kosong berarti sorotan kata memakai perkiraan.
+     */
+    private fun loadWordTimings(
+        reciter: MurottalLogic.Reciter, surah: Int
+    ): List<MurottalLogic.WordTiming> {
+        val cached = MurottalDownloads.wordTimingsFile(this, reciter, surah)
+        if (cached.exists()) {
+            val parsed = try {
+                MurottalLogic.parseWordTimings(
+                    cached.readText(Charsets.UTF_8)
+                )
+            } catch (_: Exception) {
+                emptyList()
+            }
+            if (parsed.isNotEmpty()) return parsed
+        }
+        val json = MurottalDownloads.fetchText(
+            MurottalLogic.wordTimingsUrl(reciter, surah)
+        ) ?: return emptyList()
+        val parsed = MurottalLogic.parseWordTimings(json)
+        if (parsed.isNotEmpty()) {
+            try {
+                cached.writeText(json, Charsets.UTF_8)
+            } catch (_: Exception) {
+            }
+        }
+        return parsed
+    }
+
+    /**
+     * Bobot panjang kata tiap ayat surah ini dari teks mushaf
+     * yang dibundel, untuk sorotan perkiraan bila data waktu
+     * kata asli tidak tersedia. Ayat 0 = basmalah pembuka;
+     * ayat 1 memakai teks tampil bersih tanpa basmalah kepala.
+     */
+    private fun loadAyahWordWeights(surah: Int): Map<Int, List<Int>> {
+        val weights = mutableMapOf<Int, List<Int>>()
+        if (QuranData.hasBasmalahHeader(surah)) {
+            weights[0] = MurottalLogic.wordWeights(QuranData.BASMALAH)
+        }
+        try {
+            assets.open("quran_uthmani.txt")
+                .bufferedReader(Charsets.UTF_8).useLines { lines ->
+                    for (line in lines) {
+                        val parts = line.split("|", limit = 3)
+                        if (parts.size < 3) continue
+                        if (parts[0].toIntOrNull() != surah) continue
+                        val ayah = parts[1].toIntOrNull() ?: continue
+                        val display = QuranData.displayAyahText(
+                            surah, ayah, parts[2]
+                        )
+                        weights[ayah] =
+                            MurottalLogic.wordWeights(display)
+                    }
+                }
+        } catch (_: Exception) {
+            // Tanpa bobot, sorotan perkiraan mati; sorotan ayat
+            // dan pemutaran tetap jalan seperti sebelumnya.
+        }
+        return weights
+    }
+
+    /**
+     * Kata yang sedang dibaca pada [positionMs]: dari data waktu
+     * kata asli bila ada, selain itu perkiraan dari lama ayat
+     * aktif. Mengembalikan (ayat, posisi kata) atau null.
+     */
+    private fun wordAt(positionMs: Long): Pair<Int, Int>? {
+        if (wordTimings.isNotEmpty()) {
+            val word = MurottalLogic.wordAtPosition(
+                wordTimings, positionMs
+            ) ?: return null
+            return word.ayah to word.position
+        }
+        val ayahNow = MurottalLogic.ayahAtPosition(timings, positionMs)
+            ?: return null
+        val timing = MurottalLogic.timingFor(timings, ayahNow)
+            ?: return null
+        val weights = ayahWordWeights[ayahNow] ?: return null
+        val position = MurottalLogic.estimatedWordPosition(
+            weights, timing.startMs, timing.endMs, positionMs
+        ) ?: return null
+        return ayahNow to position
     }
 
     private fun startPlayer(reciter: MurottalLogic.Reciter, surah: Int, ayah: Int) {
@@ -509,6 +638,7 @@ class MurottalService : Service() {
                         MurottalState.round++
                         seekPlayerTo(mp, startTiming.startMs)
                         MurottalState.ayah = MurottalState.rangeFrom
+                        MurottalState.wordPosition = 0
                         updateNotification()
                         MurottalState.notifyChanged()
                         return
@@ -525,10 +655,26 @@ class MurottalService : Service() {
             }
         }
         val ayahNow = MurottalLogic.ayahAtPosition(timings, position)
-        if (ayahNow != null && ayahNow != MurottalState.ayah) {
-            MurottalState.ayah = ayahNow
+        val wordNow = wordAt(position)
+        val ayahChanged = ayahNow != null &&
+            ayahNow != MurottalState.ayah
+        // Kata hanya dipercaya bila ayatnya sama dengan ayat
+        // aktif; di perbatasan ayat sorotan ayat yang memimpin.
+        val wordPosition = if (wordNow != null &&
+            (ayahNow == null || wordNow.first == ayahNow)
+        ) {
+            wordNow.second
+        } else {
+            0
+        }
+        val wordChanged = wordPosition != MurottalState.wordPosition
+        if (ayahChanged) {
+            MurottalState.ayah = ayahNow!!
             savePrefs()
             updateNotification()
+        }
+        if (wordChanged) MurottalState.wordPosition = wordPosition
+        if (ayahChanged || wordChanged) {
             MurottalState.notifyChanged()
         }
     }
@@ -559,6 +705,7 @@ class MurottalService : Service() {
             try {
                 seekPlayerTo(mp, timing.startMs)
                 MurottalState.ayah = target
+                MurottalState.wordPosition = 0
                 if (!MurottalState.playing) resumePlayback()
                 updateNotification()
                 MurottalState.notifyChanged()
@@ -627,6 +774,7 @@ class MurottalService : Service() {
         MurottalState.playing = false
         MurottalState.loading = false
         MurottalState.paused = false
+        MurottalState.wordPosition = 0
         savePrefs()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
