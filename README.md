@@ -13,6 +13,18 @@ Aplikasi Android jadwal sholat, kiblat, Al-Qur'an, murottal,
 tajwid, dan masjid terdekat". Topik: `android`, `kotlin`, `rust`,
 `prayer-times`, `qibla`, `quran`.
 
+**v2.1.2** merevisi alert dan teks Arab: semua alert
+informasi (juga pilihan dan isian) memakai cangkang Qiblatku
+sendiri — kepala berikon, judul jelas, tombol besar — bukan
+dialog bawaan Android. Alert tajwid kini menyertakan
+**potongan ayat yang ditekan**, tampil utuh menyambung dari
+kanan dengan kata hukum berwarna, cara membaca langkah demi
+langkah, contoh lain, dan tombol **Dengar ayat ini** tetap di
+tempat. Tulisan Arab selalu **dari kanan** di layar baca,
+contoh tajwid, do'a, dzikir, dan alert, dan jarak antar
+barisnya dikurangi menjadi lebih rapat (bawaan 1,45, pilihan
+Rapat/Nyaman/Lega) agar tidak terlalu tinggi.
+
 **v2.1.1** adalah revisi penting Al-Qur'an dari pemilik:
 kalimat ayat selalu tampil **utuh menyambung** walaupun warna
 tajwid menyala — warna diterapkan pada kata utuh yang memuat
@@ -88,7 +100,7 @@ otomatis dari folder `landing/`).
 
 ## Pasang APK
 
-Unduh `Qiblatku-v2.1.1-release.apk` dari GitHub Releases atau
+Unduh `Qiblatku-v2.1.2-release.apk` dari GitHub Releases atau
 tautan rilis resmi, lalu buka berkasnya di HP (izinkan instal
 dari sumber tidak dikenal bila diminta). Syarat: Android 8
 (API 26) atau lebih baru, arm64-v8a atau armeabi-v7a. APK ini

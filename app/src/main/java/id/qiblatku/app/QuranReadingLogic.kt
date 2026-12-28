@@ -479,6 +479,143 @@ object TajwidHighlight {
             )
         }.sortedBy { it.start }
     }
+
+    /**
+     * Potongan ayat untuk alert informasi tajwid (v2.1.2):
+     * kata yang ditekan selalu tampil di dalam kalimatnya,
+     * utuh menyambung dari kanan, tidak berdiri sendiri dan
+     * tidak terpotong di tengah kata. Ayat pendek tampil
+     * seluruhnya; ayat panjang dipotong per kata utuh di
+     * sekitar kata yang ditekan.
+     */
+    data class Excerpt(
+        val text: String,
+        /** Rentang kata hukum di dalam [text]. */
+        val highlightStart: Int,
+        val highlightEnd: Int,
+        /** True bila potongan ini seluruh ayat. */
+        val wholeAyah: Boolean
+    )
+
+    fun excerptAround(
+        text: String, start: Int, end: Int, maxWords: Int = 11
+    ): Excerpt {
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return Excerpt("", 0, 0, true)
+        // Kata-kata beserta posisi awalnya di teks asli.
+        val words = mutableListOf<IntRange>()
+        var i = 0
+        while (i < text.length) {
+            if (text[i] == ' ') {
+                i++
+                continue
+            }
+            var j = i
+            while (j < text.length && text[j] != ' ') j++
+            words += i until j
+            i = j
+        }
+        if (words.isEmpty()) return Excerpt(trimmed, 0, 0, true)
+        val word = expandToWord(text, start, end)
+        val target = words.indexOfFirst {
+            it.first <= word.first && word.last <= it.last
+        }.coerceAtLeast(0)
+        if (words.size <= maxWords) {
+            val offset = text.indexOf(trimmed)
+            return Excerpt(
+                trimmed,
+                (word.first - offset).coerceAtLeast(0),
+                (word.last + 1 - offset).coerceAtMost(trimmed.length),
+                wholeAyah = true
+            )
+        }
+        var from = (target - maxWords / 2).coerceAtLeast(0)
+        var to = (from + maxWords).coerceAtMost(words.size)
+        from = (to - maxWords).coerceAtLeast(0)
+        val cutStart = words[from].first
+        val cutEnd = words[to - 1].last + 1
+        return Excerpt(
+            text.substring(cutStart, cutEnd),
+            word.first - cutStart,
+            word.last + 1 - cutStart,
+            wholeAyah = false
+        )
+    }
+
+    /**
+     * Cara membaca satu hukum, bahasa awam langkah demi
+     * langkah, untuk alert informasi tajwid. Nama hukum
+     * spesifik didahulukan; kelompoknya jadi cadangan.
+     */
+    fun howToRead(group: Group, rule: String): List<String> {
+        val r = rule.lowercase()
+        return when {
+            "ikhfa" in r -> listOf(
+                "Nun mati atau tanwin dibaca samar, lidah tidak " +
+                    "menempel penuh.",
+                "Sertai dengung ringan dari hidung, kira-kira " +
+                    "dua ketukan.",
+                "Lalu masuk ke huruf berikutnya dengan lembut."
+            )
+            "iqlab" in r -> listOf(
+                "Nun mati atau tanwin berubah bunyi menjadi mim.",
+                "Bibir menutup ringan dengan dengung dari hidung.",
+                "Lalu lanjut ke huruf ba berikutnya."
+            )
+            "idgham" in r && "bigunnah" in r -> listOf(
+                "Nun mati atau tanwin melebur ke huruf berikutnya.",
+                "Bunyinya masuk sambil berdengung dari hidung, " +
+                    "kira-kira dua ketukan.",
+                "Huruf nunnya tidak dibaca terpisah."
+            )
+            "idgham" in r -> listOf(
+                "Huruf pertama melebur penuh ke huruf berikutnya.",
+                "Baca huruf berikutnya dengan tekanan, tanpa " +
+                    "dengung tambahan.",
+                "Huruf yang melebur tidak dibaca terpisah."
+            )
+            "izhar" in r -> listOf(
+                "Nun mati atau tanwin dibaca jelas apa adanya.",
+                "Tanpa dengung yang dipanjangkan.",
+                "Lalu lanjut ke huruf berikutnya dengan terang."
+            )
+            group == Group.NUN -> listOf(
+                "Perhatikan nun mati atau tanwin pada kata ini.",
+                "Bunyinya mengikuti huruf sesudahnya: jelas, " +
+                    "melebur, berubah, atau samar.",
+                "Dengarkan contohnya, lalu tirukan pelan-pelan."
+            )
+            group == Group.MIM -> listOf(
+                "Perhatikan mim mati pada kata ini.",
+                "Bila bertemu ba, bibir samar dengan dengung; " +
+                    "bertemu mim, melebur; selain itu dibaca jelas.",
+                "Dengarkan contohnya, lalu tirukan pelan-pelan."
+            )
+            group == Group.MAD -> listOf(
+                "Bunyi vokal pada kata ini dipanjangkan.",
+                "Umumnya dua ketukan; tanda maddah berarti " +
+                    "lebih panjang.",
+                "Jaga panjangnya rata, jangan dipotong pendek."
+            )
+            group == Group.QALQALAH -> listOf(
+                "Huruf mati ini dipantulkan ringan.",
+                "Pantulan kecil saja, jangan ditambah vokal " +
+                    "baru seperti a, i, atau u.",
+                "Contohnya bunyi qaf, tha, ba, jim, dal yang mati."
+            )
+            group == Group.TAFKHIM -> listOf(
+                "Huruf ini dibaca tebal dengan mulut penuh.",
+                "Pangkal lidah terangkat, bunyinya berat.",
+                "Bandingkan dengan huruf tipis di sekitarnya."
+            )
+            else -> listOf(
+                "Tanda kecil ini memandu tempat berhenti.",
+                "Berhenti di situ diperbolehkan atau dianjurkan " +
+                    "sesuai tandanya.",
+                "Bila lanjut, sambung bacaan dengan tenang."
+            )
+        }
+    }
 }
 
 /** Tema warna layar baca (Al-Qur'an, do'a, contoh tajwid). */
@@ -538,11 +675,35 @@ object ReadingThemes {
     val LATIN_SIZES: List<Float> = listOf(13f, 14.5f, 16f, 18f)
 
     /**
-     * Pilihan jarak baris teks Arab. Minimum 1,9 agar harakat
-     * atas/bawah dan tanda waqaf tidak terpotong kotak kartu
-     * (revisi v2.1.1); pilihan lama 1,6 otomatis naik ke 1,9.
+     * Pilihan jarak baris teks Arab (revisi v2.1.2: jarak
+     * 1,9 terasa terlalu tinggi menurut pemilik). Font Amiri
+     * Quran sendiri sudah punya tinggi baris besar, jadi
+     * pengali 1,45 sudah nyaman dan harakat serta tanda
+     * waqaf tetap utuh dengan bantalan font; yang ingin
+     * lebih lega bisa memilih 1,65 atau 1,85.
      */
-    val LINE_SPACINGS: List<Float> = listOf(1.9f, 2.2f, 2.5f)
+    val LINE_SPACINGS: List<Float> = listOf(1.45f, 1.65f, 1.85f)
+
+    /** Jarak baris bawaan untuk pengguna baru. */
+    const val DEFAULT_LINE_SPACING: Float = 1.45f
+
+    /**
+     * Nilai jarak baris tersimpan dari versi lama dipetakan
+     * ke pilihan baru yang setara tingkat kelegaannya:
+     * 1,9 menjadi 1,45, 2,2 menjadi 1,65, 2,5 menjadi 1,85.
+     * Nilai baru diteruskan apa adanya.
+     */
+    fun migrateLineSpacing(stored: Float?): Float {
+        if (stored == null) return DEFAULT_LINE_SPACING
+        val pairs = listOf(
+            1.45f to 1.45f, 1.65f to 1.65f, 1.85f to 1.85f,
+            1.6f to 1.45f, 1.9f to 1.45f,
+            2.2f to 1.65f, 2.5f to 1.85f
+        )
+        return pairs.minByOrNull {
+            kotlin.math.abs(it.first - stored)
+        }?.second ?: DEFAULT_LINE_SPACING
+    }
 
     fun latinSizeLabel(size: Float): String = when (size) {
         13f -> "Kecil"
@@ -552,9 +713,9 @@ object ReadingThemes {
     }
 
     fun lineSpacingLabel(spacing: Float): String = when (spacing) {
-        2.2f -> "Sangat lega"
-        2.5f -> "Paling lega"
-        else -> "Lega"
+        1.65f -> "Nyaman"
+        1.85f -> "Lega"
+        else -> "Rapat"
     }
 }
 

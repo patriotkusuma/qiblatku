@@ -145,7 +145,7 @@ class V210ReadingTest {
         assertEquals("bawaan", ReadingThemes.byId(null).id)
         assertTrue(ReadingThemes.byId("malam").dark)
         assertTrue(ReadingThemes.LATIN_SIZES.contains(14.5f))
-        assertTrue(ReadingThemes.LINE_SPACINGS.contains(1.9f))
+        assertTrue(ReadingThemes.LINE_SPACINGS.contains(1.45f))
     }
 
     @Test

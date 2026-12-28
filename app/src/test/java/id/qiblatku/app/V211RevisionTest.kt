@@ -67,7 +67,9 @@ class V211RevisionTest {
 
     @Test
     fun jarakBarisMinimumTidakMemotongHarakat() {
-        assertTrue(ReadingThemes.LINE_SPACINGS.all { it >= 1.9f })
+        // v2.1.2: jarak 1,9 terlalu tinggi menurut pemilik;
+        // pilihan baru lebih rapat tetapi tetap di atas 1,4.
+        assertTrue(ReadingThemes.LINE_SPACINGS.all { it in 1.4f..1.9f })
     }
 
     @Test

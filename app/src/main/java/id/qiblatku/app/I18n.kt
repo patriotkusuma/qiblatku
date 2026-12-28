@@ -74,6 +74,15 @@ object Lang {
     }
 
     private val exact: Map<String, String> = mapOf(
+        "Dengar ayat ini" to "Listen to this verse",
+        "Buka pelajaran tajwid" to "Open the tajwid lesson",
+        "Cara membacanya" to "How to read it",
+        "Contoh lain" to "Another example",
+        "Potongan ayatnya" to "Part of the verse",
+        "Ayatnya" to "The verse",
+        "Arti warna tajwid" to "What the tajwid colors mean",
+        "Rapat" to "Compact", "Nyaman" to "Comfortable",
+        "Lega" to "Spacious",
         "Beranda" to "Home", "Jadwal" to "Schedule", "Kiblat" to "Qibla",
         "Atur" to "Settings", "Pengaturan" to "Settings", "Belajar" to "Learn",
         "Menu" to "Menu", "Ibadah" to "Worship", "Lokasi" to "Location",

@@ -126,7 +126,8 @@ sebelum menyatakan tahap selesai.
    terakhir dibaca pengguna tidak boleh rusak oleh perubahan tampilan.
 8. **Tanda baca Al-Qur'an harus lengkap.** Teks Arab tampil dengan
    harakat penuh dan tanda waqaf/sajdah/rubu' seperti mushaf, memakai
-   font Amiri Quran yang dibundel dan jarak baris lega (1,9) agar
+   font Amiri Quran yang dibundel dan jarak baris yang nyaman
+   (bawaan 1,45 sejak v2.1.2; 1,9 terasa terlalu tinggi) agar
    harakat atas/bawah tidak terpotong. Jangan menurunkan ke varian
    teks tanpa waqaf atau font sistem yang merender harakat tidak
    konsisten. Teks Al-Qur'an tidak boleh diubah manual; hanya salinan
@@ -1095,6 +1096,21 @@ Kriteria penerimaan:
       jeda/berhenti per ayat. UI menyatakan jujur suaranya qari
       dewasa, bukan suara anak; jangan mengarang lisensi qari
       anak.
+- [x] v2.1.2 (28 Desember 2026, revisi pemilik): **alert
+      informasi didesain ulang** senada Qiblatku untuk semua
+      dialog (informasi, pilihan, isian), bukan dialog bawaan
+      Android. **Alert tajwid menyertakan potongan ayat** yang
+      ditekan: kalimat utuh menyambung dari kanan, kata hukum
+      berwarna, nama hukum bahasa awam, cara membaca langkah
+      demi langkah, contoh lain, tombol Dengar ayat ini tetap
+      di tempat dan Buka pelajaran tajwid; dari legenda,
+      contoh ayat pelajaran terkait yang tampil. **Tulisan
+      Arab selalu dari kanan** (rata kanan fisik, arah
+      kanan-ke-kiri) di layar baca, contoh tajwid, do'a,
+      dzikir, dan alert. **Jarak baris Arab dikurangi** dari
+      1,9 menjadi bawaan 1,45 (Rapat/Nyaman/Lega
+      1,45/1,65/1,85); nilai lama pengguna dipetakan setara
+      kelegaannya, harakat dan waqaf tetap utuh.
 - [ ] Repo Git lokal siap; unggahan isi teks ke repo publik
       https://github.com/patriotkusuma/qiblatku ditolak 403,
       aplikasi GitHub Muse belum diberi akses ke repo itu.

@@ -2,7 +2,8 @@ package id.qiblatku.app
 
 import android.Manifest
 import android.app.Activity
-import android.app.AlertDialog
+import android.app.Dialog
+import android.content.DialogInterface
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -2260,7 +2261,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         layout.addView(text("Lokasi tersimpan", 13f, muted, bold = true))
         layout.addView(spacer(4))
 
-        lateinit var dialog: AlertDialog
+        lateinit var dialog: Dialog
         val activeId = PersonalizationSettings(this).activeLocationId
         val locations = try {
             store().savedLocations()
@@ -2429,7 +2430,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             toast("Kembali ke lokasi contoh")
         })
         val scroll = ScrollView(this).apply { addView(layout) }
-        dialog = AlertDialog.Builder(this)
+        dialog = QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Lokasi tersimpan"))
             .setView(scroll)
             .setNegativeButton(Lang.tr("Tutup"), null)
@@ -2456,7 +2457,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 12f, muted
             ).apply { setPadding(0, dp(8), 0, 0) })
         }
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Nama lokasi"))
             .setView(layout)
             .setPositiveButton(Lang.tr("Simpan")) { _, _ ->
@@ -2484,7 +2485,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     /** Hapus lokasi non-aktif setelah konfirmasi. */
     private fun confirmDeleteLocation(entry: LocationEntry) {
         val name = entry.displayName.ifBlank { entry.placeName }
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Hapus lokasi?"))
             .setMessage(
                 "Lokasi \"$name\" akan dihapus dari daftar tersimpan. " +
@@ -2538,7 +2539,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             "Bila nama dikosongkan, nama tempat dicari otomatis dari koordinat.",
             12f, muted
         ).apply { setPadding(0, dp(8), 0, 0) })
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(
                 if (createNew) "Tambah lokasi manual" else "Koordinat manual"
             )
@@ -2671,7 +2672,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 val distanceLabel = String.format(
                     Locale("in", "ID"), "%.0f km", distanceKm
                 )
-                AlertDialog.Builder(this)
+                QiblatDialogBuilder(this)
                     .setTitle(Lang.tr("Lokasi GPS jauh dari lokasi aktif"))
                     .setMessage(
                         "Titik GPS sekarang sekitar $distanceLabel dari " +
@@ -2832,7 +2833,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 13f, muted
             ).apply { gravity = Gravity.CENTER }
         )
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setView(layout)
             .setPositiveButton(Lang.tr("Tutup"), null)
             .show()
@@ -3064,6 +3065,345 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
 
     private fun toast(message: String) {
         Toast.makeText(this, Lang.tr(message), Toast.LENGTH_SHORT).show()
+    }
+
+    /**
+     * Alert informasi Qiblatku (revisi v2.1.2): semua dialog
+     * aplikasi memakai cangkang ini, bukan dialog bawaan
+     * Android yang terasa asing. Kepala berikon lingkaran
+     * lembut, judul jelas, isi ringkas bahasa awam, tombol
+     * besar sama gaya dengan layar lain, terang/gelap
+     * mengikuti tema. API Builder-nya sengaja mirip yang
+     * lama agar semua pemanggil ikut terdesain ulang.
+     */
+    private inner class QiblatDialogBuilder(
+        @Suppress("UNUSED_PARAMETER") context: Context
+    ) {
+        private var title: String? = null
+        private var message: String? = null
+        private var content: View? = null
+        private var positive: Pair<String, DialogInterface.OnClickListener?>? = null
+        private var neutral: Pair<String, DialogInterface.OnClickListener?>? = null
+        private var negative: Pair<String, DialogInterface.OnClickListener?>? = null
+        private var choiceLabels: Array<String>? = null
+        private var choiceCurrent: Int = -1
+        private var choiceListener: DialogInterface.OnClickListener? = null
+        private var itemsListener: DialogInterface.OnClickListener? = null
+
+        fun setTitle(value: CharSequence?): QiblatDialogBuilder =
+            apply { title = value?.toString() }
+
+        fun setMessage(value: CharSequence?): QiblatDialogBuilder =
+            apply { message = value?.toString() }
+
+        fun setView(view: View?): QiblatDialogBuilder =
+            apply { content = view }
+
+        fun setPositiveButton(
+            label: CharSequence?,
+            listener: DialogInterface.OnClickListener?
+        ): QiblatDialogBuilder = apply {
+            positive = (label?.toString() ?: "") to listener
+        }
+
+        fun setNeutralButton(
+            label: CharSequence?,
+            listener: DialogInterface.OnClickListener?
+        ): QiblatDialogBuilder = apply {
+            neutral = (label?.toString() ?: "") to listener
+        }
+
+        fun setNegativeButton(
+            label: CharSequence?,
+            listener: DialogInterface.OnClickListener?
+        ): QiblatDialogBuilder = apply {
+            negative = (label?.toString() ?: "") to listener
+        }
+
+        fun setSingleChoiceItems(
+            labels: Array<String>, current: Int,
+            listener: DialogInterface.OnClickListener
+        ): QiblatDialogBuilder = apply {
+            choiceLabels = labels
+            choiceCurrent = current
+            choiceListener = listener
+        }
+
+        fun setItems(
+            labels: Array<String>,
+            listener: DialogInterface.OnClickListener
+        ): QiblatDialogBuilder = apply {
+            choiceLabels = labels
+            choiceCurrent = -1
+            itemsListener = listener
+        }
+
+        fun create(): Dialog {
+            val dialog = Dialog(this@MainActivity)
+            dialog.setContentView(buildShell(dialog))
+            dialog.window?.apply {
+                setBackgroundDrawable(
+                    android.graphics.drawable.ColorDrawable(
+                        Color.TRANSPARENT
+                    )
+                )
+                val width = minOf(
+                    resources.displayMetrics.widthPixels - dp(32),
+                    dp(420)
+                )
+                setLayout(
+                    width,
+                    WindowManager.LayoutParams.WRAP_CONTENT
+                )
+                setGravity(Gravity.CENTER)
+                setDimAmount(0.45f)
+                setSoftInputMode(
+                    WindowManager.LayoutParams
+                        .SOFT_INPUT_ADJUST_RESIZE
+                )
+            }
+            return dialog
+        }
+
+        fun show(): Dialog = create().also { it.show() }
+
+        /** Ikon kepala mengikuti isi alert, bahasa awam. */
+        private fun headerIcon(): Int {
+            val t = (title ?: "").lowercase()
+            return when {
+                "hapus" in t -> R.drawable.ic_trash
+                "lokasi" in t || "koordinat" in t ->
+                    R.drawable.ic_map_pin
+                "baterai" in t -> R.drawable.ic_battery
+                "cadangan" in t || "pulihkan" in t ->
+                    R.drawable.ic_download
+                "internet" in t || "wi-fi" in t -> R.drawable.ic_wifi
+                "murottal" in t || "kecepatan" in t ->
+                    R.drawable.ic_headphones
+                "ulang" in t -> R.drawable.ic_repeat
+                "unduh" in t -> R.drawable.ic_download
+                "tema" in t -> R.drawable.ic_sun_medium
+                "huruf" in t || "tajwid" in t -> R.drawable.ic_book
+                "target" in t -> R.drawable.ic_star
+                "catatan" in t -> R.drawable.ic_notes
+                "sudut" in t || "ihtiyath" in t ->
+                    R.drawable.ic_compass
+                "bulan" in t || "rakaat" in t -> R.drawable.ic_moon
+                "nama" in t -> R.drawable.ic_edit
+                "peta" in t -> R.drawable.ic_map_pin
+                "cari" in t -> R.drawable.ic_search
+                else -> R.drawable.ic_info
+            }
+        }
+
+        private fun buildShell(dialog: Dialog): View {
+            val danger = (title ?: "").contains("Hapus") ||
+                (positive?.first ?: "").contains("Hapus")
+            val root = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                background = roundedBg(cardColor, 28f)
+                setPadding(dp(20), dp(18), dp(20), dp(18))
+            }
+            // Kepala: ikon lingkaran, judul, tombol tutup.
+            val head = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            if (!title.isNullOrBlank()) {
+                head.addView(
+                    iconCircle(
+                        headerIcon(), 48, 24,
+                        themed(if (danger) "#F7E3E3" else "#EAF4F2"),
+                        if (danger) themed("#9B2C2C") else teal
+                    ),
+                    LinearLayout.LayoutParams(dp(48), dp(48))
+                )
+                head.addView(
+                    View(this@MainActivity),
+                    LinearLayout.LayoutParams(dp(12), 1)
+                )
+                head.addView(
+                    text(title ?: "", 18f, ink, bold = true)
+                        .apply { setLineSpacing(0f, 1.3f) },
+                    LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    )
+                )
+            } else {
+                head.addView(
+                    View(this@MainActivity),
+                    LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    )
+                )
+            }
+            val close = FrameLayout(this@MainActivity).apply {
+                background = roundedBg(themed("#F1E4C8"), 14f)
+                contentDescription = Lang.tr("Tutup")
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { dialog.dismiss() }
+                addView(
+                    icon(R.drawable.ic_close, 20, muted, null),
+                    FrameLayout.LayoutParams(
+                        dp(20), dp(20), Gravity.CENTER
+                    )
+                )
+            }
+            head.addView(close, LinearLayout.LayoutParams(dp(44), dp(44)))
+            root.addView(head)
+
+            if (!message.isNullOrBlank()) {
+                root.addView(spacer(12))
+                val body = text(message ?: "", 14.5f, ink).apply {
+                    setLineSpacing(0f, 1.5f)
+                }
+                val scroll = ScrollView(this@MainActivity).apply {
+                    addView(body)
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
+                }
+                root.addView(scroll)
+                scroll.post {
+                    val maxH = dp(340)
+                    if (scroll.height > maxH) {
+                        scroll.layoutParams =
+                            LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                maxH
+                            )
+                    }
+                }
+            }
+
+            content?.let { view ->
+                root.addView(spacer(8))
+                (view.parent as? ViewGroup)?.removeView(view)
+                if (view is ScrollView) {
+                    view.layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(430)
+                    )
+                } else if (view is EditText) {
+                    view.background =
+                        roundedBg(themed("#F1E4C8"), 14f)
+                    view.setPadding(dp(14), dp(12), dp(14), dp(12))
+                    view.layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
+                }
+                root.addView(view)
+            }
+
+            choiceLabels?.let { labels ->
+                root.addView(spacer(12))
+                val list = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                }
+                for ((index, label) in labels.withIndex()) {
+                    val selected = index == choiceCurrent
+                    val row = LinearLayout(this@MainActivity).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        background = roundedBg(
+                            if (selected) themed("#DFF3E4")
+                            else themed("#EAF4F2"), 16f
+                        )
+                        setPadding(dp(14), dp(10), dp(14), dp(10))
+                        minimumHeight = dp(52)
+                        contentDescription = label
+                        isClickable = true
+                        isFocusable = true
+                        setOnClickListener {
+                            dialog.dismiss()
+                            (choiceListener ?: itemsListener)
+                                ?.onClick(dialog, index)
+                        }
+                    }
+                    row.addView(
+                        text(label, 14.5f, ink, bold = selected)
+                            .apply { setLineSpacing(0f, 1.35f) },
+                        LinearLayout.LayoutParams(
+                            0,
+                            ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                        )
+                    )
+                    if (selected) {
+                        row.addView(
+                            icon(
+                                R.drawable.ic_check, 22,
+                                greenText, "Terpilih"
+                            ),
+                            LinearLayout.LayoutParams(dp(22), dp(22))
+                        )
+                    }
+                    list.addView(row)
+                    if (index < labels.lastIndex) {
+                        list.addView(spacer(8))
+                    }
+                }
+                val scroll = ScrollView(this@MainActivity).apply {
+                    addView(list)
+                }
+                root.addView(scroll)
+                scroll.post {
+                    val maxH = dp(380)
+                    if (scroll.height > maxH) {
+                        scroll.layoutParams =
+                            LinearLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                maxH
+                            )
+                    }
+                }
+            }
+
+            val buttons = listOfNotNull(
+                positive?.let { it to true },
+                neutral?.let { it to false },
+                negative?.let { it to false }
+            )
+            if (buttons.isNotEmpty()) {
+                root.addView(spacer(16))
+                for ((index, entry) in buttons.withIndex()) {
+                    val (button, isPrimary) = entry
+                    val (label, listener) = button
+                    val isDanger = label.contains("Hapus")
+                    val btn = actionButton(
+                        label,
+                        when {
+                            isDanger -> R.drawable.ic_trash
+                            isPrimary -> R.drawable.ic_check
+                            else -> R.drawable.ic_close
+                        },
+                        when {
+                            isDanger -> themed("#B3261E")
+                            isPrimary -> tealBg
+                            else -> themed("#EAF4F2")
+                        },
+                        if (isPrimary || isDanger) {
+                            Color.WHITE
+                        } else {
+                            teal
+                        }
+                    ) {
+                        dialog.dismiss()
+                        listener?.onClick(
+                            dialog,
+                            DialogInterface.BUTTON_POSITIVE
+                        )
+                    }
+                    root.addView(btn)
+                    if (index < buttons.lastIndex) {
+                        root.addView(spacer(10))
+                    }
+                }
+            }
+            return root
+        }
     }
 
     // =====================================================================
@@ -3313,8 +3653,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             textSize = duaArabicSize()
             setTextColor(colors.ink)
             typeface = arabicTypeface()
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
             textDirection = View.TEXT_DIRECTION_RTL
-            gravity = Gravity.END
+            gravity = Gravity.RIGHT
             setLineSpacing(0f, readingLineSpacing())
             includeFontPadding = true
         })
@@ -3413,7 +3754,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         val sizes = listOf(22f, 26f, 30f, 34f, 38f)
         val labels = sizes.map { "Ukuran ${it.toInt()}" }.toTypedArray()
         val current = sizes.indexOfFirst { it == duaArabicSize() }.coerceAtLeast(0)
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Ukuran huruf Arab"))
             .setSingleChoiceItems(labels, current) { dialog, which ->
                 dialog.dismiss()
@@ -3668,9 +4009,11 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             textSize = 28f
             setTextColor(ink)
             typeface = arabicTypeface()
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
             textDirection = View.TEXT_DIRECTION_RTL
             gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.6f)
+            setLineSpacing(0f, 1.45f)
+            includeFontPadding = true
         })
         card.addView(spacer(8))
         card.addView(text(preset.meaning, 13.5f, muted).apply {
@@ -3789,7 +4132,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             setTextColor(ink)
             setHintTextColor(muted)
         }
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Target kustom (1-100.000)"))
             .setView(input)
             .setPositiveButton(Lang.tr("Simpan")) { _, _ ->
@@ -3892,9 +4235,11 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             textSize = 28f
             setTextColor(ink)
             typeface = arabicTypeface()
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
             textDirection = View.TEXT_DIRECTION_RTL
             gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.6f)
+            setLineSpacing(0f, 1.45f)
+            includeFontPadding = true
         })
         card.addView(spacer(8))
         card.addView(text(preset.meaning, 13.5f, muted).apply {
@@ -4119,7 +4464,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     }
 
     private fun confirmDeleteNote(note: Note) {
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Hapus catatan?"))
             .setMessage(
                 "\"${note.title.ifBlank { "Tanpa judul" }}\" akan dihapus " +
@@ -5114,7 +5459,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         layout.addView(stepperRow(
             "Hari berdzikir", { dzikir }, 7
         ) { dzikir = it })
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Target mingguan"))
             .setView(layout)
             .setPositiveButton(Lang.tr("Simpan")) { _, _ ->
@@ -6024,7 +6369,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         layout.addView(text("Sudut matahari di bawah ufuk, dalam derajat.", 12f, muted))
         layout.addView(fajrInput)
         layout.addView(ishaInput)
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Sudut kustom"))
             .setView(layout)
             .setPositiveButton(Lang.tr("Pakai")) { _, _ ->
@@ -6059,7 +6404,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             }
         }.toTypedArray()
         val current = personal.ihtiyathOverride(idx)
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Ihtiyath ${prayerNames[idx]}"))
             .setSingleChoiceItems(labels, choices.indexOf(current)) { dialog, which ->
                 dialog.dismiss()
@@ -6088,7 +6433,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             setPadding(dp(20), dp(8), dp(20), 0)
             addView(input)
         }
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Ihtiyath ${prayerNames[idx]}"))
             .setView(layout)
             .setPositiveButton(Lang.tr("Simpan")) { _, _ ->
@@ -6296,7 +6641,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         box.addView(first)
         box.addView(spacer(8))
         box.addView(second)
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Cadangan terenkripsi"))
             .setView(box)
             .setPositiveButton(Lang.tr("Lanjut")) { _, _ ->
@@ -6374,7 +6719,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         box.addView(spacer(10))
         val field = passwordField("Kata sandi cadangan")
         box.addView(field)
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Cadangan terenkripsi"))
             .setView(box)
             .setPositiveButton(Lang.tr("Buka")) { _, _ ->
@@ -6485,7 +6830,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
 
     private fun confirmBackupRestore(data: BackupData) {
         val summary = BackupLogic.summaryLines(data).joinToString("\n")
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Pulihkan cadangan ini?"))
             .setMessage(
                 Lang.tr(
@@ -6600,7 +6945,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         title: String, choices: List<Int>, current: Int, onChosen: (Int) -> Unit
     ) {
         val labels = choices.map { minutesLabel(it) }.toTypedArray()
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(title)
             .setSingleChoiceItems(labels, choices.indexOf(current)) { dialog, which ->
                 dialog.dismiss()
@@ -6987,12 +7332,17 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             textSize = sizeSp
             setTextColor(color)
             typeface = arabicTypeface()
+            // Tulisan Arab selalu dari kanan (revisi v2.1.2):
+            // arah kanan-ke-kiri dan rata kanan fisik, bukan
+            // END yang bisa berbalik mengikuti bahasa HP.
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
             textDirection = View.TEXT_DIRECTION_RTL
-            gravity = Gravity.END
+            gravity = Gravity.RIGHT
             // Ayat tampil utuh, tidak kepotong kotak (v2.1.1):
             // tanpa batas baris, tanpa titik-titik pemotong, tanpa
-            // pemenggalan kata, jarak baris lega minimum 1,9 agar
-            // harakat atas/bawah dan tanda waqaf tidak terpotong.
+            // pemenggalan kata. Jarak baris kini lebih rapat
+            // (v2.1.2, bawaan 1,45) agar tidak terlalu tinggi,
+            // harakat dan waqaf tetap utuh berkat bantalan font.
             maxLines = Int.MAX_VALUE
             ellipsize = null
             breakStrategy = android.text.Layout.BREAK_STRATEGY_SIMPLE
@@ -7015,12 +7365,13 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         ReadingThemes.byId(readingPrefs().getString("reading_theme", null))
 
     private fun readingLineSpacing(): Float =
-        readingPrefs().getFloat("quran_line_spacing", 1.9f)
-            .let { value ->
-                ReadingThemes.LINE_SPACINGS.minByOrNull {
-                    kotlin.math.abs(it - value)
-                } ?: 1.9f
+        ReadingThemes.migrateLineSpacing(
+            if (readingPrefs().contains("quran_line_spacing")) {
+                readingPrefs().getFloat("quran_line_spacing", 0f)
+            } else {
+                null
             }
+        )
 
     private fun quranLatinSize(): Float =
         readingPrefs().getFloat("quran_latin_size", 14.5f)
@@ -7065,7 +7416,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
      * singkat dan tautan pelajaran terkait.
      */
     private fun highlightedArabicText(
-        value: String, sizeSp: Float, baseColor: Int, darkBg: Boolean
+        value: String, sizeSp: Float, baseColor: Int, darkBg: Boolean,
+        surah: Int = 0, ayah: Int = 0
     ): TextView {
         val view = arabicText(value, sizeSp, baseColor)
         val spans = TajwidHighlight.wordSpans(value)
@@ -7082,10 +7434,19 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             )
             val group = span.group
             val rules = span.rules
+            val spanStart = span.start
+            val spanEnd = span.end
             spannable.setSpan(
                 object : android.text.style.ClickableSpan() {
                     override fun onClick(widget: View) {
-                        showTajwidRuleDialog(group, rules.joinToString(", "))
+                        // Alert menyertakan potongan ayat yang
+                        // ditekan, utuh menyambung dari kanan.
+                        showTajwidRuleDialog(
+                            group, rules.joinToString(", "),
+                            ayahText = value,
+                            wordStart = spanStart, wordEnd = spanEnd,
+                            surah = surah, ayah = ayah
+                        )
                     }
 
                     override fun updateDrawState(
@@ -7105,20 +7466,250 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         return view
     }
 
-    /** Penjelasan singkat satu hukum, bahasa awam, jujur soal batas. */
+    /**
+     * Alert informasi tajwid (revisi v2.1.2): potongan ayat
+     * yang ditekan tampil utuh menyambung dari kanan dengan
+     * kata hukum berwarna, nama hukum bahasa awam, cara
+     * membaca langkah demi langkah, contoh lain, tombol
+     * dengar ayat ini tetap di tempat, dan tautan pelajaran.
+     * Dari legenda, contoh ayat pelajaran terkait yang tampil.
+     */
     private fun showTajwidRuleDialog(
-        group: TajwidHighlight.Group, rule: String
+        group: TajwidHighlight.Group, rule: String,
+        ayahText: String? = null, wordStart: Int = -1,
+        wordEnd: Int = -1, surah: Int = 0, ayah: Int = 0
     ) {
         val lesson = TajwidData.lesson(group.lessonId)
-        AlertDialog.Builder(this)
-            .setTitle(Lang.tr(rule))
-            .setMessage(
-                Lang.tr(group.plain) + "\n\n" + Lang.tr(
-                    "Warna hanya membantu melihat hukum yang terbaca " +
-                        "dari tulisan. Bacaan yang bergantung pada " +
-                        "tempat berhenti tetap perlu dicek ke guru."
-                )
+        val colors = readingColors()
+        val ruleColor = Color.parseColor(
+            if (colors.dark) group.darkHex else group.lightHex
+        )
+        // Potongan ayat: dari kata yang ditekan, atau contoh
+        // pertama pelajaran terkait bila dari legenda.
+        val example = lesson?.examples?.firstOrNull()
+        val excerpt: TajwidHighlight.Excerpt?
+        val excerptSurah: Int
+        val excerptAyah: Int
+        if (ayahText != null && wordStart >= 0) {
+            excerpt = TajwidHighlight.excerptAround(
+                ayahText, wordStart, wordEnd
             )
+            excerptSurah = surah
+            excerptAyah = ayah
+        } else if (example != null) {
+            val at = example.arabic.indexOf(example.highlight)
+            excerpt = TajwidHighlight.excerptAround(
+                example.arabic,
+                if (at >= 0) at else 0,
+                if (at >= 0) at + example.highlight.length else 1
+            )
+            excerptSurah = example.surah
+            excerptAyah = example.ayah
+        } else {
+            excerpt = null
+            excerptSurah = 0
+            excerptAyah = 0
+        }
+
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        // Chip nama kelompok hukum dengan titik warnanya.
+        val chipRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val chip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundedBg(colors.bg, 999f)
+            setPadding(dp(12), dp(7), dp(12), dp(7))
+        }
+        chip.addView(
+            View(this).apply {
+                background = roundedBg(ruleColor, 999f)
+            },
+            LinearLayout.LayoutParams(dp(14), dp(14))
+        )
+        chip.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
+        chip.addView(text(group.label, 12.5f, colors.ink, bold = true))
+        chipRow.addView(chip)
+        box.addView(chipRow)
+        box.addView(spacer(10))
+        box.addView(
+            text(Lang.tr(group.plain), 14.5f, ink)
+                .apply { setLineSpacing(0f, 1.5f) }
+        )
+
+        if (excerpt != null && excerpt.text.isNotBlank()) {
+            box.addView(spacer(14))
+            box.addView(text(
+                if (excerpt.wholeAyah) {
+                    "Ayatnya"
+                } else {
+                    "Potongan ayatnya"
+                },
+                12f, colors.accent, bold = true
+            ))
+            box.addView(spacer(6))
+            val ayahCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = roundedBg(colors.bg, 20f)
+                setPadding(dp(16), dp(12), dp(16), dp(12))
+            }
+            // Kalimat utuh menyambung dari kanan; hanya kata
+            // hukumnya yang berwarna, tanpa kotak pemotong.
+            val excerptView = arabicText(
+                excerpt.text, 28f, colors.ink
+            )
+            if (excerpt.highlightEnd > excerpt.highlightStart) {
+                val spannable =
+                    android.text.SpannableString(excerpt.text)
+                spannable.setSpan(
+                    android.text.style.ForegroundColorSpan(ruleColor),
+                    excerpt.highlightStart, excerpt.highlightEnd,
+                    android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                excerptView.text = spannable
+            }
+            ayahCard.addView(excerptView)
+            if (excerptSurah in 1..114 && excerptAyah >= 1) {
+                val info = QuranData.surah(excerptSurah)
+                ayahCard.addView(spacer(8))
+                ayahCard.addView(text(
+                    "QS. ${info.latinName} ayat $excerptAyah",
+                    12.5f, colors.muted, bold = true
+                ))
+            }
+            box.addView(ayahCard)
+        }
+
+        box.addView(spacer(14))
+        box.addView(sectionHeader(
+            R.drawable.ic_headphones, "Cara membacanya"
+        ))
+        for ((index, step) in
+            TajwidHighlight.howToRead(group, rule).withIndex()) {
+            box.addView(spacer(8))
+            box.addView(tajwidPointRow(
+                index + 1, Lang.tr(step), teal, "#EAF4F2"
+            ))
+        }
+
+        // Contoh lain dari pelajaran terkait, bila ada.
+        val other = lesson?.examples?.firstOrNull {
+            it.surah != excerptSurah || it.ayah != excerptAyah
+        }
+        if (other != null) {
+            box.addView(spacer(14))
+            box.addView(text(
+                "Contoh lain", 12f, colors.accent, bold = true
+            ))
+            box.addView(spacer(6))
+            val otherCard = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = roundedBg(colors.bg, 20f)
+                setPadding(dp(16), dp(10), dp(16), dp(10))
+            }
+            val otherView = arabicText(other.arabic, 24f, colors.ink)
+            val at = other.arabic.indexOf(other.highlight)
+            if (at >= 0 && other.highlight.isNotBlank()) {
+                val word = TajwidHighlight.expandToWord(
+                    other.arabic, at, at + other.highlight.length
+                )
+                if (!word.isEmpty()) {
+                    val spannable =
+                        android.text.SpannableString(other.arabic)
+                    spannable.setSpan(
+                        android.text.style.ForegroundColorSpan(
+                            ruleColor
+                        ),
+                        word.first, word.last + 1,
+                        android.text.Spannable
+                            .SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                    otherView.text = spannable
+                }
+            }
+            otherCard.addView(otherView)
+            otherCard.addView(spacer(6))
+            val otherInfo = QuranData.surah(other.surah)
+            otherCard.addView(text(
+                "${other.transliteration} • QS. " +
+                    "${otherInfo.latinName} ayat ${other.ayah}",
+                12.5f, colors.muted
+            ).apply { setLineSpacing(0f, 1.4f) })
+            box.addView(otherCard)
+        }
+
+        box.addView(spacer(12))
+        box.addView(
+            text(
+                Lang.tr(
+                    "Warna hanya membantu melihat hukum yang " +
+                        "terbaca dari tulisan. Bacaan yang " +
+                        "bergantung pada tempat berhenti tetap " +
+                        "perlu dicek ke guru."
+                ),
+                12f, muted
+            ).apply { setLineSpacing(0f, 1.45f) }
+        )
+
+        // Dengar ayat ini tetap di tempat: audio diputar di
+        // alert ini juga, tanpa pindah layar; ketuk lagi
+        // untuk berhenti.
+        if (excerptSurah in 1..114 && excerptAyah >= 1) {
+            box.addView(spacer(14))
+            var listening = false
+            lateinit var listenBtn: Button
+            fun refreshListen() {
+                val active = listening &&
+                    MurottalState.surah == excerptSurah &&
+                    MurottalState.ayah == excerptAyah &&
+                    (MurottalState.playing || MurottalState.loading ||
+                        MurottalState.paused)
+                listenBtn.text = Lang.tr(
+                    if (active) {
+                        "Berhenti"
+                    } else {
+                        "Dengar ayat ini"
+                    }
+                )
+            }
+            listenBtn = actionButton(
+                "Dengar ayat ini", R.drawable.ic_play,
+                tealBg, Color.WHITE
+            ) {
+                val active = listening &&
+                    MurottalState.surah == excerptSurah &&
+                    MurottalState.ayah == excerptAyah &&
+                    (MurottalState.playing || MurottalState.loading ||
+                        MurottalState.paused)
+                if (active) {
+                    MurottalService.send(
+                        this,
+                        Intent(this, MurottalService::class.java)
+                            .setAction(MurottalService.ACTION_STOP)
+                    )
+                    listening = false
+                } else {
+                    listening = true
+                    playMurottal(
+                        excerptSurah, excerptAyah,
+                        excerptAyah, excerptAyah,
+                        sessionRepeats = 1,
+                        touchReadingPosition = false
+                    )
+                }
+                listenBtn.postDelayed({ refreshListen() }, 600)
+            }
+            box.addView(listenBtn)
+        }
+
+        val scroll = ScrollView(this).apply { addView(box) }
+        QiblatDialogBuilder(this)
+            .setTitle(Lang.tr(rule))
+            .setView(scroll)
             .setPositiveButton(
                 Lang.tr("Buka pelajaran tajwid")
             ) { _, _ ->
@@ -7225,7 +7816,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), dp(4))
         }
-        lateinit var dialog: AlertDialog
+        lateinit var dialog: Dialog
         box.addView(text("Tema warna", 13f, muted, bold = true))
         box.addView(spacer(6))
         for (theme in ReadingThemes.ALL) {
@@ -7331,7 +7922,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             after()
         })
         val scroll = ScrollView(this).apply { addView(box) }
-        dialog = AlertDialog.Builder(this)
+        dialog = QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Tema baca"))
             .setView(scroll)
             .setNegativeButton(Lang.tr("Tutup"), null)
@@ -10358,7 +10949,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         card.addView(
             if (quranHighlightOn()) {
                 highlightedArabicText(
-                    arabic, quranArabicSize(), colors.ink, colors.dark
+                    arabic, quranArabicSize(), colors.ink, colors.dark,
+                    surah = info.number, ayah = ayah
                 )
             } else {
                 arabicText(arabic, quranArabicSize(), colors.ink)
@@ -10379,7 +10971,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         val sizes = listOf(22f, 26f, 30f, 34f, 38f)
         val labels = sizes.map { "Ukuran ${it.toInt()}" }.toTypedArray()
         val current = sizes.indexOfFirst { it == quranArabicSize() }.coerceAtLeast(0)
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Ukuran huruf Arab Al-Qur'an"))
             .setSingleChoiceItems(labels, current) { dialog, which ->
                 dialog.dismiss()
@@ -10761,7 +11353,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             append(MosqueLogic.ATTRIBUTION)
             append(".")
         }
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(place.displayName)
             .setMessage(message)
             .setPositiveButton(Lang.tr("Rute")) { _, _ -> openMosqueRoute(place) }
@@ -10780,7 +11372,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, uri))
         } catch (_: Exception) {
-            AlertDialog.Builder(this)
+            QiblatDialogBuilder(this)
                 .setTitle(Lang.tr("Aplikasi peta tidak ditemukan"))
                 .setMessage(
                     "${place.displayName} berada " +
@@ -10807,7 +11399,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         val labels = locations.map {
             it.displayName.ifBlank { it.placeName }.ifBlank { "Lokasi tersimpan" }
         }.toTypedArray()
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Cari dari lokasi tersimpan"))
             .setItems(labels) { _, which ->
                 val entry = locations[which]
@@ -10825,7 +11417,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             runMosqueSearch()
             return
         }
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Sebelum mencari"))
             .setMessage(
                 "Untuk mencari masjid terdekat, lokasimu dipakai " +
@@ -10953,7 +11545,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         val reciter = currentReciter()
         val downloaded = MurottalDownloads.isDownloaded(this, reciter, surah)
         if (!downloaded && !MurottalDownloads.isOnline(this)) {
-            AlertDialog.Builder(this)
+            QiblatDialogBuilder(this)
                 .setTitle(Lang.tr("Tidak ada internet"))
                 .setMessage(
                     "Surah ini belum diunduh dan HP sedang tidak " +
@@ -11298,7 +11890,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             .map { MurottalLogic.speedLabel(it) }.toTypedArray()
         val current = MurottalLogic.SPEEDS
             .indexOfFirst { it == MurottalState.speed }.coerceAtLeast(0)
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Kecepatan murottal"))
             .setSingleChoiceItems(labels, current) { dialog, which ->
                 dialog.dismiss()
@@ -11379,7 +11971,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             }
             layout.addView(row)
         }
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Ulang ayat untuk hafalan"))
             .setView(layout)
             .setPositiveButton(Lang.tr("Mulai ulang")) { _, _ ->
@@ -11410,7 +12002,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             return
         }
         if (wifiOnly && !MurottalDownloads.isWifi(this)) {
-            AlertDialog.Builder(this)
+            QiblatDialogBuilder(this)
                 .setTitle(Lang.tr("Belum terhubung Wi-Fi"))
                 .setMessage(
                     "Pengaturanmu mengunduh hanya lewat Wi-Fi agar " +
@@ -11443,7 +12035,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 } else {
                     ""
                 }
-                AlertDialog.Builder(this)
+                QiblatDialogBuilder(this)
                     .setTitle(Lang.tr("Unduh ${info.latinName}?"))
                     .setMessage(
                         "Bacaan ${reciter.displayName}, ukuran " +
@@ -11511,7 +12103,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 "${reciter.displayName.substringAfterLast(' ')} • " +
                 MurottalLogic.formatBytes(size)
         }.toTypedArray()
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Unduhan murottal"))
             .setMessage(
                 "Ketuk satu unduhan untuk menghapusnya. Total: " +
@@ -11567,7 +12159,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             "Vivo / iQOO", "Infinix / Tecno / itel", "Android lainnya"
         )
         val detected = V11Logic.batteryGuide(Build.MANUFACTURER, Build.BRAND)
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Panduan hemat baterai per merek"))
             .setMessage(
                 "HP ini terdeteksi: ${Build.MANUFACTURER} ${Build.MODEL} " +
@@ -11579,7 +12171,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 val steps = guide.steps
                     .mapIndexed { index, step -> "${index + 1}. $step" }
                     .joinToString("\n\n")
-                AlertDialog.Builder(this)
+                QiblatDialogBuilder(this)
                     .setTitle(Lang.tr("Hemat baterai ${guide.brandLabel}"))
                     .setMessage(Lang.tr("$steps\n\nCatatan: ${guide.note}"))
                     .setPositiveButton(Lang.tr("Buka pengaturan baterai")) { _, _ ->
@@ -11602,7 +12194,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         })
         col.addView(spacer(6))
         col.addView(text(
-            "Qiblatku v2.1.1 • Jadwal Sholat & Arah Kiblat",
+            "Qiblatku v2.1.2 • Jadwal Sholat & Arah Kiblat",
             15f, ink, bold = true
         ).apply { setPadding(dp(54), 0, 0, 0) })
         col.addView(text(
@@ -12516,7 +13108,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         ) {
             val choices = listOf(0, 8, 11, 20, 23)
             val labels = choices.map { "$it rakaat" }.toTypedArray()
-            AlertDialog.Builder(this)
+            QiblatDialogBuilder(this)
                 .setTitle(Lang.tr("Rakaat tarawih"))
                 .setSingleChoiceItems(labels, choices.indexOf(day.tarawihRakaat)) {
                         dialog, which ->
@@ -12916,7 +13508,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             BelajarLogic.HIJRI_MONTHS[settings.reminderMonth - 1],
             "Bulan Hijriah pengingat zakat"
         ) {
-            AlertDialog.Builder(this)
+            QiblatDialogBuilder(this)
                 .setTitle(Lang.tr("Bulan Hijriah"))
                 .setSingleChoiceItems(
                     BelajarLogic.HIJRI_MONTHS.toTypedArray(),
@@ -12935,7 +13527,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             "Tanggal Hijriah pengingat zakat"
         ) {
             val days = (1..30).map { it.toString() }.toTypedArray()
-            AlertDialog.Builder(this)
+            QiblatDialogBuilder(this)
                 .setTitle(Lang.tr("Tanggal Hijriah"))
                 .setSingleChoiceItems(days, settings.reminderDay - 1) {
                         dialog, which ->
@@ -12963,7 +13555,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             false
         }
         if (!supported) {
-            AlertDialog.Builder(this)
+            QiblatDialogBuilder(this)
                 .setTitle(Lang.tr("Tambahkan $label"))
                 .setMessage(
                     "Layar utama HP kamu tidak mendukung penambahan widget " +
@@ -13014,7 +13606,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
 
             Ikon: Lucide.
         """.trimIndent()
-        AlertDialog.Builder(this)
+        QiblatDialogBuilder(this)
             .setTitle(Lang.tr("Sumber & terima kasih"))
             .setMessage(Lang.tr(credits))
             .setPositiveButton(Lang.tr("Tutup"), null)
