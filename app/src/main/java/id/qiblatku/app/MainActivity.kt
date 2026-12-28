@@ -5753,9 +5753,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             ),
             GroupRow(
                 SettingsGroup.APPEARANCE, R.drawable.ic_moon, "Tampilan dan bahasa",
-                "Tema, huruf, bahasa, widget",
+                "Tema, huruf, bahasa, qari murottal",
                 personal.themeMode.label,
-                "tampilan tema gelap terang huruf besar bahasa inggris widget layar utama"
+                "tampilan tema gelap terang huruf besar bahasa inggris widget layar utama qari murottal jiharkah suara bacaan"
             ),
             GroupRow(
                 SettingsGroup.DATA, R.drawable.ic_shield, "Data dan cadangan",
@@ -5766,7 +5766,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             GroupRow(
                 SettingsGroup.HELP, R.drawable.ic_help, "Bantuan dan tentang",
                 "Panduan dan tentang aplikasi",
-                "v2.0.2",
+                "v2.1.4",
                 "bantuan panduan tentang izin versi sumber kredit masalah"
             )
         )
@@ -5852,7 +5852,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             SettingsGroup.LOCATION -> "Lokasi dan jadwal" to
                 "Tempat dan cara hitung jadwal"
             SettingsGroup.APPEARANCE -> "Tampilan dan bahasa" to
-                "Tema, huruf, bahasa, dan widget"
+                "Tema, huruf, bahasa, dan qari murottal"
             SettingsGroup.DATA -> "Data dan cadangan" to
                 "Simpan dan pulihkan data ibadahmu"
             SettingsGroup.HELP -> "Bantuan dan tentang" to
@@ -6022,6 +6022,26 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         if (group == SettingsGroup.APPEARANCE) {
         // --- Tampilan: tema & ukuran huruf (v0.5) ---
         col.addView(buildAppearanceCard())
+        col.addView(spacer(16))
+
+        }
+        if (group == SettingsGroup.APPEARANCE) {
+        // --- Qari murottal (v2.1.4) ---
+        val qariCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(cardColor, 22f)
+            setPadding(dp(16), dp(14), dp(16), dp(8))
+        }
+        qariCard.addView(sectionHeader(R.drawable.ic_headphones, "Qari murottal"))
+        qariCard.addView(spacer(4))
+        qariCard.addView(text(
+            "Suara bacaan Al-Qur'an yang diputar. Pilihan ini " +
+                "juga ada di panel murottal saat membaca surah.",
+            12f, muted
+        ))
+        qariCard.addView(spacer(10))
+        qariCard.addView(reciterChoiceCards { showScreen(Screen.SETTINGS) })
+        col.addView(qariCard)
         col.addView(spacer(16))
 
         }
@@ -11799,6 +11819,72 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         return box
     }
 
+
+    /** Kartu pilihan qari (v2.1.4): nama, irama terverifikasi,
+     *  tempo, dan cocok untuk siapa, bahasa awam. Dipakai panel
+     *  murottal dan Pengaturan agar pilihannya sama. */
+    private fun reciterChoiceCards(onChosen: () -> Unit): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        for (choice in MurottalLogic.RECITERS) {
+            val selected = choice.id == MurottalState.reciterId
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = roundedBg(
+                    if (selected) themed("#DFF3E4") else themed("#F4F8F7"),
+                    18f
+                )
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                minimumHeight = dp(56)
+                isClickable = true
+                isFocusable = true
+                contentDescription = Lang.tr(
+                    "Qari ${choice.displayName}, ${choice.keterangan}"
+                )
+                setOnClickListener {
+                    MurottalState.reciterId = choice.id
+                    murottalPrefs().edit()
+                        .putString("murottal_reciter", choice.id).apply()
+                    murottalDownloadStatus = null
+                    onChosen()
+                }
+            }
+            row.addView(
+                iconCircle(
+                    R.drawable.ic_headphones, 40, 20,
+                    if (selected) tealBg else themed("#EAF4F2"),
+                    if (selected) Color.WHITE else teal
+                ),
+                LinearLayout.LayoutParams(dp(40), dp(40))
+            )
+            val texts = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(10), 0, dp(8), 0)
+            }
+            texts.addView(text(choice.displayName, 14.5f, ink, bold = true))
+            texts.addView(text(choice.keterangan, 11.5f, muted).apply {
+                setLineSpacing(0f, 1.3f)
+            })
+            row.addView(
+                texts,
+                LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                )
+            )
+            if (selected) {
+                row.addView(
+                    icon(R.drawable.ic_check, 20, greenText, "Terpilih"),
+                    LinearLayout.LayoutParams(dp(20), dp(20))
+                )
+            }
+            box.addView(row)
+            box.addView(spacer(8))
+        }
+        return box
+    }
+
     private fun buildMurottalCard(info: SurahInfo): View {
         val reciter = currentReciter()
         val downloaded = MurottalDownloads.isDownloaded(this, reciter, info.number)
@@ -11818,47 +11904,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         ))
         card.addView(spacer(8))
 
-        // Pilihan qari: dua tombol sama lebar.
-        val reciterRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-        for ((index, choice) in MurottalLogic.RECITERS.withIndex()) {
-            val selected = choice.id == reciter.id
-            val btn = Button(this).apply {
-                text = choice.displayName.substringAfterLast(' ')
-                isAllCaps = false
-                textSize = 13.5f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(if (selected) Color.WHITE else teal)
-                background = roundedBg(
-                    if (selected) tealBg else themed("#EAF4F2"), 14f
-                )
-                minHeight = dp(48)
-                minimumHeight = dp(48)
-                minWidth = 0
-                minimumWidth = 0
-                contentDescription = Lang.tr("Qari ${choice.displayName}")
-                setOnClickListener {
-                    MurottalState.reciterId = choice.id
-                    murottalPrefs().edit()
-                        .putString("murottal_reciter", choice.id).apply()
-                    murottalDownloadStatus = null
-                    updateMurottalInPlace(false)
-                }
-            }
-            val lp = LinearLayout.LayoutParams(
-                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
-            )
-            if (index == 0) lp.setMargins(0, 0, dp(4), 0)
-            else lp.setMargins(dp(4), 0, 0, 0)
-            reciterRow.addView(btn, lp)
-        }
-        card.addView(reciterRow)
-        card.addView(spacer(4))
-        card.addView(text(
-            "Qari: ${reciter.displayName}",
-            12f, muted
-        ).apply { gravity = Gravity.CENTER })
+        // Pilihan qari: kartu nama, irama, tempo, cocok untuk.
+        card.addView(text("Pilih qari", 13f, ink, bold = true))
+        card.addView(spacer(6))
+        card.addView(reciterChoiceCards { updateMurottalInPlace(false) })
         card.addView(spacer(8))
         // Murottal anak-anak: preset tempo pelan + ulang tiga kali.
         card.addView(actionButton(
@@ -13811,8 +13860,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             Terjemahan: Kementerian Agama RI.
             Huruf Arab: Amiri Quran.
 
-            Murottal: Mishary Rashid Alafasy dan Mahmoud Khalil
-            Al-Husary, melalui MP3Quran.net.
+            Murottal: Mishary Rashid Alafasy, Mahmoud Khalil
+            Al-Husary, Sa'ad Al-Ghamidi, Abdulrahman As-Sudais,
+            Muhammad Siddiq Al-Minshawi, dan Maher Al-Muaiqly,
+            melalui MP3Quran.net.
 
             Data masjid: OpenStreetMap (ODbL).
 

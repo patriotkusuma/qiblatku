@@ -233,23 +233,88 @@ object MurottalLogic {
         val code: String,
         val audioBase: String,
         /** Perkiraan byte per detik audio untuk label ukuran awal. */
-        val approxBytesPerSecond: Long
-    )
+        val approxBytesPerSecond: Long,
+        /** Irama terverifikasi sumbernya; null bila tidak dilabeli. */
+        val irama: String? = null,
+        /** Tempo bacaan bahasa awam: pelan atau sedang. */
+        val tempoLabel: String = "Sedang",
+        /** Cocok untuk siapa, bahasa awam satu baris. */
+        val cocokUntuk: String = "Mendengar harian"
+    ) {
+        /** Baris keterangan kartu qari, bahasa awam. */
+        val keterangan: String
+            get() = listOfNotNull(
+                irama?.let { "Irama $it" },
+                "Tempo $tempoLabel",
+                cocokUntuk
+            ).joinToString(" • ")
+    }
 
+    // Pilihan qari (v2.1.4): semua murattal Hafs lengkap 114
+    // surah dari MP3Quran dengan data waktu ayat dan kata
+    // (diperiksa 28 Desember 2026 dari katalog API v4).
+    // Label irama hanya untuk yang terverifikasi: modul
+    // Maqomat Learning (Soulful Quran) menyebut Sa'ad
+    // Al-Ghamidi di antara imam yang sering membawakan irama
+    // jiharkah versi tempo cepat. Qari lain tidak dilabeli
+    // irama agar tidak menebak. Muamar dari Indonesia ada di
+    // katalog tetapi hanya 8 surah, jadi tidak dimasukkan
+    // sebagai pilihan umum.
     val RECITERS: List<Reciter> = listOf(
         Reciter(
             id = "alafasy",
             displayName = "Mishary Rashid Alafasy",
             code = "mishary-alafasy/r1",
             audioBase = "https://server8.mp3quran.net/afs/",
-            approxBytesPerSecond = 16_000
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "sedang",
+            cocokUntuk = "Mendengar harian"
         ),
         Reciter(
             id = "husary",
             displayName = "Mahmoud Khalil Al-Husary",
             code = "mahmoud-husary/r1",
             audioBase = "https://server13.mp3quran.net/husr/",
-            approxBytesPerSecond = 25_000
+            approxBytesPerSecond = 25_000,
+            tempoLabel = "pelan",
+            cocokUntuk = "Belajar tajwid dan anak"
+        ),
+        Reciter(
+            id = "ghamdi",
+            displayName = "Sa'ad Al-Ghamidi",
+            code = "saad-ghamdi/r1",
+            audioBase = "https://server7.mp3quran.net/s_gmd/",
+            approxBytesPerSecond = 16_000,
+            irama = "jiharkah",
+            tempoLabel = "sedang",
+            cocokUntuk = "Pemula dan hafalan"
+        ),
+        Reciter(
+            id = "sudais",
+            displayName = "Abdulrahman As-Sudais",
+            code = "abdulrahman-sudais/r1",
+            audioBase = "https://server11.mp3quran.net/sds/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "sedang",
+            cocokUntuk = "Mendengar harian"
+        ),
+        Reciter(
+            id = "minshawi",
+            displayName = "Muhammad Siddiq Al-Minshawi",
+            code = "muhammad-minshawi/r1",
+            audioBase = "https://server10.mp3quran.net/minsh/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "pelan",
+            cocokUntuk = "Hafalan dan pemula"
+        ),
+        Reciter(
+            id = "maher",
+            displayName = "Maher Al-Muaiqly",
+            code = "maher-muaiqly/r1",
+            audioBase = "https://server12.mp3quran.net/maher/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "sedang",
+            cocokUntuk = "Mendengar harian"
         )
     )
 

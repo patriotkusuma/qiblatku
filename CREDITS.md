@@ -149,6 +149,25 @@ resmi masing-masing sumber sebelum implementasi.
 
 - **Bacaan**: Mishary Rashid Alafasy dan Mahmoud Khalil Al-Husary,
   murattal riwayat Hafs 'an 'Asim, satu berkas MP3 per surah.
+- **Qari tambahan (v2.1.4)**: Sa'ad Al-Ghamidi
+  (`saad-ghamdi/r1`, server7), Abdulrahman As-Sudais
+  (`abdulrahman-sudais/r1`, server11), Muhammad Siddiq
+  Al-Minshawi (`muhammad-minshawi/r1`, server10), dan Maher
+  Al-Muaiqly (`maher-muaiqly/r1`, server12), semuanya
+  murattal Hafs 'an 'Asim lengkap 114 surah dengan data
+  waktu ayat dan kata, diperiksa 28 Desember 2026 dari
+  katalog API MP3Quran v4. Ketentuan sumbernya sama dengan
+  di bawah. Label irama **jiharkah** hanya untuk Sa'ad
+  Al-Ghamidi: modul Maqomat Learning (Soulful Quran,
+  Module 3 Jiharkah Recitation Style) menyebut Syeikh
+  Sa'ad Al-Ghamidi di antara imam yang sering membawakan
+  irama jiharkah versi tempo cepat, dan Syeikh Abdul Karim
+  Al-Makky versi santai — yang terakhir tidak ada di
+  katalog MP3Quran, jadi tidak dipakai. Qari lain tidak
+  dilabeli irama agar tidak menebak. Muamar dari Indonesia
+  ada di katalog MP3Quran tetapi hanya 8 surah
+  (36, 93, 94, 97, 101, 109, 110, 111), jadi tidak
+  dimasukkan sebagai pilihan umum.
 - **Data waktu ayat**: API MP3Quran v4
   (`https://api.mp3quran.net/v4/recitations/{kode}/surahs/{n}/ayah-timings`,
   dokumentasi https://docs.mp3quran.net/); ayat `0` pada data itu
@@ -157,8 +176,8 @@ resmi masing-masing sumber sebelum implementasi.
 - **Data waktu kata** (v2.1.3, sorotan kata per kata saat
   murottal): endpoint `word-timings` API MP3Quran v4 yang sama
   (`.../surahs/{n}/word-timings`), untuk berkas audio surah yang
-  sama persis dengan yang diputar, kedua qari di atas
-  (`mishary-alafasy/r1` dan `mahmoud-husary/r1`). Entri
+  sama persis dengan yang diputar, untuk semua qari di
+  atas (termasuk empat qari tambahan v2.1.4). Entri
   `[ayah, word_position, start_ms, end_ms, occurrence]`; kata
   yang diulang qari muncul lagi dengan occurrence berikutnya.
   Dokumentasi resmi (diperiksa 28 Desember 2026) menyatakan
@@ -179,7 +198,8 @@ resmi masing-masing sumber sebelum implementasi.
   boleh menyalin materi apa pun atau memakai tautan apa pun dari
   situsnya. Atas dasar itu aplikasi gratis non-komersial ini
   memutar dan mengunduhkan berkas **langsung dari server
-  MP3Quran** (`server8.mp3quran.net`, `server13.mp3quran.net`)
+  MP3Quran** (`server7`, `server8`, `server10`, `server11`,
+  `server12`, `server13.mp3quran.net`)
   atas tindakan pengguna. Audio **tidak dibundel** ke APK dan
   **tidak dihosting ulang**; unduhan offline tersimpan di
   penyimpanan privat aplikasi dan dapat dihapus pengguna.

@@ -1135,6 +1135,27 @@ Kriteria penerimaan:
       mengikuti baris kata aktif pada ayat panjang tanpa
       melawan guliran pengguna. Data waktu kata ikut unduhan
       offline surah.
+- [x] v2.1.4 (28 Desember 2026, permintaan pemilik):
+      **beberapa pilihan qari murottal termasuk yang
+      berirama jiharkah**. Enam qari murattal Hafs lengkap
+      114 surah dari MP3Quran dengan data waktu ayat dan
+      kata (diperiksa 28 Desember 2026 dari katalog API v4):
+      Alafasy dan Al-Husary tetap, ditambah Sa'ad
+      Al-Ghamidi, Abdulrahman As-Sudais, Muhammad Siddiq
+      Al-Minshawi, dan Maher Al-Muaiqly. Label irama hanya
+      yang terverifikasi: modul Maqomat Learning Soulful
+      Quran menyebut Sa'ad Al-Ghamidi sering membawakan
+      jiharkah versi tempo cepat, jadi kartunya berlabel
+      Irama jiharkah; Abdul Karim Al-Makki versi santai
+      tidak ada di katalog MP3Quran dan Muamar Indonesia
+      hanya 8 surah, keduanya tidak dipakai. Kartu qari
+      bahasa awam di panel murottal dan Pengaturan
+      (Tampilan dan bahasa): nama, irama bila terverifikasi,
+      tempo pelan/sedang, cocok untuk anak/pemula/hafalan.
+      Pilihan tersimpan, unduhan offline terpisah per qari
+      dan tidak hilang, sorotan ayat/kata tetap jalan untuk
+      qari baru, Murottal anak-anak tetap jujur suara qari
+      dewasa Al-Husary.
 - [ ] Repo Git lokal siap; unggahan isi teks ke repo publik
       https://github.com/patriotkusuma/qiblatku ditolak 403,
       aplikasi GitHub Muse belum diberi akses ke repo itu.

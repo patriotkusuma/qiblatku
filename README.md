@@ -13,6 +13,18 @@ Aplikasi Android jadwal sholat, kiblat, Al-Qur'an, murottal,
 tajwid, dan masjid terdekat". Topik: `android`, `kotlin`, `rust`,
 `prayer-times`, `qibla`, `quran`.
 
+**v2.1.4** menambah **pilihan qari murottal**: enam qari
+murattal Hafs lengkap 114 surah dari MP3Quran — Mishary
+Rashid Alafasy, Mahmoud Khalil Al-Husary, Sa'ad Al-Ghamidi
+berirama **jiharkah**, Abdulrahman As-Sudais, Muhammad
+Siddiq Al-Minshawi, dan Maher Al-Muaiqly. Kartu qari di
+panel murottal dan Pengaturan menyebut nama, irama yang
+terverifikasi, tempo bacaan, dan cocok untuk siapa dalam
+bahasa awam. Sorotan ayat dan kata per kata tetap jalan
+untuk semua qari karena data waktu ayat dan katanya ada di
+sumber yang sama; unduhan offline terpisah per qari dan
+pilihan qari tersimpan.
+
 **v2.1.3** menambah **sorotan kata per kata saat murottal**:
 kata yang sedang dibaca tersorot lembut bergerak mengikuti
 bacaan qari di dalam kalimat ayat yang tetap utuh menyambung
