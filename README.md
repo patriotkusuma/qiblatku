@@ -13,6 +13,12 @@ Aplikasi Android jadwal sholat, kiblat, Al-Qur'an, murottal,
 tajwid, dan masjid terdekat". Topik: `android`, `kotlin`, `rust`,
 `prayer-times`, `qibla`, `quran`.
 
+**v2.2.1** memperluas pilihan qari menjadi **20 qari**
+murattal Hafs lengkap dari MP3Quran, ditampilkan sebagai
+**dropdown ringkas** dengan cari nama di rincian murottal
+dan Pengaturan, bukan daftar kartu menumpuk. Sa'ad
+Al-Ghamidi berirama jiharkah tetap ada.
+
 **v2.2.0** adalah **redesign draf untuk dinilai pemilik**
 setelah laporan UI bikin pusing dan widget kosong kurang
 menarik. Layar baca Al-Qur'an sekarang ayatnya langsung

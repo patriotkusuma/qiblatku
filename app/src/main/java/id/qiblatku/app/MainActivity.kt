@@ -5772,7 +5772,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             GroupRow(
                 SettingsGroup.HELP, R.drawable.ic_help, "Bantuan dan tentang",
                 "Panduan dan tentang aplikasi",
-                "v2.2.0",
+                "v2.2.1",
                 "bantuan panduan tentang izin versi sumber kredit masalah"
             )
         )
@@ -11798,69 +11798,164 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     }
 
 
-    /** Kartu pilihan qari (v2.1.4): nama, irama terverifikasi,
-     *  tempo, dan cocok untuk siapa, bahasa awam. Dipakai panel
-     *  murottal dan Pengaturan agar pilihannya sama. */
+    /** Dropdown pilihan qari (v2.2.1): tombol ringkas
+     *  menampilkan qari sekarang, ketuk membuka lembar
+     *  pilihan senada Qiblatku dengan cari nama dan daftar
+     *  gulir 20 qari. Dipakai rincian murottal dan
+     *  Pengaturan agar pilihannya sama, tidak menumpuk. */
     private fun reciterChoiceCards(onChosen: () -> Unit): View {
+        val current = currentReciter()
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundedBg(themed("#DFF3E4"), 18f)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            minimumHeight = dp(60)
+            isClickable = true
+            isFocusable = true
+            contentDescription = Lang.tr(
+                "Pilih qari, sekarang ${current.displayName}"
+            )
+            setOnClickListener { showReciterDropdown(onChosen) }
+        }
+        row.addView(
+            iconCircle(
+                R.drawable.ic_headphones, 40, 20, tealBg, Color.WHITE
+            ),
+            LinearLayout.LayoutParams(dp(40), dp(40))
+        )
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), 0, dp(8), 0)
+        }
+        texts.addView(text(current.displayName, 15f, ink, bold = true))
+        texts.addView(text(current.keterangan, 11.5f, muted).apply {
+            setLineSpacing(0f, 1.3f)
+        })
+        row.addView(
+            texts,
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+        )
+        row.addView(
+            icon(R.drawable.ic_chevron_down, 22, teal, "Buka pilihan qari"),
+            LinearLayout.LayoutParams(dp(22), dp(22))
+        )
+        return row
+    }
+
+    /** Lembar dropdown qari: cari nama, daftar gulir,
+     *  tanda terpilih, keterangan singkat bahasa awam. */
+    private fun showReciterDropdown(onChosen: () -> Unit) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        for (choice in MurottalLogic.RECITERS) {
-            val selected = choice.id == MurottalState.reciterId
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                background = roundedBg(
-                    if (selected) themed("#DFF3E4") else themed("#F4F8F7"),
-                    18f
-                )
-                setPadding(dp(12), dp(10), dp(12), dp(10))
-                minimumHeight = dp(56)
-                isClickable = true
-                isFocusable = true
-                contentDescription = Lang.tr(
-                    "Qari ${choice.displayName}, ${choice.keterangan}"
-                )
-                setOnClickListener {
-                    MurottalState.reciterId = choice.id
-                    murottalPrefs().edit()
-                        .putString("murottal_reciter", choice.id).apply()
-                    murottalDownloadStatus = null
-                    onChosen()
-                }
-            }
-            row.addView(
-                iconCircle(
-                    R.drawable.ic_headphones, 40, 20,
-                    if (selected) tealBg else themed("#EAF4F2"),
-                    if (selected) Color.WHITE else teal
-                ),
-                LinearLayout.LayoutParams(dp(40), dp(40))
-            )
-            val texts = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(dp(10), 0, dp(8), 0)
-            }
-            texts.addView(text(choice.displayName, 14.5f, ink, bold = true))
-            texts.addView(text(choice.keterangan, 11.5f, muted).apply {
-                setLineSpacing(0f, 1.3f)
-            })
-            row.addView(
-                texts,
-                LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
-                )
-            )
-            if (selected) {
-                row.addView(
-                    icon(R.drawable.ic_check, 20, greenText, "Terpilih"),
-                    LinearLayout.LayoutParams(dp(20), dp(20))
-                )
-            }
-            box.addView(row)
-            box.addView(spacer(8))
+        val search = EditText(this).apply {
+            hint = Lang.tr("Cari nama qari atau jiharkah")
+            textSize = 15f
+            setTextColor(ink)
+            setHintTextColor(muted)
+            background = roundedBg(themed("#F1E4C8"), 14f)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            isSingleLine = true
         }
-        return box
+        box.addView(search)
+        box.addView(spacer(10))
+        val listBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val scroll = ScrollView(this).apply { addView(listBox) }
+        box.addView(
+            scroll,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(380)
+            )
+        )
+        lateinit var dialog: Dialog
+        fun rebuild(query: String) {
+            listBox.removeAllViews()
+            val found = MurottalLogic.searchReciters(query)
+            if (found.isEmpty()) {
+                listBox.addView(text(
+                    Lang.tr("Tidak ada qari dengan nama itu."),
+                    14f, muted
+                ).apply { setPadding(dp(4), dp(12), dp(4), dp(12)) })
+                return
+            }
+            for (choice in found) {
+                val selected = choice.id == MurottalState.reciterId
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    background = roundedBg(
+                        if (selected) themed("#DFF3E4")
+                        else themed("#F4F8F7"), 16f
+                    )
+                    setPadding(dp(12), dp(9), dp(12), dp(9))
+                    minimumHeight = dp(54)
+                    isClickable = true
+                    isFocusable = true
+                    contentDescription = Lang.tr(
+                        "Qari ${choice.displayName}, " +
+                            choice.keterangan
+                    )
+                    setOnClickListener {
+                        MurottalState.reciterId = choice.id
+                        murottalPrefs().edit()
+                            .putString("murottal_reciter", choice.id)
+                            .apply()
+                        murottalDownloadStatus = null
+                        dialog.dismiss()
+                        onChosen()
+                    }
+                }
+                val texts = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(0, 0, dp(8), 0)
+                }
+                texts.addView(
+                    text(choice.displayName, 14.5f, ink, bold = selected)
+                )
+                texts.addView(
+                    text(choice.keterangan, 11.5f, muted).apply {
+                        setLineSpacing(0f, 1.3f)
+                    }
+                )
+                row.addView(
+                    texts,
+                    LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    )
+                )
+                if (selected) {
+                    row.addView(
+                        icon(R.drawable.ic_check, 20, greenText, "Terpilih"),
+                        LinearLayout.LayoutParams(dp(20), dp(20))
+                    )
+                }
+                listBox.addView(row)
+                listBox.addView(spacer(6))
+            }
+        }
+        rebuild("")
+        search.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(
+                s: CharSequence?, a: Int, b: Int, c: Int
+            ) {}
+            override fun onTextChanged(
+                s: CharSequence?, a: Int, b: Int, c: Int
+            ) {}
+            override fun afterTextChanged(s: Editable?) {
+                rebuild(s?.toString() ?: "")
+            }
+        })
+        dialog = QiblatDialogBuilder(this)
+            .setTitle(Lang.tr("Pilih qari"))
+            .setView(box)
+            .setNegativeButton(Lang.tr("Tutup"), null)
+            .create()
+        dialog.show()
     }
 
 

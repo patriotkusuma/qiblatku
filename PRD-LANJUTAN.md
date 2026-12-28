@@ -1198,6 +1198,22 @@ Kriteria penerimaan:
       ukuran pagi/siang/sore/malam/Ramadhan, tipografi besar,
       tombol Kiblat emas, pratinjau launcher diperbarui.
       Aturan permanen 15 dicatat.
+- [x] v2.2.1 (28 Desember 2026, permintaan pemilik):
+      pilihan qari diperluas jadi **20 qari** dan
+      tampilannya **dropdown ringkas** biar tidak menumpuk.
+      Empat belas qari baru murattal Hafs lengkap 114 surah
+      dari MP3Quran, diperiksa katalog API v4 dan dicek satu
+      per satu ayah-timings, word-timings, dan audionya:
+      Asy-Syatiri, Al-Ajmi, Asy-Syuraim, Al-Budair,
+      Al-Juhani, Al-Qathami, Faris Abbad, Ar-Rifa'i,
+      Bashfar, Al-Jalil, Idris Abkar, Bukhatir, Al-Luhaidan,
+      Ath-Thablawi. Dropdown senada Qiblatku di rincian
+      murottal dan Pengaturan: tombol qari sekarang, ketuk
+      membuka lembar pilihan dengan cari nama dan daftar
+      gulir bertanda terpilih, bukan spinner bawaan Android.
+      Pilihan tersimpan, unduhan per qari tidak tercampur,
+      sorotan kata tetap jalan, Murottal anak-anak tetap
+      jujur.
 - [ ] Repo Git lokal siap; unggahan isi teks ke repo publik
       https://github.com/patriotkusuma/qiblatku ditolak 403,
       aplikasi GitHub Muse belum diberi akses ke repo itu.

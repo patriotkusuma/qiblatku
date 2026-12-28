@@ -12,10 +12,12 @@ class V214ReciterTest {
     @Test
     fun qariLamaTetapDanBaruLengkap() {
         val ids = MurottalLogic.RECITERS.map { it.id }
+        // Enam qari v2.1.4 tetap di urutan depan (v2.2.1
+        // menambah jadi 20 di belakangnya).
         assertEquals(
             listOf("alafasy", "husary", "ghamdi", "sudais",
                 "minshawi", "maher"),
-            ids
+            ids.take(6)
         )
         assertEquals(ids.size, ids.toSet().size)
         for (reciter in MurottalLogic.RECITERS) {

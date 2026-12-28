@@ -168,6 +168,23 @@ resmi masing-masing sumber sebelum implementasi.
   ada di katalog MP3Quran tetapi hanya 8 surah
   (36, 93, 94, 97, 101, 109, 110, 111), jadi tidak
   dimasukkan sebagai pilihan umum.
+- **Qari tambahan (v2.2.1, total 20)**: Abu Bakr
+  Asy-Syatiri (`abubakr-shatri/r1`), Ahmad bin Ali Al-Ajmi
+  (`ahmad-ajmi/r1`), Saud Asy-Syuraim (`saud-shuraim/r1`),
+  Shalah Al-Budair (`salah-budair/r1`), Abdullah Al-Juhani
+  (`abdullah-juhani/r1`), Nashir Al-Qathami
+  (`nasser-qatami/r1`), Faris Abbad (`fares-abbad/r1`),
+  Hani Ar-Rifa'i (`hani-rifai/r1`), Abdullah Bashfar
+  (`abdullah-basfar/r1`), Khalid Al-Jalil
+  (`khalid-jalil/r1`), Idris Abkar (`idrees-abkar/r1`),
+  Shalah Bukhatir (`salah-bukhatir/r1`), Muhammad
+  Al-Luhaidan (`muhammad-luhaidan/r1`), dan Muhammad
+  Ath-Thablawi (`muhammad-tablawi/r1`). Semuanya murattal
+  Hafs lengkap 114 surah; diperiksa 28 Desember 2026 dari
+  katalog API MP3Quran v4 dan dicek satu per satu:
+  ayah-timings dan word-timings Al-Ikhlash menjawab dan
+  berkas audionya menjawab. Ketentuan sumber sama dengan
+  di bawah. Tidak ada label irama baru yang ditebak.
 - **Data waktu ayat**: API MP3Quran v4
   (`https://api.mp3quran.net/v4/recitations/{kode}/surahs/{n}/ayah-timings`,
   dokumentasi https://docs.mp3quran.net/); ayat `0` pada data itu
@@ -198,8 +215,7 @@ resmi masing-masing sumber sebelum implementasi.
   boleh menyalin materi apa pun atau memakai tautan apa pun dari
   situsnya. Atas dasar itu aplikasi gratis non-komersial ini
   memutar dan mengunduhkan berkas **langsung dari server
-  MP3Quran** (`server7`, `server8`, `server10`, `server11`,
-  `server12`, `server13.mp3quran.net`)
+  MP3Quran** (`server6` sampai `server13.mp3quran.net`)
   atas tindakan pengguna. Audio **tidak dibundel** ke APK dan
   **tidak dihosting ulang**; unduhan offline tersimpan di
   penyimpanan privat aplikasi dan dapat dihapus pengguna.

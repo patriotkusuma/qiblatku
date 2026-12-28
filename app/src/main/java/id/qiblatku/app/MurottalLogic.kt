@@ -250,9 +250,12 @@ object MurottalLogic {
             ).joinToString(" • ")
     }
 
-    // Pilihan qari (v2.1.4): semua murattal Hafs lengkap 114
-    // surah dari MP3Quran dengan data waktu ayat dan kata
-    // (diperiksa 28 Desember 2026 dari katalog API v4).
+    // Pilihan qari (v2.1.4, diperluas jadi 20 pada v2.2.1):
+    // semua murattal Hafs lengkap 114 surah dari MP3Quran
+    // dengan data waktu ayat dan kata (diperiksa 28 Desember
+    // 2026 dari katalog API v4; qari baru dicek satu per satu:
+    // cakupan lengkap, ayah-timings dan word-timings Al-Ikhlash
+    // menjawab, berkas audio menjawab).
     // Label irama hanya untuk yang terverifikasi: modul
     // Maqomat Learning (Soulful Quran) menyebut Sa'ad
     // Al-Ghamidi di antara imam yang sering membawakan irama
@@ -315,11 +318,154 @@ object MurottalLogic {
             approxBytesPerSecond = 16_000,
             tempoLabel = "sedang",
             cocokUntuk = "Mendengar harian"
+        ),
+        Reciter(
+            id = "shatri",
+            displayName = "Abu Bakr Asy-Syatiri",
+            code = "abubakr-shatri/r1",
+            audioBase = "https://server11.mp3quran.net/shatri/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "sedang",
+            cocokUntuk = "Hafalan dan pemula"
+        ),
+        Reciter(
+            id = "ajmi",
+            displayName = "Ahmad bin Ali Al-Ajmi",
+            code = "ahmad-ajmi/r1",
+            audioBase = "https://server10.mp3quran.net/ajm/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "sedang",
+            cocokUntuk = "Mendengar harian"
+        ),
+        Reciter(
+            id = "shuraim",
+            displayName = "Saud Asy-Syuraim",
+            code = "saud-shuraim/r1",
+            audioBase = "https://server7.mp3quran.net/shur/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "cepat",
+            cocokUntuk = "Mendengar harian"
+        ),
+        Reciter(
+            id = "budair",
+            displayName = "Shalah Al-Budair",
+            code = "salah-budair/r1",
+            audioBase = "https://server6.mp3quran.net/s_bud/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "sedang",
+            cocokUntuk = "Mendengar harian"
+        ),
+        Reciter(
+            id = "juhani",
+            displayName = "Abdullah Al-Juhani",
+            code = "abdullah-juhani/r1",
+            audioBase = "https://server13.mp3quran.net/jhn/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "cepat",
+            cocokUntuk = "Mendengar harian"
+        ),
+        Reciter(
+            id = "qatami",
+            displayName = "Nashir Al-Qathami",
+            code = "nasser-qatami/r1",
+            audioBase = "https://server6.mp3quran.net/qtm/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "pelan",
+            cocokUntuk = "Hafalan dan pemula"
+        ),
+        Reciter(
+            id = "fares",
+            displayName = "Faris Abbad",
+            code = "fares-abbad/r1",
+            audioBase = "https://server8.mp3quran.net/frs_a/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "sedang",
+            cocokUntuk = "Mendengar harian"
+        ),
+        Reciter(
+            id = "hani",
+            displayName = "Hani Ar-Rifa'i",
+            code = "hani-rifai/r1",
+            audioBase = "https://server8.mp3quran.net/hani/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "sedang",
+            cocokUntuk = "Mendengar harian"
+        ),
+        Reciter(
+            id = "basfar",
+            displayName = "Abdullah Bashfar",
+            code = "abdullah-basfar/r1",
+            audioBase = "https://server6.mp3quran.net/bsfr/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "sedang",
+            cocokUntuk = "Hafalan dan pemula"
+        ),
+        Reciter(
+            id = "jalil",
+            displayName = "Khalid Al-Jalil",
+            code = "khalid-jalil/r1",
+            audioBase = "https://server10.mp3quran.net/jleel/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "pelan",
+            cocokUntuk = "Mendengar harian"
+        ),
+        Reciter(
+            id = "abkar",
+            displayName = "Idris Abkar",
+            code = "idrees-abkar/r1",
+            audioBase = "https://server6.mp3quran.net/abkr/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "sedang",
+            cocokUntuk = "Mendengar harian"
+        ),
+        Reciter(
+            id = "bukhatir",
+            displayName = "Shalah Bukhatir",
+            code = "salah-bukhatir/r1",
+            audioBase = "https://server8.mp3quran.net/bu_khtr/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "sedang",
+            cocokUntuk = "Pemula dan hafalan"
+        ),
+        Reciter(
+            id = "luhaidan",
+            displayName = "Muhammad Al-Luhaidan",
+            code = "muhammad-luhaidan/r1",
+            audioBase = "https://server8.mp3quran.net/lhdan/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "sedang",
+            cocokUntuk = "Mendengar harian"
+        ),
+        Reciter(
+            id = "tablawi",
+            displayName = "Muhammad Ath-Thablawi",
+            code = "muhammad-tablawi/r1",
+            audioBase = "https://server12.mp3quran.net/tblawi/",
+            approxBytesPerSecond = 16_000,
+            tempoLabel = "pelan",
+            cocokUntuk = "Belajar tajwid"
         )
     )
 
     fun reciter(id: String?): Reciter =
         RECITERS.firstOrNull { it.id == id } ?: RECITERS.first()
+
+    /**
+     * Cari qari untuk dropdown (v2.2.1): cocokkan nama,
+     * keterangan, dan irama tanpa peka huruf besar/kecil dan
+     * tanda petik, supaya "jiharkah", "ghamidi", atau
+     * "pelan" langsung ketemu. Kosong berarti semua.
+     */
+    fun searchReciters(query: String): List<Reciter> {
+        val q = query.trim().lowercase()
+            .replace("'", "").replace("-", " ")
+        if (q.isEmpty()) return RECITERS
+        return RECITERS.filter { r ->
+            val hay = (r.displayName + " " + r.keterangan)
+                .lowercase().replace("'", "").replace("-", " ")
+            q.split(Regex("\\s+")).all { it in hay }
+        }
+    }
 
     /**
      * Murottal anak-anak (v2.1.1): belum ditemukan sumber qari
