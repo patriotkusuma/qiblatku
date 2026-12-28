@@ -3229,44 +3229,45 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         })
         col.addView(spacer(14))
 
+        val colors = readingColors()
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = roundedBg(cardColor, 22f)
+            background = roundedBg(colors.card, 22f)
             setPadding(dp(18), dp(18), dp(18), dp(18))
         }
         // Teks Arab: kanan-ke-kiri, harakat utuh, ukuran dapat diperbesar.
         card.addView(TextView(this).apply {
             text = dua.arabic
             textSize = duaArabicSize()
-            setTextColor(ink)
+            setTextColor(colors.ink)
             typeface = arabicTypeface()
             textDirection = View.TEXT_DIRECTION_RTL
             gravity = Gravity.END
-            setLineSpacing(0f, 1.7f)
+            setLineSpacing(0f, readingLineSpacing())
             includeFontPadding = true
         })
         card.addView(spacer(16))
-        card.addView(text("Transliterasi", 12f, teal, bold = true))
+        card.addView(text("Transliterasi", 12f, colors.accent, bold = true))
         card.addView(spacer(4))
-        card.addView(text(dua.transliteration, 14.5f, ink).apply {
+        card.addView(text(dua.transliteration, quranLatinSize(), colors.ink).apply {
             setLineSpacing(0f, 1.35f)
         })
         card.addView(spacer(14))
-        card.addView(text("Terjemahan", 12f, teal, bold = true))
+        card.addView(text("Terjemahan", 12f, colors.accent, bold = true))
         card.addView(spacer(4))
-        card.addView(text(dua.translation, 14.5f, ink).apply {
+        card.addView(text(dua.translation, quranLatinSize(), colors.ink).apply {
             setLineSpacing(0f, 1.35f)
         })
         if (dua.note != null) {
             card.addView(spacer(14))
-            card.addView(text("Catatan", 12f, teal, bold = true))
+            card.addView(text("Catatan", 12f, colors.accent, bold = true))
             card.addView(spacer(4))
-            card.addView(text(dua.note, 13f, muted).apply {
+            card.addView(text(dua.note, 13f, colors.muted).apply {
                 setLineSpacing(0f, 1.3f)
             })
         }
         card.addView(spacer(14))
-        card.addView(text("Rujukan: ${dua.source}", 12.5f, muted, bold = true))
+        card.addView(text("Rujukan: ${dua.source}", 12.5f, colors.muted, bold = true))
         col.addView(card)
         col.addView(spacer(14))
 
@@ -3327,6 +3328,12 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             actions.addView(cell, lp)
         }
         col.addView(actions)
+        col.addView(spacer(10))
+        col.addView(compactActionButton(
+            "Tema baca: ${readingTheme().name}", R.drawable.ic_star
+        ) {
+            showReadingThemeDialog { showScreen(Screen.DOA_DETAIL) }
+        })
         return scroll
     }
 
@@ -6908,10 +6915,384 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             textDirection = View.TEXT_DIRECTION_RTL
             gravity = Gravity.END
             // Jarak baris lega agar harakat atas/bawah dan tanda
-            // waqaf tidak terpotong.
-            setLineSpacing(0f, 1.9f)
+            // waqaf tidak terpotong; dapat diatur di Tema baca.
+            setLineSpacing(0f, readingLineSpacing())
             includeFontPadding = true
         }
+
+    // =====================================================================
+    // Tema baca, warna tajwid, mode Pemula/Anak (v2.1)
+    // Warna tajwid hanya tampilan; teks mushaf tidak diubah.
+    // =====================================================================
+
+    private fun readingPrefs() =
+        getSharedPreferences("qiblatku", Context.MODE_PRIVATE)
+
+    private fun readingTheme(): ReadingTheme =
+        ReadingThemes.byId(readingPrefs().getString("reading_theme", null))
+
+    private fun readingLineSpacing(): Float =
+        readingPrefs().getFloat("quran_line_spacing", 1.9f)
+            .let { value ->
+                ReadingThemes.LINE_SPACINGS.minByOrNull {
+                    kotlin.math.abs(it - value)
+                } ?: 1.9f
+            }
+
+    private fun quranLatinSize(): Float =
+        readingPrefs().getFloat("quran_latin_size", 14.5f)
+            .let { value ->
+                ReadingThemes.LATIN_SIZES.minByOrNull {
+                    kotlin.math.abs(it - value)
+                } ?: 14.5f
+            }
+
+    private fun quranHighlightOn(): Boolean =
+        readingPrefs().getBoolean("quran_tajwid_highlight", false)
+
+    private fun learnMode(): LearnMode =
+        LearnMode.parse(readingPrefs().getString("belajar_mode", null))
+
+    /** Warna tema baca yang sudah diselesaikan ke tema aplikasi. */
+    private class ReadingColors(
+        val bg: Int, val card: Int, val ink: Int,
+        val muted: Int, val accent: Int, val dark: Boolean
+    )
+
+    private fun readingColors(): ReadingColors {
+        val theme = readingTheme()
+        if (theme.bgHex == null) {
+            return ReadingColors(cream, cardColor, ink, muted, teal, isDark)
+        }
+        return ReadingColors(
+            Color.parseColor(theme.bgHex),
+            Color.parseColor(theme.cardHex),
+            Color.parseColor(theme.inkHex),
+            Color.parseColor(theme.mutedHex),
+            Color.parseColor(theme.accentHex),
+            theme.dark
+        )
+    }
+
+    /**
+     * Teks Arab dengan warna hukum tajwid. Ketuk huruf berwarna
+     * untuk penjelasan singkat dan tautan pelajaran terkait.
+     */
+    private fun highlightedArabicText(
+        value: String, sizeSp: Float, baseColor: Int, darkBg: Boolean
+    ): TextView {
+        val view = arabicText(value, sizeSp, baseColor)
+        val spans = TajwidHighlight.analyze(value)
+        if (spans.isEmpty()) return view
+        val spannable = android.text.SpannableString(value)
+        for (span in spans) {
+            val color = Color.parseColor(
+                if (darkBg) span.group.darkHex else span.group.lightHex
+            )
+            spannable.setSpan(
+                android.text.style.ForegroundColorSpan(color),
+                span.start, span.end,
+                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            spannable.setSpan(
+                android.text.style.StyleSpan(Typeface.BOLD),
+                span.start, span.end,
+                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            val group = span.group
+            val rule = span.rule
+            spannable.setSpan(
+                object : android.text.style.ClickableSpan() {
+                    override fun onClick(widget: View) {
+                        showTajwidRuleDialog(group, rule)
+                    }
+
+                    override fun updateDrawState(
+                        ds: android.text.TextPaint
+                    ) {
+                        ds.isUnderlineText = false
+                    }
+                },
+                span.start, span.end,
+                android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        view.text = spannable
+        view.movementMethod =
+            android.text.method.LinkMovementMethod.getInstance()
+        view.highlightColor = Color.TRANSPARENT
+        return view
+    }
+
+    /** Penjelasan singkat satu hukum, bahasa awam, jujur soal batas. */
+    private fun showTajwidRuleDialog(
+        group: TajwidHighlight.Group, rule: String
+    ) {
+        val lesson = TajwidData.lesson(group.lessonId)
+        AlertDialog.Builder(this)
+            .setTitle(Lang.tr(rule))
+            .setMessage(
+                Lang.tr(group.plain) + "\n\n" + Lang.tr(
+                    "Warna hanya membantu melihat hukum yang terbaca " +
+                        "dari tulisan. Bacaan yang bergantung pada " +
+                        "tempat berhenti tetap perlu dicek ke guru."
+                )
+            )
+            .setPositiveButton(
+                Lang.tr("Buka pelajaran tajwid")
+            ) { _, _ ->
+                if (lesson != null) {
+                    tajwidLessonId = lesson.id
+                    tajwidLessonPage = 0
+                    showScreen(Screen.TAJWID_LESSON)
+                }
+            }
+            .setNegativeButton(Lang.tr("Tutup"), null)
+            .show()
+    }
+
+    /** Legenda warna tajwid: chip warna + nama, ketuk untuk penjelasan. */
+    private fun tajwidLegendCard(colors: ReadingColors): View {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(colors.card, 20f)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        card.addView(text(
+            "Arti warna tajwid", 14.5f, colors.ink, bold = true
+        ))
+        card.addView(spacer(4))
+        card.addView(text(
+            "Ketuk warna atau huruf berwarna untuk penjelasan " +
+                "singkatnya.",
+            12f, colors.muted
+        ))
+        card.addView(spacer(8))
+        val groups = TajwidHighlight.Group.entries
+        var i = 0
+        while (i < groups.size) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            for (col in 0..1) {
+                val group = groups.getOrNull(i + col)
+                if (group == null) {
+                    row.addView(
+                        View(this),
+                        LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                        )
+                    )
+                } else {
+                    val chip = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        background = roundedBg(colors.bg, 14f)
+                        setPadding(dp(10), dp(8), dp(10), dp(8))
+                        minimumHeight = dp(44)
+                        contentDescription = group.label
+                        isClickable = true
+                        isFocusable = true
+                        setOnClickListener {
+                            showTajwidRuleDialog(group, group.label)
+                        }
+                    }
+                    val dot = View(this).apply {
+                        background = roundedBg(
+                            Color.parseColor(
+                                if (colors.dark) group.darkHex
+                                else group.lightHex
+                            ),
+                            999f
+                        )
+                    }
+                    chip.addView(
+                        dot, LinearLayout.LayoutParams(dp(16), dp(16))
+                    )
+                    chip.addView(View(this),
+                        LinearLayout.LayoutParams(dp(8), 1))
+                    chip.addView(
+                        text(
+                            group.label, 12f, colors.ink, bold = true
+                        ).apply { maxLines = 2 },
+                        LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                        )
+                    )
+                    val lp = LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    )
+                    lp.setMargins(
+                        if (col == 0) 0 else dp(4), 0,
+                        if (col == 0) dp(4) else 0, 0
+                    )
+                    row.addView(chip, lp)
+                }
+            }
+            card.addView(row)
+            if (i + 2 < groups.size) card.addView(spacer(8))
+            i += 2
+        }
+        return card
+    }
+
+    /** Dialog Tema baca: tema, huruf Arab/latin, jarak baris. */
+    private fun showReadingThemeDialog(after: () -> Unit) {
+        val prefs = readingPrefs()
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+        }
+        lateinit var dialog: AlertDialog
+        box.addView(text("Tema warna", 13f, muted, bold = true))
+        box.addView(spacer(6))
+        for (theme in ReadingThemes.ALL) {
+            val selected = readingTheme().id == theme.id
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = roundedBg(
+                    if (selected) themed("#DFF3E4") else cardColor, 16f
+                )
+                setPadding(dp(12), dp(10), dp(12), dp(10))
+                minimumHeight = dp(52)
+                contentDescription = theme.name
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    prefs.edit().putString("reading_theme", theme.id)
+                        .apply()
+                    dialog.dismiss()
+                    after()
+                }
+            }
+            val swatch = View(this).apply {
+                background = roundedBg(
+                    Color.parseColor(theme.bgHex ?: "#FBF3E2"), 999f
+                )
+            }
+            row.addView(swatch, LinearLayout.LayoutParams(dp(28), dp(28)))
+            row.addView(View(this), LinearLayout.LayoutParams(dp(12), 1))
+            val texts = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+            texts.addView(text(theme.name, 14.5f, ink, bold = true))
+            texts.addView(text(theme.desc, 12f, muted))
+            row.addView(
+                texts,
+                LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                )
+            )
+            if (selected) {
+                row.addView(
+                    icon(R.drawable.ic_check, 22, greenText, null),
+                    LinearLayout.LayoutParams(dp(22), dp(22))
+                )
+            }
+            box.addView(row)
+            box.addView(spacer(6))
+        }
+        box.addView(spacer(4))
+        box.addView(text("Ukuran huruf Arab", 13f, muted, bold = true))
+        box.addView(spacer(6))
+        box.addView(choiceRow(
+            listOf(22f, 26f, 30f, 34f, 38f).map { it.toInt().toString() },
+            listOf(22f, 26f, 30f, 34f, 38f).indexOfFirst {
+                it == quranArabicSize()
+            }.coerceAtLeast(0)
+        ) { which ->
+            prefs.edit()
+                .putFloat(
+                    "quran_arabic_size",
+                    listOf(22f, 26f, 30f, 34f, 38f)[which]
+                ).apply()
+            dialog.dismiss()
+            after()
+        })
+        box.addView(spacer(10))
+        box.addView(text(
+            "Ukuran huruf arti (latin)", 13f, muted, bold = true
+        ))
+        box.addView(spacer(6))
+        box.addView(choiceRow(
+            ReadingThemes.LATIN_SIZES.map {
+                ReadingThemes.latinSizeLabel(it)
+            },
+            ReadingThemes.LATIN_SIZES.indexOf(quranLatinSize())
+                .coerceAtLeast(0)
+        ) { which ->
+            prefs.edit()
+                .putFloat(
+                    "quran_latin_size",
+                    ReadingThemes.LATIN_SIZES[which]
+                ).apply()
+            dialog.dismiss()
+            after()
+        })
+        box.addView(spacer(10))
+        box.addView(text("Jarak baris Arab", 13f, muted, bold = true))
+        box.addView(spacer(6))
+        box.addView(choiceRow(
+            ReadingThemes.LINE_SPACINGS.map {
+                ReadingThemes.lineSpacingLabel(it)
+            },
+            ReadingThemes.LINE_SPACINGS.indexOf(readingLineSpacing())
+                .coerceAtLeast(0)
+        ) { which ->
+            prefs.edit()
+                .putFloat(
+                    "quran_line_spacing",
+                    ReadingThemes.LINE_SPACINGS[which]
+                ).apply()
+            dialog.dismiss()
+            after()
+        })
+        val scroll = ScrollView(this).apply { addView(box) }
+        dialog = AlertDialog.Builder(this)
+            .setTitle(Lang.tr("Tema baca"))
+            .setView(scroll)
+            .setNegativeButton(Lang.tr("Tutup"), null)
+            .create()
+        dialog.show()
+    }
+
+    /** Baris pilihan sama lebar untuk dialog tema baca. */
+    private fun choiceRow(
+        labels: List<String>, selected: Int, onPick: (Int) -> Unit
+    ): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        for ((index, label) in labels.withIndex()) {
+            val chip = text(
+                label, 12.5f,
+                if (index == selected) Color.WHITE else teal,
+                bold = true
+            ).apply {
+                gravity = Gravity.CENTER
+                background = roundedBg(
+                    if (index == selected) tealBg else themed("#EAF4F2"),
+                    14f
+                )
+                setPadding(dp(4), dp(10), dp(4), dp(10))
+                minimumHeight = dp(44)
+                maxLines = 1
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { onPick(index) }
+            }
+            val lp = LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+            lp.setMargins(
+                if (index == 0) 0 else dp(3), 0,
+                if (index == labels.lastIndex) 0 else dp(3), 0
+            )
+            row.addView(chip, lp)
+        }
+        return row
+    }
 
     /** Baris menu Belajar: ikon lingkaran, judul, keterangan, panah. */
     private fun belajarMenuRow(
@@ -6953,6 +7334,397 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         return row
     }
 
+    /** Pilihan mode Belajar: Biasa, Pemula, Anak (sama lebar). */
+    private fun learnModeSelector(): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = roundedBg(cardColor, 18f)
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+        }
+        val current = learnMode()
+        for ((index, mode) in LearnMode.entries.withIndex()) {
+            val selected = mode == current
+            val chip = text(
+                mode.label, 14f,
+                if (selected) Color.WHITE else teal, bold = true
+            ).apply {
+                gravity = Gravity.CENTER
+                background = roundedBg(
+                    if (selected) tealBg else Color.TRANSPARENT, 14f
+                )
+                setPadding(dp(6), dp(10), dp(6), dp(10))
+                minimumHeight = dp(48)
+                contentDescription = "Mode ${mode.label}"
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    readingPrefs().edit()
+                        .putString("belajar_mode", mode.id).apply()
+                    // Pemula dan Anak terbantu warna tajwid;
+                    // nyalakan sekali saat mode dipilih, tetap
+                    // bisa dimatikan di layar baca.
+                    if (mode != LearnMode.BIASA) {
+                        readingPrefs().edit()
+                            .putBoolean("quran_tajwid_highlight", true)
+                            .apply()
+                    }
+                    showScreen(Screen.BELAJAR)
+                }
+            }
+            val lp = LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+            lp.setMargins(
+                if (index == 0) 0 else dp(3), 0,
+                if (index == LearnMode.entries.lastIndex) 0 else dp(3), 0
+            )
+            row.addView(chip, lp)
+        }
+        return row
+    }
+
+    private fun learnStepsDone(): MutableSet<String> =
+        readingPrefs().getStringSet("learn_steps_done", emptySet())
+            ?.toMutableSet() ?: mutableSetOf()
+
+    private fun totalStars(): Int = KidsLearning.starsEarned(
+        learnStepsDone().size, tajwidDoneIds().size
+    )
+
+    /** Kartu bintang capaian sederhana, tanpa emoji. */
+    private fun starsCard(title: String): View {
+        val total = totalStars()
+        val filled = KidsLearning.filledStars(total)
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(themed("#FFF3D6"), 22f)
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+        }
+        card.addView(text(title, 15.5f, ink, bold = true))
+        card.addView(spacer(8))
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        for (i in 1..5) {
+            row.addView(
+                icon(
+                    R.drawable.ic_star, 30,
+                    if (i <= filled) themed("#C98A1B")
+                    else themed("#C9BFA9"),
+                    null
+                ),
+                LinearLayout.LayoutParams(dp(34), dp(34))
+            )
+        }
+        row.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
+        row.addView(text("$total bintang", 14f, ink, bold = true))
+        card.addView(row)
+        card.addView(spacer(6))
+        card.addView(text(
+            KidsLearning.encouragement(total), 13f, muted
+        ))
+        return card
+    }
+
+    /** Langkah baca hari ini dengan kotak centang besar. */
+    private fun dailyStepsCard(
+        mode: LearnMode, steps: List<Pair<String, String>>
+    ): View {
+        val today = LocalDate.now().toString()
+        val done = learnStepsDone()
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(cardColor, 22f)
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+        }
+        card.addView(sectionHeader(
+            R.drawable.ic_check, "Langkah baca hari ini"
+        ))
+        card.addView(spacer(4))
+        card.addView(text(
+            "Sedikit tapi rutin lebih baik. Centang yang sudah " +
+                "dilakukan, dapat satu bintang tiap langkah.",
+            12.5f, muted
+        ))
+        for ((stepId, label) in steps) {
+            val key = "$today:${mode.id}:$stepId"
+            val isDone = key in done
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = dp(52)
+                contentDescription = label
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    val updated = learnStepsDone()
+                    if (key in updated) updated.remove(key)
+                    else updated.add(key)
+                    readingPrefs().edit()
+                        .putStringSet("learn_steps_done", updated)
+                        .apply()
+                    showScreen(Screen.BELAJAR)
+                }
+            }
+            val box = FrameLayout(this).apply {
+                background = roundedBg(
+                    if (isDone) tealBg else themed("#EAF4F2"), 10f
+                )
+                if (isDone) {
+                    addView(
+                        icon(R.drawable.ic_check, 20, Color.WHITE, null),
+                        FrameLayout.LayoutParams(
+                            dp(20), dp(20), Gravity.CENTER
+                        )
+                    )
+                }
+            }
+            row.addView(box, LinearLayout.LayoutParams(dp(32), dp(32)))
+            row.addView(View(this), LinearLayout.LayoutParams(dp(12), 1))
+            row.addView(
+                text(label, 14.5f, ink, bold = isDone),
+                LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                )
+            )
+            card.addView(row)
+        }
+        return card
+    }
+
+    /** Kisi kartu surah pendek besar, dua kolom sama lebar. */
+    private fun shortSurahGrid(bigPlay: Boolean): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val colors = listOf(
+            "#DFF3E4", "#FFF3D6", "#E3D9F7", "#FDE8E8",
+            "#EAF4F2", "#FFF8E6"
+        )
+        val surahs = KidsLearning.SHORT_SURAHS
+        var i = 0
+        while (i < surahs.size) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            for (col in 0..1) {
+                val number = surahs.getOrNull(i + col)
+                if (number == null) {
+                    row.addView(
+                        View(this),
+                        LinearLayout.LayoutParams(
+                            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                        )
+                    )
+                } else {
+                    val info = QuranData.surah(number)
+                    val card = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER_HORIZONTAL
+                        background = roundedBg(
+                            themed(colors[(i + col) % colors.size]), 20f
+                        )
+                        setPadding(dp(12), dp(12), dp(12), dp(12))
+                        contentDescription = "Surah ${info.latinName}"
+                        isClickable = true
+                        isFocusable = true
+                        setOnClickListener { openQuran(number, 1) }
+                    }
+                    card.addView(arabicText(
+                        info.arabicName, 24f, greenText
+                    ).apply { gravity = Gravity.CENTER })
+                    card.addView(text(
+                        info.latinName, 14.5f, ink, bold = true
+                    ).apply {
+                        gravity = Gravity.CENTER
+                        maxLines = 1
+                        ellipsize = TextUtils.TruncateAt.END
+                    })
+                    card.addView(text(
+                        "${info.ayahCount} ayat", 12f, muted
+                    ).apply { gravity = Gravity.CENTER })
+                    if (bigPlay) {
+                        card.addView(spacer(8))
+                        val play = FrameLayout(this).apply {
+                            background = roundedBg(tealBg, 999f)
+                            contentDescription =
+                                "Dengar surah ${info.latinName}"
+                            isClickable = true
+                            isFocusable = true
+                            setOnClickListener {
+                                openQuran(number, 1)
+                                playMurottal(number, 1, 1, 0)
+                            }
+                            addView(
+                                icon(
+                                    R.drawable.ic_play, 26,
+                                    Color.WHITE, null
+                                ),
+                                FrameLayout.LayoutParams(
+                                    dp(26), dp(26), Gravity.CENTER
+                                )
+                            )
+                        }
+                        card.addView(
+                            play,
+                            LinearLayout.LayoutParams(dp(56), dp(56))
+                        )
+                    }
+                    val lp = LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    )
+                    lp.setMargins(
+                        if (col == 0) 0 else dp(5), 0,
+                        if (col == 0) dp(5) else 0, 0
+                    )
+                    row.addView(card, lp)
+                }
+            }
+            box.addView(row)
+            if (i + 2 < surahs.size) box.addView(spacer(10))
+            i += 2
+        }
+        return box
+    }
+
+    /** Bagian mode Pemula: langkah, surah pendek, huruf bertahap. */
+    private fun beginnerSection(): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        box.addView(text(
+            "Baru mulai membaca Al-Qur'an? Ikuti langkah kecil " +
+                "ini. Warna tajwid membantu melihat hukum bacaan.",
+            13.5f, ink
+        ).apply { setLineSpacing(0f, 1.4f) })
+        box.addView(spacer(12))
+        box.addView(starsCard("Capaian belajarku"))
+        box.addView(spacer(12))
+        box.addView(dailyStepsCard(
+            LearnMode.PEMULA, KidsLearning.BEGINNER_STEPS
+        ))
+        box.addView(spacer(14))
+        box.addView(sectionHeader(
+            R.drawable.ic_book, "Surah pendek pilihan"
+        ))
+        box.addView(spacer(4))
+        box.addView(text(
+            "Mulai dari surah yang pendek dan sering dibaca.",
+            12.5f, muted
+        ))
+        box.addView(spacer(10))
+        box.addView(shortSurahGrid(bigPlay = false))
+        box.addView(spacer(14))
+        box.addView(sectionHeader(
+            R.drawable.ic_star, "Kenali huruf dan harakat"
+        ))
+        box.addView(spacer(10))
+        for (step in KidsLearning.HARAKAT_STEPS) {
+            box.addView(belajarMenuRow(
+                R.drawable.ic_book, step.title,
+                step.desc, "#EAF4F2", teal
+            ) {
+                tajwidLessonId = step.lessonId
+                tajwidLessonPage = 0
+                showScreen(Screen.TAJWID_LESSON)
+            })
+            box.addView(spacer(8))
+        }
+        return box
+    }
+
+    /** Bagian mode Anak: kartu besar, bintang, huruf hijaiyah. */
+    private fun kidsSection(): View {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        box.addView(text(
+            "Ayo membaca Al-Qur'an dengan gembira. Pilih surah " +
+                "pendek, dengar bacaannya, lalu ikuti pelan-pelan.",
+            14f, ink
+        ).apply { setLineSpacing(0f, 1.4f) })
+        box.addView(spacer(12))
+        box.addView(starsCard("Bintangku"))
+        box.addView(spacer(12))
+        box.addView(dailyStepsCard(
+            LearnMode.ANAK, KidsLearning.KIDS_STEPS
+        ))
+        box.addView(spacer(14))
+        box.addView(sectionHeader(
+            R.drawable.ic_headphones, "Surah pendekku"
+        ))
+        box.addView(spacer(4))
+        box.addView(text(
+            "Ketuk kartu untuk membaca, ketuk tombol putar " +
+                "besar untuk mendengar.",
+            12.5f, muted
+        ))
+        box.addView(spacer(10))
+        box.addView(shortSurahGrid(bigPlay = true))
+        box.addView(spacer(14))
+        box.addView(sectionHeader(
+            R.drawable.ic_star, "Huruf hijaiyah"
+        ))
+        box.addView(spacer(4))
+        box.addView(text(
+            "Kenali empat huruf dulu, lalu lanjut kelompok " +
+                "berikutnya.",
+            12.5f, muted
+        ))
+        box.addView(spacer(10))
+        val colors = listOf(
+            "#DFF3E4", "#FFF3D6", "#E3D9F7", "#FDE8E8"
+        )
+        for ((groupIndex, group) in
+            KidsLearning.HIJAIYAH_GROUPS.withIndex()) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            for ((index, letter) in group.withIndex()) {
+                val name = KidsLearning.HIJAIYAH_NAMES[letter] ?: ""
+                val cell = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    background = roundedBg(
+                        themed(colors[(groupIndex + index) % colors.size]),
+                        18f
+                    )
+                    setPadding(dp(6), dp(10), dp(6), dp(10))
+                    contentDescription = "Huruf $name"
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        toast("Huruf $name")
+                    }
+                }
+                cell.addView(arabicText(letter, 30f, greenText).apply {
+                    gravity = Gravity.CENTER
+                })
+                cell.addView(text(name, 12f, ink, bold = true).apply {
+                    gravity = Gravity.CENTER
+                    maxLines = 1
+                })
+                val lp = LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                )
+                lp.setMargins(
+                    if (index == 0) 0 else dp(4), 0,
+                    if (index == group.lastIndex) 0 else dp(4), 0
+                )
+                row.addView(cell, lp)
+            }
+            box.addView(row)
+            box.addView(spacer(8))
+        }
+        box.addView(text(
+            "Belajar paling baik tetap bersama orang tua atau " +
+                "guru ngaji. Aplikasi ini teman berlatih di rumah.",
+            12.5f, muted
+        ).apply { setLineSpacing(0f, 1.4f) })
+        return box
+    }
+
     private fun buildBelajar(): View {
         val (scroll, col) = scrollColumn()
         col.addView(screenHeader("Belajar") { showScreen(Screen.HOME) })
@@ -6964,6 +7736,21 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             12.5f, muted
         ).apply { setPadding(dp(54), 0, 0, 0) })
         col.addView(spacer(14))
+        // Mode Belajar (v2.1): Biasa untuk pengguna lama, Pemula
+        // dan Anak dengan langkah kecil dan kartu besar berwarna.
+        col.addView(learnModeSelector())
+        col.addView(spacer(14))
+        when (learnMode()) {
+            LearnMode.PEMULA -> {
+                col.addView(beginnerSection())
+                col.addView(spacer(14))
+            }
+            LearnMode.ANAK -> {
+                col.addView(kidsSection())
+                col.addView(spacer(14))
+            }
+            LearnMode.BIASA -> Unit
+        }
 
         val dayOfYear = LocalDate.now().dayOfYear
 
@@ -7555,21 +8342,22 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     private fun tajwidHighlightedArabic(
         example: TajwidExample
     ): TextView {
-        val view = arabicText(example.arabic, 34f)
+        val colors = readingColors()
+        val view = arabicText(example.arabic, 34f, colors.ink)
         val start = example.arabic.indexOf(example.highlight)
         if (start >= 0 && example.highlight.isNotBlank()) {
             val spannable = android.text.SpannableString(example.arabic)
             val end = start + example.highlight.length
             spannable.setSpan(
                 android.text.style.BackgroundColorSpan(
-                    themed("#FFF3D6")
+                    colors.bg
                 ),
                 start, end,
                 android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
             )
             spannable.setSpan(
                 android.text.style.ForegroundColorSpan(
-                    themed("#8A5A00")
+                    colors.accent
                 ),
                 start, end,
                 android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE
@@ -7936,7 +8724,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                     tajwidExampleHolders.clear()
                     val card = LinearLayout(this).apply {
                         orientation = LinearLayout.VERTICAL
-                        background = roundedBg(cardColor, 24f)
+                        background = roundedBg(readingColors().card, 24f)
                         setPadding(dp(18), dp(16), dp(18), dp(16))
                     }
                     card.addView(tajwidHighlightedArabic(example))
@@ -7961,7 +8749,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                         card.addView(spacer(8))
                     }
                     card.addView(text(
-                        example.transliteration, 15f, ink
+                        example.transliteration, quranLatinSize(),
+                        readingColors().ink
                     ).apply { setLineSpacing(0f, 1.5f) })
                     card.addView(spacer(4))
                     val info = QuranData.surah(example.surah)
@@ -8901,11 +9690,17 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             val nowPlaying = MurottalState.surah == readingSurah &&
                 MurottalState.ayah == ayah &&
                 (MurottalState.playing || MurottalState.loading)
+            val colors = readingColors()
             card.background = roundedBg(
                 when {
-                    nowPlaying -> themed("#DFF3E4")
-                    ayah == readingAyah -> themed("#FFF8E6")
-                    else -> cardColor
+                    nowPlaying || ayah == readingAyah ->
+                        if (readingTheme().id == "bawaan") {
+                            if (nowPlaying) themed("#DFF3E4")
+                            else themed("#FFF8E6")
+                        } else {
+                            colors.bg
+                        }
+                    else -> colors.card
                 },
                 20f
             )
@@ -9004,7 +9799,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         val pageStart = ((readingAyah - 1) / quranPageSize) * quranPageSize + 1
         val pageEnd = minOf(pageStart + quranPageSize - 1, total)
 
+        val colors = readingColors()
         val (scroll, col) = scrollColumn()
+        scroll.setBackgroundColor(colors.bg)
         quranScrollView = scroll
         quranAyahCards.clear()
         quranAyahLabels.clear()
@@ -9030,7 +9827,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         col.addView(text(
             "Surah ke-${info.number} • ${info.meaning} • $total ayat • " +
                 info.revelation,
-            12.5f, muted
+            12.5f, colors.muted
         ).apply { setPadding(dp(54), 0, 0, 0) })
         col.addView(spacer(12))
 
@@ -9038,7 +9835,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         val headCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            background = roundedBg(darkGreen, 22f)
+            background = roundedBg(
+                if (readingTheme().id == "bawaan") darkGreen
+                else colors.accent, 22f
+            )
             setPadding(dp(18), dp(14), dp(18), dp(14))
         }
         headCard.addView(arabicText(info.arabicName, 30f, Color.WHITE).apply {
@@ -9095,7 +9895,43 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         controls.addView(fontBtn, clpLeft)
         controls.addView(translationBtn, clpRight)
         col.addView(controls)
+        col.addView(spacer(8))
+        // Warna tajwid dan tema baca (v2.1)
+        val controls2 = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val highlightBtn = compactActionButton(
+            if (quranHighlightOn()) "Warna tajwid: nyala"
+            else "Warna tajwid: mati",
+            R.drawable.ic_star
+        ) {
+            readingPrefs().edit()
+                .putBoolean(
+                    "quran_tajwid_highlight", !quranHighlightOn()
+                ).apply()
+            rebuildQuranPreservingScroll()
+        }
+        val themeBtn = compactActionButton(
+            "Tema baca", R.drawable.ic_sun
+        ) {
+            showReadingThemeDialog { rebuildQuranPreservingScroll() }
+        }
+        val clp2Left = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        clp2Left.setMargins(0, 0, dp(4), 0)
+        val clp2Right = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        clp2Right.setMargins(dp(4), 0, 0, 0)
+        controls2.addView(highlightBtn, clp2Left)
+        controls2.addView(themeBtn, clp2Right)
+        col.addView(controls2)
         col.addView(spacer(12))
+        if (quranHighlightOn()) {
+            col.addView(tajwidLegendCard(colors))
+            col.addView(spacer(12))
+        }
         val murottalBox = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
@@ -9172,7 +10008,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     /** Layar baca + tombol melayang kembali ke ayat yang dibaca. */
     private fun quranFrame(scroll: ScrollView): View {
         val frame = FrameLayout(this).apply {
-            setBackgroundColor(cream)
+            setBackgroundColor(readingColors().bg)
             addView(
                 scroll,
                 FrameLayout.LayoutParams(
@@ -9241,13 +10077,22 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         val nowPlaying = MurottalState.surah == info.number &&
             MurottalState.ayah == ayah &&
             (MurottalState.playing || MurottalState.loading)
+        val colors = readingColors()
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = roundedBg(
                 when {
-                    nowPlaying -> themed("#DFF3E4")
-                    highlighted -> themed("#FFF8E6")
-                    else -> cardColor
+                    nowPlaying -> if (readingTheme().id == "bawaan") {
+                        themed("#DFF3E4")
+                    } else {
+                        colors.bg
+                    }
+                    highlighted -> if (readingTheme().id == "bawaan") {
+                        themed("#FFF8E6")
+                    } else {
+                        colors.bg
+                    }
+                    else -> colors.card
                 },
                 20f
             )
@@ -9272,7 +10117,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             } else {
                 "${info.number}:$ayah"
             },
-            12.5f, teal, bold = true
+            12.5f, colors.accent, bold = true
         )
         quranAyahLabels[ayah] = ayahLabel
         headRow.addView(
@@ -9352,12 +10197,21 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         headRow.addView(pinBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
         card.addView(headRow)
         card.addView(spacer(6))
-        card.addView(arabicText(arabic, quranArabicSize()))
+        card.addView(
+            if (quranHighlightOn()) {
+                highlightedArabicText(
+                    arabic, quranArabicSize(), colors.ink, colors.dark
+                )
+            } else {
+                arabicText(arabic, quranArabicSize(), colors.ink)
+            }
+        )
         if (quranShowTranslation() && translation.isNotEmpty()) {
             card.addView(spacer(10))
-            card.addView(text(translation, 13.5f, themed("#4A4436")).apply {
-                setLineSpacing(0f, 1.4f)
-            })
+            card.addView(
+                text(translation, quranLatinSize(), colors.muted)
+                    .apply { setLineSpacing(0f, 1.4f) }
+            )
         }
         updateAyahButtons(ayah)
         return card

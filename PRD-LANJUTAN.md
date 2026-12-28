@@ -1032,6 +1032,24 @@ Kriteria penerimaan:
       Bagian x dari y, warna aksen per tahap, chip hukum, dan
       daftar pelajaran kartu ringkas. Materi 21 pelajaran,
       kemajuan, kuis, dan tombol dengar di tempat tidak berubah.
+- [x] v2.1.0 (28 Desember 2026, permintaan pemilik): bagian
+      Al-Qur'an ditambah saklar Warna tajwid (nun sakinah/tanwin,
+      mim sakinah, mad, qalqalah, tafkhim, tanda waqaf) dengan
+      legenda bahasa awam, ketuk huruf berwarna untuk penjelasan
+      dan tautan pelajaran terkait; pewarnaan hanya tampilan dan
+      teks Tanzil verbatim tidak diubah. Hukum yang bergantung
+      pada tempat berhenti/konteks lisan tidak diklaim pasti.
+      Tema baca kertas krem, hijau lembut, biru malam, kontras
+      tinggi, anak ceria, ukuran huruf Arab/latin, dan jarak
+      baris tersimpan dan berlaku di layar baca, do'a, dan
+      contoh tajwid. Mode Belajar Biasa/Pemula/Anak: langkah
+      baca harian, bintang capaian sederhana tanpa emoji, surah
+      pendek kartu besar dengan tombol dengar besar, huruf dan
+      harakat bertahap, huruf hijaiyah berkelompok, bahasa
+      menyemangati; mode biasa, penanda, dan kemajuan lama tetap.
+      Catatan penomoran: nomor v2.1.0 dipakai rilis ini atas
+      permintaan pemilik; peta jalan PRD-V2.1.md (keandalan
+      adzan dan seterusnya) tidak berubah isinya.
 - [ ] Repo Git lokal siap; unggahan isi teks ke repo publik
       https://github.com/patriotkusuma/qiblatku ditolak 403,
       aplikasi GitHub Muse belum diberi akses ke repo itu.
