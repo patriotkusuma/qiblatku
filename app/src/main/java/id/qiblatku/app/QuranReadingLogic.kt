@@ -842,3 +842,47 @@ object KidsLearning {
         else -> "Masya Allah, istiqamah sekali. Teruskan."
     }
 }
+
+/**
+ * Logika tampilan v2.2: layar baca tidak menumpuk kartu di atas
+ * ayat. Pengaturan baca satu lembar bawah, murottal bilah ringkas
+ * di bawah dan rincian halaman sendiri, widget berilustrasi
+ * masjid besar per ukuran agar tidak terlihat kosong.
+ */
+object ReadingLayoutLogic {
+
+    /** Label keadaan bilah murottal ringkas, bahasa awam. */
+    fun miniBarStateLabel(
+        isThisSurah: Boolean, playing: Boolean,
+        loading: Boolean, paused: Boolean
+    ): String = when {
+        isThisSurah && loading -> "Menyiapkan audio..."
+        isThisSurah && playing -> "Sedang dibaca"
+        isThisSurah && paused -> "Dijeda"
+        else -> "Ketuk putar untuk mendengar"
+    }
+
+    /** Ayat yang ditampilkan bilah: ayat diputar atau terakhir dibaca. */
+    fun miniBarAyah(
+        isThisSurah: Boolean, playingAyah: Int, readingAyah: Int
+    ): Int = if (isThisSurah && playingAyah >= 1) {
+        playingAyah
+    } else {
+        readingAyah.coerceAtLeast(1)
+    }
+
+    /**
+     * Varian ilustrasi widget: kecil persegi masjid besar, lebar
+     * untuk widget jadwal. Malam Ramadhan ilustrasi khusus.
+     */
+    fun widgetArtVariant(
+        period: String, ramadanActive: Boolean, small: Boolean
+    ): String {
+        val key = if (ramadanActive && period == "malam") {
+            "ramadan"
+        } else {
+            V03Logic.widgetArtKey(period)
+        }
+        return key + if (small) "_kecil" else "_lebar"
+    }
+}

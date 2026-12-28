@@ -160,7 +160,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     private enum class Screen {
         HOME, JADWAL, KIBLAT, SETTINGS, TRACKER,
         DOA, DOA_DETAIL, DZIKIR, CATATAN, NOTE_EDIT, JADWAL_BULANAN,
-        BELAJAR, QURAN_LIST, QURAN_READ, ASMAUL, HIJRI_CALENDAR,
+        BELAJAR, QURAN_LIST, QURAN_READ, MUROTTAL_DETAIL, ASMAUL, HIJRI_CALENDAR,
         RAMADAN, ZAKAT, HELP, MASJID, TAJWID, TAJWID_LESSON, TAJWID_QUIZ
     }
 
@@ -308,6 +308,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     private val quranAyahPlayIcons = mutableMapOf<Int, ImageView>()
     private val quranAyahStopBtns = mutableMapOf<Int, FrameLayout>()
     private var quranMurottalBox: LinearLayout? = null
+    private var murottalDetailBox: LinearLayout? = null
     private var quranBackToAyahBtn: View? = null
     private var quranFollowAyah = true
     private var quranProgrammaticScroll = false
@@ -509,6 +510,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 // dibangun ulang dan tidak pindah ke Al-Qur'an.
                 refreshTajwidExamples()
             }
+            if (screen == Screen.MUROTTAL_DETAIL) {
+                updateMurottalInPlace(false)
+            }
             if (screen == Screen.QURAN_READ) {
                 val playingSurah = MurottalState.surah
                 val playingAyah = MurottalState.ayah
@@ -654,6 +658,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 Screen.TRACKER, Screen.DOA, Screen.DOA_DETAIL,
                 Screen.DZIKIR, Screen.CATATAN, Screen.NOTE_EDIT,
                 Screen.BELAJAR, Screen.QURAN_LIST, Screen.QURAN_READ,
+                Screen.MUROTTAL_DETAIL,
                 Screen.ASMAUL, Screen.HIJRI_CALENDAR,
                 Screen.RAMADAN, Screen.ZAKAT, Screen.MASJID,
                 Screen.TAJWID, Screen.TAJWID_LESSON,
@@ -722,6 +727,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             Screen.BELAJAR -> buildBelajar()
             Screen.QURAN_LIST -> buildQuranList()
             Screen.QURAN_READ -> buildQuranRead()
+            Screen.MUROTTAL_DETAIL -> buildMurottalDetail()
             Screen.ASMAUL -> buildAsmaul()
             Screen.HIJRI_CALENDAR -> buildHijriCalendar()
             Screen.RAMADAN -> buildRamadan()
@@ -5766,7 +5772,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             GroupRow(
                 SettingsGroup.HELP, R.drawable.ic_help, "Bantuan dan tentang",
                 "Panduan dan tentang aplikasi",
-                "v2.1.4",
+                "v2.2.0",
                 "bantuan panduan tentang izin versi sumber kredit masalah"
             )
         )
@@ -8719,6 +8725,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         } else {
             "114 surah dengan terjemahan Bahasa Indonesia"
         }
+        col.addView(text("Pilih belajar", 17f, ink, bold = true))
+        col.addView(spacer(10))
         col.addView(belajarMenuRow(
             R.drawable.ic_book, "Al-Qur'an", lastReadLabel,
             "#DFF3E4", greenText
@@ -10576,12 +10584,22 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
      * layar Al-Qur'an, agar posisi gulir pengguna tidak hilang.
      */
     private fun updateMurottalInPlace(ayahChanged: Boolean) {
+        // v2.2: di layar baca yang diperbarui bilah putar ringkas
+        // di bawah; di halaman rincian, kartu rincian lengkapnya.
+        if (screen == Screen.MUROTTAL_DETAIL) {
+            val detailBox = murottalDetailBox ?: return
+            detailBox.removeAllViews()
+            detailBox.addView(
+                buildMurottalCard(QuranData.surah(readingSurah))
+            )
+            return
+        }
         val box = quranMurottalBox ?: return
         val scroll = quranScrollView
         val oldBoxHeight = box.height
         val oldScrollY = scroll?.scrollY ?: 0
         box.removeAllViews()
-        box.addView(buildMurottalCard(QuranData.surah(readingSurah)))
+        box.addView(buildMurottalMiniBar(QuranData.surah(readingSurah)))
         // Panel yang berubah tinggi menggeser daftar ayat di
         // bawahnya; kompensasikan agar ayat di layar tidak berpindah.
         box.post {
@@ -10756,128 +10774,68 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 updateQuranBackButton()
             }
         }
+        // v2.2 redesign: ayat langsung terlihat. Kepala surah
+        // ringkas satu strip, semua pengaturan baca masuk satu
+        // tombol Atur bacaan, murottal jadi bilah ringkas di
+        // bawah (quranFrame). Tidak ada tumpukan kartu sebelum
+        // ayat seperti tangkapan layar pengguna v2.1.4.
         col.addView(screenHeader(info.latinName) { goBackOr(Screen.QURAN_LIST) })
-        col.addView(spacer(6))
+        col.addView(spacer(4))
         col.addView(text(
-            "Surah ke-${info.number} • ${info.meaning} • $total ayat • " +
-                info.revelation,
+            "Surah ke-${info.number} \u2022 ${info.meaning} \u2022 " +
+                "$total ayat \u2022 ${info.revelation}",
             12.5f, colors.muted
         ).apply { setPadding(dp(54), 0, 0, 0) })
-        col.addView(spacer(12))
+        col.addView(spacer(10))
 
-        // Kepala surah: nama Arab besar di tengah
         val headCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             background = roundedBg(
                 if (readingTheme().id == "bawaan") darkGreen
-                else colors.accent, 22f
+                else colors.accent, 20f
             )
-            setPadding(dp(18), dp(14), dp(18), dp(14))
+            setPadding(dp(16), dp(10), dp(16), dp(10))
         }
-        headCard.addView(arabicText(info.arabicName, 30f, Color.WHITE).apply {
-            gravity = Gravity.CENTER
-        })
-        // Basmalah kepala surah (v1.0.1): tampil tanpa nomor ayat,
-        // tidak masuk hitungan ayat. Al-Fatihah basmalahnya ayat 1;
-        // At-Taubah dimulai tanpa basmalah.
+        val headTexts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        headTexts.addView(arabicText(info.arabicName, 24f, Color.WHITE))
         if (pageStart == 1 && QuranData.hasBasmalahHeader(info.number)) {
-            headCard.addView(spacer(6))
             val basmalahView = arabicText(
-                QuranData.BASMALAH, 24f, Color.WHITE
-            ).apply { gravity = Gravity.CENTER }
+                QuranData.BASMALAH, 20f, Color.WHITE
+            )
             basmalahView.text = arabicSpannable(
                 QuranData.BASMALAH, true, info.number, 0,
                 activeWordRange(info.number, 0, QuranData.BASMALAH)
             )
             quranBasmalahText = basmalahView
-            headCard.addView(basmalahView)
-            headCard.addView(text(
+            headTexts.addView(basmalahView)
+            headTexts.addView(text(
                 "Basmalah pembuka surah, bukan ayat",
-                11.5f, themed("#CFE8D8")
-            ).apply { gravity = Gravity.CENTER })
+                11f, themed("#CFE8D8")
+            ))
         } else if (pageStart == 1 && info.number == 9) {
-            headCard.addView(spacer(6))
-            headCard.addView(text(
+            headTexts.addView(text(
                 "Surah ini dimulai tanpa basmalah",
-                11.5f, themed("#CFE8D8")
-            ).apply { gravity = Gravity.CENTER })
+                11f, themed("#CFE8D8")
+            ))
         }
-        headCard.addView(spacer(4))
+        headCard.addView(
+            headTexts,
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+        )
         headCard.addView(text(
-            "Ayat $pageStart-$pageEnd dari $total",
-            12f, themed("#CFE8D8"), bold = true
+            "Ayat $pageStart-$pageEnd\ndari $total",
+            12f, Color.WHITE, bold = true
         ).apply { gravity = Gravity.CENTER })
         col.addView(headCard)
-        col.addView(spacer(12))
-
-        // Pengaturan baca: ukuran huruf Arab + terjemahan tampil/sembunyi
-        val controls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-        val fontBtn = compactActionButton("Huruf Arab", R.drawable.ic_plus) {
-            showQuranArabicSizeDialog()
-        }
-        val translationBtn = compactActionButton(
-            if (quranShowTranslation()) "Arti: tampil" else "Arti: sembunyi",
-            R.drawable.ic_book
-        ) {
-            val prefs = getSharedPreferences("qiblatku", Context.MODE_PRIVATE)
-            prefs.edit()
-                .putBoolean("quran_show_translation", !quranShowTranslation())
-                .apply()
-            rebuildQuranPreservingScroll()
-        }
-        val clpLeft = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        clpLeft.setMargins(0, 0, dp(4), 0)
-        val clpRight = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        clpRight.setMargins(dp(4), 0, 0, 0)
-        controls.addView(fontBtn, clpLeft)
-        controls.addView(translationBtn, clpRight)
-        col.addView(controls)
-        col.addView(spacer(8))
-        // Warna tajwid dan tema baca (v2.1)
-        val controls2 = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-        val highlightBtn = compactActionButton(
-            if (quranHighlightOn()) "Warna tajwid: nyala"
-            else "Warna tajwid: mati",
-            R.drawable.ic_star
-        ) {
-            readingPrefs().edit()
-                .putBoolean(
-                    "quran_tajwid_highlight", !quranHighlightOn()
-                ).apply()
-            rebuildQuranPreservingScroll()
-        }
-        val themeBtn = compactActionButton(
-            "Tema baca", R.drawable.ic_sun
-        ) {
-            showReadingThemeDialog { rebuildQuranPreservingScroll() }
-        }
-        val clp2Left = LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
-        )
-        clp2Left.setMargins(0, 0, dp(4), 0)
-        val clp2Right = LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
-        )
-        clp2Right.setMargins(dp(4), 0, 0, 0)
-        controls2.addView(highlightBtn, clp2Left)
-        controls2.addView(themeBtn, clp2Right)
-        col.addView(controls2)
-        col.addView(spacer(12))
-        if (quranHighlightOn()) {
-            col.addView(tajwidLegendCard(colors))
-            col.addView(spacer(12))
-        }
-        val murottalBox = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        quranMurottalBox = murottalBox
-        murottalBox.addView(buildMurottalCard(info))
-        col.addView(murottalBox)
+        col.addView(spacer(10))
+        col.addView(actionButton(
+            "Atur bacaan", R.drawable.ic_settings, colors.card, teal
+        ) { showReadingSettingsSheet() })
         col.addView(spacer(12))
 
         if (arabicAyahs.isEmpty()) {
@@ -10942,6 +10900,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 "Ikon penanda menyimpan ayat ke daftar penanda.",
             12f, muted
         ))
+        // Ruang agar ayat terakhir tidak tertutup bilah murottal.
+        col.addView(spacer(96))
         return quranFrame(scroll)
     }
 
@@ -10981,7 +10941,25 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            ).apply { setMargins(dp(16), 0, dp(16), dp(18)) }
+            ).apply { setMargins(dp(16), 0, dp(16), dp(92)) }
+        )
+        // Bilah murottal ringkas menempel bawah di atas navigasi
+        // (v2.2): putar/jeda besar, ayat dan qari sekarang, tombol
+        // rincian. Rincian lengkap di halaman sendiri.
+        val miniBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        quranMurottalBox = miniBox
+        miniBox.addView(
+            buildMurottalMiniBar(QuranData.surah(readingSurah))
+        )
+        frame.addView(
+            miniBox,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM
+            ).apply { setMargins(dp(12), 0, dp(12), dp(12)) }
         )
         return frame
     }
@@ -11885,6 +11863,298 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         return box
     }
 
+
+    /** Putar/jeda murottal utama dari bilah ringkas dan rincian. */
+    private fun toggleMurottalMain(info: SurahInfo) {
+        val isThisSurah = MurottalState.surah == info.number
+        when {
+            isThisSurah && MurottalState.playing ->
+                MurottalService.send(
+                    this,
+                    Intent(this, MurottalService::class.java)
+                        .setAction(MurottalService.ACTION_PAUSE)
+                )
+            isThisSurah && MurottalState.ayah >= 0 &&
+                !MurottalState.loading ->
+                MurottalService.send(
+                    this,
+                    Intent(this, MurottalService::class.java)
+                        .setAction(MurottalService.ACTION_RESUME)
+                )
+            else -> playMurottal(info.number, readingAyah, readingAyah, 0)
+        }
+    }
+
+    /**
+     * Bilah putar murottal ringkas di bawah layar baca (v2.2).
+     * Ayat tetap yang utama; bilah ini hanya putar/jeda besar,
+     * ayat sekarang, qari sekarang, dan pintu ke rincian.
+     */
+    private fun buildMurottalMiniBar(info: SurahInfo): View {
+        val reciter = currentReciter()
+        val isThisSurah = MurottalState.surah == info.number
+        val playing = isThisSurah && MurottalState.playing
+        val bar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundedBg(darkGreen, 22f)
+            setPadding(dp(10), dp(8), dp(10), dp(8))
+            elevation = dp(6).toFloat()
+        }
+        val playBtn = FrameLayout(this).apply {
+            background = roundedBg(gold, 999f)
+            contentDescription = Lang.tr(
+                if (playing) "Jeda murottal" else "Putar murottal"
+            )
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { toggleMurottalMain(info) }
+            addView(
+                icon(
+                    if (playing) R.drawable.ic_pause
+                    else R.drawable.ic_play,
+                    26, onGold, null
+                ),
+                FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER)
+            )
+        }
+        bar.addView(playBtn, LinearLayout.LayoutParams(dp(56), dp(56)))
+        bar.addView(View(this), LinearLayout.LayoutParams(dp(10), 1))
+        val ayahNow = ReadingLayoutLogic.miniBarAyah(
+            isThisSurah, MurottalState.ayah, readingAyah
+        )
+        val stateLabel = ReadingLayoutLogic.miniBarStateLabel(
+            isThisSurah, playing,
+            MurottalState.loading, MurottalState.paused
+        )
+        val texts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            isClickable = true
+            isFocusable = true
+            contentDescription = Lang.tr("Buka rincian murottal")
+            setOnClickListener { showScreen(Screen.MUROTTAL_DETAIL) }
+        }
+        texts.addView(text(
+            "${info.latinName} ayat $ayahNow",
+            15f, Color.WHITE, bold = true
+        ).apply {
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        })
+        texts.addView(text(
+            "${reciter.displayName} \u2022 $stateLabel",
+            12f, themed("#CFE8D8")
+        ).apply {
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        })
+        bar.addView(
+            texts,
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+        )
+        val detailBtn = text(
+            "Rincian", 13f, Color.WHITE, bold = true
+        ).apply {
+            gravity = Gravity.CENTER
+            background = roundedBg(themed("#1F5C46"), 14f)
+            minHeight = dp(48)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            contentDescription = Lang.tr("Buka rincian murottal")
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showScreen(Screen.MUROTTAL_DETAIL) }
+        }
+        bar.addView(detailBtn)
+        return bar
+    }
+
+    /**
+     * Halaman rincian murottal (v2.2): pilih qari, murottal
+     * anak-anak, tempo, ulang, sorotan kata, dan unduhan ada di
+     * sini, bukan menumpuk di atas ayat layar baca.
+     */
+    private fun buildMurottalDetail(): View {
+        val info = QuranData.surah(readingSurah)
+        val (scroll, col) = scrollColumn()
+        col.addView(screenHeader("Murottal") {
+            goBackOr(Screen.QURAN_READ)
+        })
+        col.addView(spacer(6))
+        col.addView(text(
+            "${info.latinName} \u2022 ${info.ayahCount} ayat. " +
+                "Pilih qari dan atur dengar di sini; ayat tetap " +
+                "di layar baca.",
+            12.5f, muted
+        ).apply { setPadding(dp(54), 0, 0, 0) })
+        col.addView(spacer(14))
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        murottalDetailBox = box
+        box.addView(buildMurottalCard(info))
+        col.addView(box)
+        col.addView(spacer(12))
+        col.addView(actionButton(
+            "Kembali membaca", R.drawable.ic_book, cardColor, teal
+        ) { goBackOr(Screen.QURAN_READ) })
+        return scroll
+    }
+
+    /**
+     * Lembar bawah Atur bacaan (v2.2): huruf Arab, arti tampil,
+     * warna tajwid dan legendanya, tema baca, sorotan kata.
+     * Semua pengaturan baca di satu tempat, layar baca bersih.
+     */
+    private fun showReadingSettingsSheet() {
+        val dialog = Dialog(this)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(cardColor, 28f)
+            setPadding(dp(20), dp(10), dp(20), dp(18))
+        }
+        // Pegangan lembar bawah.
+        val handle = View(this).apply {
+            background = roundedBg(themed("#D8CFBC"), 999f)
+        }
+        val handleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            addView(handle, LinearLayout.LayoutParams(dp(44), dp(5)))
+        }
+        root.addView(handleRow)
+        root.addView(spacer(12))
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        head.addView(
+            iconCircle(
+                R.drawable.ic_settings, 44, 22,
+                themed("#EAF4F2"), teal
+            ),
+            LinearLayout.LayoutParams(dp(44), dp(44))
+        )
+        head.addView(View(this), LinearLayout.LayoutParams(dp(12), 1))
+        head.addView(
+            text("Atur bacaan", 18f, ink, bold = true),
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+        )
+        val close = FrameLayout(this).apply {
+            background = roundedBg(themed("#F1E4C8"), 14f)
+            contentDescription = Lang.tr("Tutup")
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { dialog.dismiss() }
+            addView(
+                icon(R.drawable.ic_close, 20, muted, null),
+                FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
+            )
+        }
+        head.addView(close, LinearLayout.LayoutParams(dp(44), dp(44)))
+        root.addView(head)
+        root.addView(spacer(8))
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        fun refreshBody() {
+            body.removeAllViews()
+            val colors = readingColors()
+            body.addView(switchRow(
+                "Arti ayat tampil", quranShowTranslation()
+            ) { on ->
+                getSharedPreferences("qiblatku", Context.MODE_PRIVATE)
+                    .edit().putBoolean("quran_show_translation", on)
+                    .apply()
+                rebuildQuranPreservingScroll()
+            })
+            body.addView(switchRow(
+                "Warna tajwid", quranHighlightOn()
+            ) { on ->
+                readingPrefs().edit()
+                    .putBoolean("quran_tajwid_highlight", on).apply()
+                rebuildQuranPreservingScroll()
+                refreshBody()
+            })
+            if (quranHighlightOn()) {
+                body.addView(tajwidLegendCard(colors))
+                body.addView(spacer(8))
+            }
+            body.addView(switchRow(
+                "Sorotan kata saat murottal", quranWordHighlightOn()
+            ) { on ->
+                readingPrefs().edit()
+                    .putBoolean("quran_word_highlight", on).apply()
+                refreshWordHighlight()
+            })
+            body.addView(text(
+                "Kata yang sedang dibaca tersorot mengikuti " +
+                    "bacaan qari, ayatnya tetap utuh menyambung.",
+                11.5f, muted
+            ).apply { setLineSpacing(0f, 1.35f) })
+            body.addView(spacer(12))
+            val row = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            val fontBtn = compactActionButton(
+                "Huruf Arab", R.drawable.ic_plus
+            ) { showQuranArabicSizeDialog() }
+            val themeBtn = compactActionButton(
+                "Tema baca", R.drawable.ic_sun
+            ) {
+                showReadingThemeDialog {
+                    rebuildQuranPreservingScroll()
+                }
+            }
+            val lpLeft = LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+            lpLeft.setMargins(0, 0, dp(4), 0)
+            val lpRight = LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+            lpRight.setMargins(dp(4), 0, 0, 0)
+            row.addView(fontBtn, lpLeft)
+            row.addView(themeBtn, lpRight)
+            body.addView(row)
+            body.addView(spacer(10))
+            body.addView(text(
+                "Tema sekarang: ${readingTheme().name}. " +
+                    "Huruf Arab ukuran ${quranArabicSize().toInt()}.",
+                12f, muted
+            ))
+        }
+        refreshBody()
+        val scroll = ScrollView(this).apply { addView(body) }
+        root.addView(scroll)
+        scroll.post {
+            val maxH = (resources.displayMetrics.heightPixels * 0.72)
+                .toInt()
+            if (scroll.height > maxH) {
+                scroll.layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, maxH
+                )
+            }
+        }
+        dialog.setContentView(root)
+        dialog.window?.apply {
+            setBackgroundDrawable(
+                android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+            )
+            setLayout(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.WRAP_CONTENT
+            )
+            setGravity(Gravity.BOTTOM)
+            setDimAmount(0.45f)
+        }
+        dialog.show()
+    }
+
     private fun buildMurottalCard(info: SurahInfo): View {
         val reciter = currentReciter()
         val downloaded = MurottalDownloads.isDownloaded(this, reciter, info.number)
@@ -12312,7 +12582,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                     }
                     .setNegativeButton(Lang.tr("Batal"), null)
                     .show()
-                if (screen == Screen.QURAN_READ) updateMurottalInPlace(false)
+                if (screen == Screen.QURAN_READ ||
+                    screen == Screen.MUROTTAL_DETAIL) {
+                    updateMurottalInPlace(false)
+                }
             }
         }
     }
@@ -12340,7 +12613,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 }
                 runOnUiThread {
                     murottalDownloadStatus = label
-                    if (screen == Screen.QURAN_READ) {
+                    if (screen == Screen.QURAN_READ ||
+                        screen == Screen.MUROTTAL_DETAIL
+                    ) {
                         updateMurottalInPlace(false)
                     }
                 }
@@ -12350,7 +12625,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 murottalDownloadStatus = error
                     ?: "${info.latinName} selesai diunduh."
                 toast(murottalDownloadStatus ?: "")
-                if (screen == Screen.QURAN_READ) updateMurottalInPlace(false)
+                if (screen == Screen.QURAN_READ ||
+                    screen == Screen.MUROTTAL_DETAIL) {
+                    updateMurottalInPlace(false)
+                }
             }
         }
     }

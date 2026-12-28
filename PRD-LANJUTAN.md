@@ -180,6 +180,29 @@ sebelum menyatakan tahap selesai.
     kelompok pengaturan, pelajaran/halaman tajwid, surah/ayat),
     bukan tebakan tetap per layar. Dari Pemula kembali ke
     Pemula, dari Anak ke Anak, dari tajwid ke tajwid.
+15. **UI tidak menumpuk, isi utama langsung terlihat**
+    (2026-12-28, pemilik jujur: "uinya bikin pusing").
+    Fitur dipisah per halaman/lembar, bukan ditumpuk di atas
+    isi utama. Layar baca Al-Qur'an: ayat langsung terlihat,
+    kepala surah ringkas satu strip, semua pengaturan baca
+    satu tombol **Atur bacaan** membuka lembar bawah (huruf
+    Arab, arti tampil, warna tajwid dan legendanya, tema
+    baca, sorotan kata), murottal bilah putar ringkas
+    menempel bawah (putar/jeda besar, ayat dan qari sekarang,
+    tombol Rincian) dan rincian murottal halaman sendiri
+    (pilih qari, murottal anak-anak, tempo, ulang, unduh).
+    Kontrol per ayat tetap di kartu ayat. Pola sama untuk
+    layar lain: Beranda dan Pengaturan berkelompok, Belajar
+    berjudul bagian. Redesign pertama dipresentasikan sebagai
+    draf untuk dinilai pemilik, bukan diklaim premium.
+    **Widget tidak boleh kosong**: ilustrasi masjid besar per
+    ukuran widget (kecil persegi, jadwal lebar) pagi/siang/
+    sore/malam/Ramadhan, sholat berikutnya besar, jam, hitung
+    mundur, nama tempat, lima waktu pada widget jadwal,
+    tombol Kiblat emas, terbaca launcher terang/gelap.
+    Akar widget kosong v2.1.4: ilustrasi lama masjid kecil di
+    kanan dengan langit kosong lebar dan centerCrop widget
+    persegi memotong masjidnya.
 
 ### 1.3 Batasan yang tetap berlaku dan harus dinyatakan jujur
 
@@ -1156,6 +1179,25 @@ Kriteria penerimaan:
       dan tidak hilang, sorotan ayat/kata tetap jalan untuk
       qari baru, Murottal anak-anak tetap jujur suara qari
       dewasa Al-Husary.
+- [x] v2.2.0 (28 Desember 2026, redesign atas laporan
+      pemilik UI bikin pusing dan widget kosong kurang
+      menarik; draf untuk dinilai pemilik): layar baca
+      Al-Qur'an dirombak, ayat langsung terlihat, kepala
+      surah ringkas, satu tombol Atur bacaan membuka lembar
+      bawah berisi huruf Arab, arti tampil, warna tajwid dan
+      legendanya, tema baca, sorotan kata. Murottal bilah
+      putar ringkas menempel bawah di atas navigasi dengan
+      putar/jeda besar, ayat dan qari sekarang, tombol
+      Rincian; rincian murottal halaman sendiri berisi pilih
+      qari, murottal anak-anak, tempo, ulang, sorotan kata,
+      unduhan. Kontrol per ayat tetap di kartu ayat, tombol
+      kembali mengikuti riwayat termasuk dari rincian.
+      Belajar diberi judul bagian Pilih belajar; Beranda dan
+      Pengaturan sudah berkelompok dan dipertahankan.
+      Widget kecil dan jadwal berilustrasi masjid besar per
+      ukuran pagi/siang/sore/malam/Ramadhan, tipografi besar,
+      tombol Kiblat emas, pratinjau launcher diperbarui.
+      Aturan permanen 15 dicatat.
 - [ ] Repo Git lokal siap; unggahan isi teks ke repo publik
       https://github.com/patriotkusuma/qiblatku ditolak 403,
       aplikasi GitHub Muse belum diberi akses ke repo itu.

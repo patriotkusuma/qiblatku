@@ -108,22 +108,36 @@ object PrayerWidgets {
         val ramadanActive: Boolean = false
     )
 
-    /** Drawable ilustrasi widget untuk satu periode waktu hari. */
-    private fun artDrawable(period: String): Int =
-        when (V03Logic.widgetArtKey(period)) {
-            "pagi" -> R.drawable.widget_pagi
-            "siang" -> R.drawable.widget_siang
-            "sore" -> R.drawable.widget_sore
-            else -> R.drawable.widget_malam
-        }
-
-    /** Ilustrasi widget; malam Ramadhan memakai ilustrasi khusus. */
-    private fun artDrawable(data: WidgetData): Int =
-        if (data.ramadanActive && data.period == "malam") {
-            R.drawable.widget_ramadan
+    /**
+     * Ilustrasi widget per ukuran (v2.2). Akar widget terlihat
+     * kosong: ilustrasi lama masjidnya kecil di kanan dengan
+     * langit kosong lebar di kiri, dan centerCrop widget kecil
+     * persegi memotong masjidnya sehingga tersisa langit.
+     * Sekarang widget kecil memakai potongan persegi masjid
+     * besar, widget jadwal potongan lebar masjid lebih besar.
+     */
+    private fun artDrawable(data: WidgetData, small: Boolean): Int {
+        val key = ReadingLayoutLogic.widgetArtVariant(
+            data.period, data.ramadanActive, small
+        ).removeSuffix("_kecil").removeSuffix("_lebar")
+        return if (small) {
+            when (key) {
+                "pagi" -> R.drawable.widget_pagi_kecil
+                "siang" -> R.drawable.widget_siang_kecil
+                "sore" -> R.drawable.widget_sore_kecil
+                "ramadan" -> R.drawable.widget_ramadan_kecil
+                else -> R.drawable.widget_malam_kecil
+            }
         } else {
-            artDrawable(data.period)
+            when (key) {
+                "pagi" -> R.drawable.widget_pagi_lebar
+                "siang" -> R.drawable.widget_siang_lebar
+                "sore" -> R.drawable.widget_sore_lebar
+                "ramadan" -> R.drawable.widget_ramadan_lebar
+                else -> R.drawable.widget_malam_lebar
+            }
         }
+    }
 
     private fun loadData(context: Context): WidgetData {
         val prefs = context.getSharedPreferences("qiblatku", Context.MODE_PRIVATE)
@@ -241,7 +255,7 @@ object PrayerWidgets {
                         data.todayTimes[data.next.index]
                     }
                 )
-                views.setImageViewResource(R.id.widget_art, artDrawable(data))
+                views.setImageViewResource(R.id.widget_art, artDrawable(data, small = true))
                 views.setTextViewText(R.id.widget_place, data.placeName)
                 val event = data.ramadanEvent
                 views.setTextViewText(
@@ -286,7 +300,7 @@ object PrayerWidgets {
         if (data != null) {
             safely(Unit) {
                 val nextName = Lang.prayerName(data.next.index)
-                views.setImageViewResource(R.id.widget_art, artDrawable(data))
+                views.setImageViewResource(R.id.widget_art, artDrawable(data, small = false))
                 views.setTextViewText(R.id.widget_place, data.placeName)
                 val event = data.ramadanEvent
                 views.setTextViewText(
