@@ -886,3 +886,30 @@ object ReadingLayoutLogic {
         return key + if (small) "_kecil" else "_lebar"
     }
 }
+
+/**
+ * Kartu Al-Qur'an di Beranda (v2.3.1): satu kartu ringkas sesudah
+ * kartu jadwal, tidak menumpuk. Logika murni agar teruji JVM.
+ */
+object HomeQuran {
+
+    /** Surah pilihan cepat di kartu Beranda. */
+    val quickSurahs: List<Int> = listOf(1, 18, 36, 67)
+
+    /**
+     * Tujuan tombol Baca/Lanjutkan: ayat terakhir dibaca bila ada
+     * dan sah, selain itu awal Al-Fatihah. Nilai rusak dari
+     * penyimpanan tidak boleh membuat Beranda gagal dibuka.
+     */
+    fun continueTarget(lastRead: Pair<Int, Int>?): Pair<Int, Int> {
+        if (lastRead == null || lastRead.first !in 1..114) return 1 to 1
+        val ayah = lastRead.second.coerceIn(
+            1, QuranData.surah(lastRead.first).ayahCount
+        )
+        return lastRead.first to ayah
+    }
+
+    /** Ada bacaan terakhir yang bisa dilanjutkan. */
+    fun hasLastRead(lastRead: Pair<Int, Int>?): Boolean =
+        lastRead != null && lastRead.first in 1..114 && lastRead.second >= 1
+}

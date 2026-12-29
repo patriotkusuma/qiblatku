@@ -29,8 +29,12 @@ izin Beranda, catatan adzan terjadwal/berbunyi/gagal di Bantuan,
 pemberitahuan cadangan, uji adzan 1 menit, dan panduan MIUI
 (Mulai otomatis nyala, Penghemat baterai Tanpa batasan, kunci di
 aplikasi terakhir, notifikasi dan alarm tepat waktu diizinkan).
-POCO M3 masuk matriks uji keandalan adzan; hasil uji perangkat
-pemilik menunggu. Keandalan adzan penuh belum selesai buktinya.
+POCO M3 masuk matriks uji keandalan adzan. Pada 29 Desember 2026
+pemilik mengonfirmasi adzan berbunyi di jam asli saat aplikasi
+ditutup, dan menyetujui urutan tahap 2 sampai 5 (kalender
+penetapan Indonesia dan imsakiyah, hafalan dan murajaah,
+Al-Qur'an mendalam, halal dan tempat) dikerjakan berurutan
+otomatis sesudah v2.3.1 Al-Qur'an di Beranda.
 Pemilik meminta PRD ini dibuat pada 27 Desember 2026 setelah
 melihat ringkasan riset; urutan tahap di bawah adalah rekomendasi
 riset yang dapat diubah pemilik.

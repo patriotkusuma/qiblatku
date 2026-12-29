@@ -13,6 +13,12 @@ Aplikasi Android jadwal sholat, kiblat, Al-Qur'an, murottal,
 tajwid, dan masjid terdekat". Topik: `android`, `kotlin`, `rust`,
 `prayer-times`, `qibla`, `quran`.
 
+**v2.3.1** menaruh **Al-Qur'an di Beranda**: satu kartu ringkas
+sesudah kartu jadwal berisi terakhir dibaca, tombol Lanjutkan
+membaca, surah pilihan cepat Al-Fatihah, Al-Kahf, Yasin, dan
+Al-Mulk, serta ayat hari ini satu baris. Ketuk kartu membuka
+ayat terakhir dan tombol kembali pulang ke Beranda.
+
 **v2.3.0** menambah dua hal. Pertama, halaman **Tentang
 pengembang**: profil Patriot Kusuma Sejati dengan UI sendiri,
 kartu kontak yang bisa diketuk (email
@@ -161,7 +167,7 @@ otomatis dari folder `landing/`).
 
 ## Pasang APK
 
-Unduh `Qiblatku-v2.3.0-release.apk` dari GitHub Releases atau
+Unduh `Qiblatku-v2.3.1-release.apk` dari GitHub Releases atau
 tautan rilis resmi, lalu buka berkasnya di HP (izinkan instal
 dari sumber tidak dikenal bila diminta). Syarat: Android 8
 (API 26) atau lebih baru, arm64-v8a atau armeabi-v7a. APK ini

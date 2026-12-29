@@ -203,6 +203,15 @@ sebelum menyatakan tahap selesai.
     Akar widget kosong v2.1.4: ilustrasi lama masjid kecil di
     kanan dengan langit kosong lebar dan centerCrop widget
     persegi memotong masjidnya.
+16. **Al-Qur'an ada di Beranda** (2026-12-29, pemilik:
+    "Alquran di qiblatku harusnya ada di beranda"). Beranda
+    memuat satu kartu Al-Qur'an ringkas sesudah kartu jadwal:
+    terakhir dibaca (surah dan ayat), tombol Lanjutkan
+    membaca/Baca Al-Qur'an, surah pilihan cepat Al-Fatihah,
+    Al-Kahf, Yasin, Al-Mulk, dan ayat hari ini satu baris.
+    Ketuk kartu membuka ayat terakhir, tombol kembali pulang
+    ke Beranda. Beranda tetap ringkas, menu lain tidak
+    ditumpuk di kartu ini.
 
 ### 1.3 Batasan yang tetap berlaku dan harus dinyatakan jujur
 
@@ -1214,6 +1223,24 @@ Kriteria penerimaan:
       Pilihan tersimpan, unduhan per qari tidak tercampur,
       sorotan kata tetap jalan, Murottal anak-anak tetap
       jujur.
+- [x] v2.3.0 (28 Desember 2026): halaman Tentang pengembang
+      tanpa donasi dan peta panduan masjid ilustrasi dalam
+      aplikasi (rute jalan kaki/berkendara, posisi langsung,
+      sisa jarak, petunjuk belokan, deteksi keluar rute dan
+      tiba, cadangan garis lurus jujur).
+- [x] Adzan terkonfirmasi pemilik (29 Desember 2026): adzan
+      berbunyi di jam asli saat aplikasi ditutup di POCO M3.
+      Pemilik menyetujui urutan tahap 2 sampai 5 dikerjakan
+      berurutan otomatis: kalender penetapan Indonesia dan
+      imsakiyah, hafalan dan murajaah, Al-Qur'an mendalam,
+      halal dan tempat.
+- [x] v2.3.1 (29 Desember 2026, permintaan pemilik
+      Al-Qur'an di Beranda): satu kartu Al-Qur'an ringkas
+      sesudah kartu jadwal berisi terakhir dibaca, tombol
+      Lanjutkan membaca/Baca Al-Qur'an, surah pilihan cepat
+      Al-Fatihah, Al-Kahf, Yasin, Al-Mulk, dan ayat hari ini
+      satu baris. Ketuk membuka ayat terakhir, kembali ke
+      Beranda. Aturan permanen 16 dicatat.
 - [ ] Repo Git lokal siap; unggahan isi teks ke repo publik
       https://github.com/patriotkusuma/qiblatku ditolak 403,
       aplikasi GitHub Muse belum diberi akses ke repo itu.

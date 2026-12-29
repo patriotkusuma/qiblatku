@@ -1231,6 +1231,145 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         return "$next $last"
     }
 
+    /**
+     * Kartu Al-Qur'an di Beranda (v2.3.1): satu kartu ringkas
+     * sesudah kartu jadwal. Ketuk kartu/tombol melanjutkan ayat
+     * terakhir dibaca, chip surah pilihan cepat membuka surahnya,
+     * baris ayat hari ini membuka ayat itu. Semua masuk riwayat
+     * navigasi, jadi tombol kembali pulang ke Beranda.
+     */
+    private fun buildHomeQuranCard(): View {
+        val lastRead = store().quranLastRead()
+        val target = HomeQuran.continueTarget(lastRead)
+        val targetInfo = QuranData.surah(target.first)
+        val hasLast = HomeQuran.hasLastRead(lastRead)
+        val card = LinearLayout(this).apply {
+            tag = "tour_quran_home"
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(darkGreen, 22f)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            contentDescription = Lang.tr(
+                if (hasLast) {
+                    "Al-Qur'an, lanjutkan membaca ${targetInfo.latinName} " +
+                        "ayat ${target.second}"
+                } else {
+                    "Al-Qur'an, mulai membaca"
+                }
+            )
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { openQuran(target.first, target.second) }
+        }
+        // Kepala: ikon + Al-Qur'an | nama Arab surah tujuan (kanan)
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        head.addView(
+            icon(R.drawable.ic_book, 22, goldOnGreen, "Al-Qur'an"),
+            LinearLayout.LayoutParams(dp(22), dp(22))
+        )
+        head.addView(View(this), LinearLayout.LayoutParams(dp(10), 1))
+        head.addView(text("Al-Qur'an", 17f, Color.WHITE, bold = true).apply {
+            maxLines = 1
+        })
+        head.addView(
+            View(this),
+            LinearLayout.LayoutParams(0, 1, 1f)
+        )
+        head.addView(arabicText(targetInfo.arabicName, 20f, Color.WHITE))
+        card.addView(head)
+        card.addView(spacer(6))
+        card.addView(text(
+            if (hasLast) {
+                "Terakhir dibaca: ${targetInfo.latinName} ayat ${target.second}"
+            } else {
+                "114 surah dengan terjemahan Bahasa Indonesia"
+            },
+            14.5f, Color.WHITE, bold = true
+        ).apply {
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        })
+        card.addView(spacer(2))
+        card.addView(text(
+            if (hasLast) {
+                "Ketuk untuk melanjutkan dari ayat terakhir."
+            } else {
+                "Ketuk untuk mulai membaca dari Al-Fatihah."
+            },
+            12.5f, themed("#CFE8D8")
+        ).apply { maxLines = 1 })
+        card.addView(spacer(12))
+        card.addView(actionButton(
+            if (hasLast) "Lanjutkan membaca" else "Baca Al-Qur'an",
+            R.drawable.ic_book, gold, onGold
+        ) { openQuran(target.first, target.second) })
+        card.addView(spacer(10))
+        // Surah pilihan cepat: empat chip sama lebar.
+        val quick = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        for ((index, surahNo) in HomeQuran.quickSurahs.withIndex()) {
+            val info = QuranData.surah(surahNo)
+            val chip = text(info.latinName, 11.5f, Color.WHITE, bold = true).apply {
+                gravity = Gravity.CENTER
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                background = roundedBg(Color.parseColor("#33755A"), 14f)
+                setPadding(dp(4), dp(10), dp(4), dp(10))
+                contentDescription = Lang.tr("Baca ${info.latinName}")
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { openQuran(surahNo, 1) }
+            }
+            val lp = LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+            when (index) {
+                0 -> lp.setMargins(0, 0, dp(3), 0)
+                HomeQuran.quickSurahs.lastIndex ->
+                    lp.setMargins(dp(3), 0, 0, 0)
+                else -> lp.setMargins(dp(3), 0, dp(3), 0)
+            }
+            quick.addView(chip, lp)
+        }
+        card.addView(quick)
+        card.addView(spacer(8))
+        // Ayat hari ini ringkas satu baris, ketuk membuka ayatnya.
+        val (verseSurah, verseAyah) =
+            BelajarData.verseForDay(LocalDate.now().dayOfYear)
+        val verseInfo = QuranData.surah(verseSurah)
+        val verseRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(6), 0, dp(2))
+            contentDescription = Lang.tr(
+                "Ayat hari ini, QS. ${verseInfo.latinName} ayat $verseAyah"
+            )
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { openQuran(verseSurah, verseAyah) }
+        }
+        verseRow.addView(text("Ayat hari ini", 12f, goldOnGreen, bold = true).apply {
+            maxLines = 1
+        })
+        verseRow.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
+        verseRow.addView(text(
+            "QS. ${verseInfo.latinName} ayat $verseAyah",
+            12.5f, Color.WHITE
+        ).apply {
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        verseRow.addView(
+            icon(R.drawable.ic_chevron_right, 18, Color.WHITE, null),
+            LinearLayout.LayoutParams(dp(18), dp(18))
+        )
+        card.addView(verseRow)
+        return card
+    }
+
     private fun buildHome(): View {
         val (scroll, col) = scrollColumn()
 
@@ -1354,6 +1493,11 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             col.addView(spacer(12))
             col.addView(buildRamadanHomeCard())
         }
+        col.addView(spacer(12))
+
+        // Kartu Al-Qur'an (v2.3.1): langsung sesudah kartu jadwal,
+        // satu kartu ringkas, tidak menumpuk menu lain.
+        col.addView(buildHomeQuranCard())
         col.addView(spacer(12))
 
         // Tombol kiblat besar
