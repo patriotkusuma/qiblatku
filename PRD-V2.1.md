@@ -421,8 +421,16 @@ Status pengerjaan (perbarui saat berubah):
       harian opsional, data lokal ikut cadangan, hapus data
       hafalan; siap diuji di HP pemilik. Rekam-bandingkan
       belum dikerjakan, lihat kriteria 4.3.)
-- [ ] v2.6 Qur'an mendalam offline
-- [ ] v2.7 Halal dan tempat
+- [x] v2.6 Qur'an mendalam offline
+      (v2.6.0, 29 Desember 2026: cari ayat Arab/Indonesia
+      offline, mushaf 604 halaman, tafsir Jalalayn Bahasa
+      Indonesia paket unduhan per surah; siap diuji di HP
+      pemilik, lihat kriteria 4.4.)
+- [x] v2.7 Halal dan tempat
+      (v2.7.0, 30 Desember 2026: cek halal lewat tautan resmi
+      BPJPH + catatan manual lokal, tempat makan bertanda halal
+      OpenStreetMap berlabel jujur, SIMAS ditaut keluar; siap
+      diuji di HP pemilik, lihat kriteria 4.5.)
 - [ ] v3.0 Bila ramai
 - [ ] Rilis Play Store — ditunda pemilik (biaya)
 
@@ -808,12 +816,50 @@ dengan catatan jujur, mushaf per halaman berfungsi.
 
 Kriteria penerimaan:
 
-- [ ] Cari kata Arab berharakat dan gundul menemukan ayat benar.
-- [ ] Cari kata Indonesia menemukan ayat benar dan menyorotnya.
-- [ ] Tafsir ringkas bersumber dan berlisensi jelas, atau
+- [x] Cari kata Arab berharakat dan gundul menemukan ayat benar.
+      (v2.6.0: layar Cari Ayat dari daftar Al-Qur'an dan
+      Belajar; normalisasi harakat hanya untuk pencocokan,
+      termasuk dagger alif ejaan Utsmani dua bentuk, basmalah
+      kepala surah tidak dicari sebagai ayat. Hasil daftar
+      surah:ayat + potongan Arab/arti, ketuk membuka ayat,
+      batas 60 tampil dengan total cocok, pesan kosong dan
+      terlalu pendek bahasa awam. Teruji JVM di
+      V260QuranDeepTest; siap diuji di HP pemilik.)
+- [x] Cari kata Indonesia menemukan ayat benar dan menyorotnya.
+      (v2.6.0: pencarian yang sama di terjemahan Indonesia,
+      kata yang dicari disorot tebal berwarna di potongan
+      arti bila ejaannya sama persis; lencana Arti/Arab pada
+      hasil. Teruji JVM; siap diuji di HP pemilik.)
+- [x] Tafsir ringkas bersumber dan berlisensi jelas, atau
       penundaannya tercatat dengan alasan lisensi.
-- [ ] Mushaf per halaman dengan nomor halaman dan juz berfungsi.
-- [ ] Paket data dapat diunduh, diverifikasi, dan dihapus.
+      (v2.6.0: Tafsir Jalalayn Bahasa Indonesia, teks dari
+      Tanzil `id.jalalayn` dengan ketentuan tertulis hanya
+      non-komersial, diambil per surah dari spa5k/tafsir_api
+      tag persis v1.4.1 edisi `in-tafsir-jalalayn` yang bagian
+      Text licenses-nya menyatakan ketentuan yang sama.
+      Qiblatku gratis tanpa iklan/pembayaran/donasi; bila
+      dikomersialkan wajib diganti/diizinkan dulu. Sumber dan
+      ketentuan tampil ringkas di layar Tafsir dan CREDITS.md.
+      Tafsir Kemenag/Quraish Shihab dan edisi Indonesia lain
+      tanpa ketentuan tertulis tidak dipakai. Asbabun nuzul
+      dan keterangan surah belum dikerjakan.)
+- [x] Mushaf per halaman dengan nomor halaman dan juz berfungsi.
+      (v2.6.0: mode Mushaf 604 halaman Madinah dari metadata
+      Tanzil `quran-data.xml` v1.0 CC BY, nomor halaman/juz,
+      lompat halaman dan juz, halaman sebelum/berikut, ayat
+      utuh menyambung dari kanan, basmalah bukan ayat,
+      terakhir dibaca sinkron mengikuti halaman dan ketukan
+      ayat. Teruji JVM cakupan 6.236 ayat; siap diuji di HP.)
+- [x] Paket data dapat diunduh, diverifikasi, dan dihapus.
+      (v2.6.0: tafsir diunduh per surah hanya atas ketukan
+      pengguna, ukuran per surah tampil sebelum unduh
+      (3,5 KB Al-Fatihah sampai 233 KB Al-Baqarah, total
+      114 surah sekitar 3,0 MB bila semua diunduh), hasil
+      diverifikasi ukuran + SHA-256 tabel tag v1.4.1 sebelum
+      disimpan lokal, dibaca offline sesudahnya, hapus
+      unduhan per surah berkonfirmasi. Alamat utama raw
+      GitHub tag v1.4.1, cadangan GitHack tag sama; jsDelivr
+      ditolak batas ukuran paket repo itu saat diperiksa.)
 
 ---
 
@@ -878,11 +924,23 @@ tempat halal/masjid berlabel sumber, edukasi ringkas bersumber.
 
 Kriteria penerimaan:
 
-- [ ] Cek nama produk dan nomor sertifikat membuka pencarian
-      resmi BPJPH.
-- [ ] UI tidak mengklaim halal/tidak dari data sendiri.
-- [ ] Tempat halal terdekat berlabel OpenStreetMap dan tanggal.
-- [ ] Riwayat dan favorit lokal, tanpa akun.
+- [x] Cek nama produk dan nomor sertifikat membuka pencarian
+      resmi BPJPH. (v2.7.0: tombol membuka
+      https://bpjph.halal.go.id/cari/sertifikat di peramban;
+      kata kunci diisi pengguna di situs resmi itu karena
+      parameter pencarian resmi tidak terverifikasi dan API
+      resmi terbuka tidak ditemukan — tanpa scraping.)
+- [x] UI tidak mengklaim halal/tidak dari data sendiri.
+      (v2.7.0: label penentu resmi BPJPH, catatan hasil cek
+      dinyatakan catatan pengguna, tanda data peta dinyatakan
+      bukan sertifikat.)
+- [x] Tempat halal terdekat berlabel OpenStreetMap dan tanggal.
+      (v2.7.0: hanya tanda diet:halal=yes/only, atribusi dan
+      tanggal hasil tampil, saringan/favorit/panduan dalam
+      aplikasi, tautan koreksi data.)
+- [x] Riwayat dan favorit lokal, tanpa akun.
+      (v2.7.0: catatan cek + favorit produk/tempat/masjid
+      lokal, ikut cadangan; uji di HP pemilik belum terbukti.)
 
 ---
 
@@ -1102,6 +1160,48 @@ sumber tafsir sebagai gerbang v2.6.
 - [ ] Perubahan teks repo diunggah ke GitHub dan diverifikasi
       terbaca kembali; aset biner penting diunggah per folder
       bila berubah.
+
+
+---
+
+## 9A. Revisi pemilik v2.7.1 — lokasi otomatis radius satu kabupaten
+
+Pemilik meminta 30 Desember 2026: lokasi Qiblatku otomatis saja;
+bila lokasi sekarang dekat daftar tersimpan tidak usah tambah
+baru, bila belum ada tambah baru; daftar diberi radius kira-kira
+satu kabupaten supaya simpanan tidak banyak; pengguna tidak mau
+harus memencet karena terasa usaha, tombol manual boleh tetap ada.
+
+Aturan tetap:
+
+- [x] Aplikasi dibuka dan izin lokasi sudah ada: lokasi
+      diperbarui otomatis diam-diam, tanpa pencet. Titik tersimpan
+      HP hanya dipakai bila masih segar (paling lama 5 menit),
+      agar titik lama dari kota lain tidak membuat simpanan keliru.
+- [x] Radius pencocokan 20 km, kira-kira satu kabupaten/kota,
+      dijelaskan bahasa awam di dialog lokasi dan kartu lokasi.
+      Di dalam radius simpanan terdekat: simpanan itu dipakai,
+      koordinat dan nama tempat diperhalus, nama tampilan pilihan
+      pengguna dipertahankan, tidak ada simpanan baru.
+- [x] Di luar radius semua simpanan: simpanan baru otomatis
+      dengan nama tempat kecamatan/kota/provinsi dari geocoder.
+      Batas 12 simpanan; bila penuh, simpanan GPS otomatis tertua
+      yang tidak aktif diganti, lokasi pilihan manual tidak
+      dihapus diam-diam (titik dipakai tanpa menambah).
+- [x] Lokasi contoh tidak pernah dianggap cocok dan diganti
+      titik nyata pertama, contoh sisa dibersihkan, tidak menumpuk.
+- [x] Izin belum ada: diminta sekali dengan bahasa awam
+      (dialog Lokasi otomatis, Izinkan lokasi / Nanti saja),
+      tidak memaksa dan tidak diulang tiap aplikasi dibuka.
+      Izin ditolak: jadwal tetap memakai lokasi saat ini.
+- [x] Jadwal, kiblat, adzan, widget, masjid, dan makanan
+      mengikuti lokasi aktif hasil otomatis. Pembaruan otomatis
+      tidak membangun ulang layar baca Al-Qur'an dan layar lain
+      yang tidak bergantung lokasi.
+- [x] Tombol manual **Perbarui lokasi sekarang** tetap ada
+      sebagai pilihan di daftar lokasi, masjid, dan makanan.
+- [x] Uji logika radius: dekat tidak tambah, jauh tambah,
+      daftar kosong, hanya contoh, izin ditolak, daftar penuh.
 
 ---
 

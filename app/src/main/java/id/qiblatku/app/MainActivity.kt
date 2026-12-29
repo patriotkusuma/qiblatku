@@ -162,7 +162,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         DOA, DOA_DETAIL, DZIKIR, CATATAN, NOTE_EDIT, JADWAL_BULANAN,
         BELAJAR, QURAN_LIST, QURAN_READ, MUROTTAL_DETAIL, ASMAUL, HIJRI_CALENDAR,
         RAMADAN, ZAKAT, HELP, MASJID, TAJWID, TAJWID_LESSON, TAJWID_QUIZ,
-        DEVELOPER, GUIDE, IMSAKIYAH, HAFALAN, HAFALAN_SESI
+        DEVELOPER, GUIDE, IMSAKIYAH, HAFALAN, HAFALAN_SESI,
+        QURAN_SEARCH, QURAN_MUSHAF, QURAN_TAFSIR, HALAL, MAKANAN
     }
 
     private var screen = Screen.HOME
@@ -187,7 +188,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         val hafalanSesiJudul: String,
         val hafalanSesiAyat: List<Pair<Int, Int>>,
         val hafalanSesiIndex: Int,
-        val hafalanSembunyi: HafalanLogic.Sembunyi
+        val hafalanSembunyi: HafalanLogic.Sembunyi,
+        val mushafPage: Int,
+        val tafsirSurah: Int,
+        val tafsirAyah: Int
     )
 
     private val navStack = NavigationStack<NavSnapshot>()
@@ -206,7 +210,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         hafalanSesiJudul = hafalanSesiJudul,
         hafalanSesiAyat = hafalanSesiAyat,
         hafalanSesiIndex = hafalanSesiIndex,
-        hafalanSembunyi = hafalanSembunyi
+        hafalanSembunyi = hafalanSembunyi,
+        mushafPage = mushafPage,
+        tafsirSurah = tafsirSurah,
+        tafsirAyah = tafsirAyah
     )
 
     /** Catat halaman sekarang sebelum pindah di dalam layar sama. */
@@ -233,6 +240,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         hafalanSesiAyat = prev.hafalanSesiAyat
         hafalanSesiIndex = prev.hafalanSesiIndex
         hafalanSembunyi = prev.hafalanSembunyi
+        mushafPage = prev.mushafPage
+        tafsirSurah = prev.tafsirSurah
+        tafsirAyah = prev.tafsirAyah
         showScreen(prev.screen, recordHistory = false)
         if (prev.screen == Screen.QURAN_READ && prev.readingAyah > 1) {
             scrollQuranToAyahAfterLayout(prev.readingAyah)
@@ -262,8 +272,17 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     private var geocodeToken = 0
     /** Nama tampilan lokasi aktif yang dapat diubah pengguna (v0.5). */
     private var locationDisplayName = ""
-    /** GPS berikutnya disimpan sebagai lokasi baru (bukan menimpa aktif). */
-    private var gpsCreateNew = false
+    /** Pembaruan lokasi otomatis saat aplikasi dibuka sudah dicoba. */
+    private var autoLocationAttempted = false
+    /** Permintaan GPS yang sedang berjalan berasal dari pembaruan otomatis. */
+    private var gpsSilent = false
+    /** Satu permintaan GPS hanya boleh diterapkan sekali. */
+    private var gpsRequestInFlight = false
+    /**
+     * Lokasi aktif dipakai tanpa disimpan (daftar penuh oleh lokasi
+     * pilihan pengguna): baris simpanan lama tidak boleh tertimpa.
+     */
+    private var temporaryAutoLocation = false
 
     // ---- Kompas ----
     private var sensorManager: SensorManager? = null
@@ -310,6 +329,15 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     private var hafalanSesiAyat: List<Pair<Int, Int>> = emptyList()
     private var hafalanSesiIndex = 0
     private var hafalanSembunyi = HafalanLogic.Sembunyi.TAMPIL
+    // Al-Qur'an mendalam (v2.6.0): cari ayat, mushaf, tafsir.
+    private var quranSearchQuery = ""
+    private var quranSearchBox: LinearLayout? = null
+    private var quranSearchToken = 0
+    private var mushafPage = 1
+    private var tafsirSurah = 1
+    private var tafsirAyah = 1
+    private var tafsirDownloading = false
+    private var tafsirStatus: String? = null
     // Murottal v1.2: keadaan unduhan surah yang sedang dibuka.
     private var murottalDownloadStatus: String? = null
     private var murottalDownloading = false
@@ -364,6 +392,18 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     private var guideInstructionView: TextView? = null
     private var guideStatsView: TextView? = null
     private var guideLocationListener: LocationListener? = null
+    private var guideKindLabel: String? = null
+    private var guideReturnScreen = Screen.MASJID
+    // Halal dan tempat makan (v2.7.0).
+    private var foodFilter = "Semua"
+    private var foodPlaces: List<HalalLogic.FoodPlace> = emptyList()
+    private var foodStatus: String? = null
+    private var foodSearching = false
+    private var foodCacheAtMs: Long = 0
+    private var halalDraftProduct = ""
+    private var halalDraftCertificate = ""
+    private var halalDraftDate = ""
+    private var halalDraftResult = HalalLogic.HasilCek.BELUM_YAKIN
     private var asmaulQuery = ""
     private var asmaulListBox: LinearLayout? = null
     private var hijriYear = 0
@@ -476,6 +516,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         if (!isDemoLocation && !placeNameOverride && !placeNameResolved) {
             resolvePlaceNameAsync()
         }
+        // Lokasi otomatis (v2.7.1): sesudah layar pertama tampil,
+        // perbarui lokasi tanpa pengguna harus memencet apa pun.
+        handler.postDelayed({ maybeAutoUpdateLocation() }, 1200L)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -699,7 +742,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 Screen.RAMADAN, Screen.ZAKAT, Screen.MASJID,
                 Screen.TAJWID, Screen.TAJWID_LESSON,
                 Screen.TAJWID_QUIZ, Screen.GUIDE,
-                Screen.HAFALAN, Screen.HAFALAN_SESI -> Screen.HOME
+                Screen.HAFALAN, Screen.HAFALAN_SESI,
+                Screen.QURAN_SEARCH, Screen.QURAN_MUSHAF,
+                Screen.QURAN_TAFSIR, Screen.HALAL, Screen.MAKANAN -> Screen.HOME
                 Screen.HELP, Screen.DEVELOPER -> Screen.SETTINGS
                 Screen.JADWAL_BULANAN -> Screen.JADWAL
                 else -> screen
@@ -785,6 +830,11 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             Screen.TAJWID_QUIZ -> buildTajwidQuiz()
             Screen.HAFALAN -> buildHafalan()
             Screen.HAFALAN_SESI -> buildHafalanSesi()
+            Screen.QURAN_SEARCH -> buildQuranSearch()
+            Screen.QURAN_MUSHAF -> buildQuranMushaf()
+            Screen.QURAN_TAFSIR -> buildQuranTafsir()
+            Screen.HALAL -> buildHalal()
+            Screen.MAKANAN -> buildMakanan()
         }
         // Layar dzikir dan panduan perjalanan menahan layar menyala.
         if ((scr == Screen.DZIKIR && dzikirKeepScreenOn()) ||
@@ -1576,7 +1626,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             Tile(R.drawable.ic_doa, "Zakat", "#0B6B74") { showScreen(Screen.ZAKAT) },
             Tile(R.drawable.ic_book, "Belajar", "#4A6FC4") { showScreen(Screen.BELAJAR) },
             Tile(R.drawable.ic_calendar, "Kalender", "#7E5FC7") { showScreen(Screen.HIJRI_CALENDAR) },
-            Tile(R.drawable.ic_mosque, "Masjid", "#0B6B74") { showScreen(Screen.MASJID) }
+            Tile(R.drawable.ic_mosque, "Tempat", "#0B6B74") { showScreen(Screen.MASJID) }
         )
         for ((rowIndex, rowTiles) in tiles.chunked(4).withIndex()) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -2327,7 +2377,11 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     }
 
     /** Terapkan satu lokasi tersimpan sebagai lokasi aktif. */
-    private fun applyLocationEntry(entry: LocationEntry, save: Boolean = true) {
+    private fun applyLocationEntry(
+        entry: LocationEntry, save: Boolean = true,
+        temporary: Boolean = false
+    ) {
+        temporaryAutoLocation = temporary
         lat = entry.lat
         lng = entry.lng
         locationName = entry.placeName
@@ -2378,7 +2432,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         // selalu sama dengan lokasi yang sedang dipakai.
         try {
             val activeId = PersonalizationSettings(this).activeLocationId
-            if (activeId > 0) {
+            if (activeId > 0 && !temporaryAutoLocation) {
                 store().updateSavedLocation(
                     LocationEntry(
                         id = activeId,
@@ -2452,7 +2506,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                     placeNameResolved = false
                 }
                 saveLocation()
-                if (screen != Screen.SETTINGS) showScreen(screen)
+                refreshLocationScreens()
             }
         }.start()
     }
@@ -2491,6 +2545,17 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         layout.addView(text(locationTitle(), 16f, ink, bold = true))
         layout.addView(text(coordsLabel(), 12.5f, muted))
         layout.addView(text("Sumber: $locationSource", 12.5f, muted))
+        layout.addView(spacer(8))
+        layout.addView(text(
+            Lang.tr(
+                "Lokasi diperbarui otomatis saat aplikasi dibuka. " +
+                    "Daerah yang sama dalam kira-kira 20 km, sekitar " +
+                    "satu kabupaten, memakai simpanan yang sudah ada. " +
+                    "Simpanan baru hanya dibuat bila kamu jauh dari " +
+                    "semua simpanan, paling banyak 12."
+            ),
+            12.5f, muted
+        ).apply { setLineSpacing(0f, 1.35f) })
         layout.addView(spacer(10))
         layout.addView(text("Lokasi tersimpan", 13f, muted, bold = true))
         layout.addView(spacer(4))
@@ -2627,12 +2692,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             }
             return row
         }
-        layout.addView(option(R.drawable.ic_locate, "Perbarui lokasi aktif dengan GPS") {
-            gpsCreateNew = false
-            requestGps()
-        })
-        layout.addView(option(R.drawable.ic_plus, "Tambah lokasi baru dari GPS") {
-            gpsCreateNew = true
+        layout.addView(option(R.drawable.ic_locate, "Perbarui lokasi sekarang") {
             requestGps()
         })
         layout.addView(option(R.drawable.ic_edit, "Tambah lokasi manual") {
@@ -2820,10 +2880,75 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             .show()
     }
 
-    private fun requestGps() {
-        if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) !=
+    private fun hasLocationPermission(): Boolean =
+        checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
+
+    /** Segarkan hanya layar yang isinya bergantung lokasi aktif. */
+    private fun refreshLocationScreens() {
+        if (screen in setOf(
+                Screen.HOME, Screen.JADWAL, Screen.KIBLAT,
+                Screen.JADWAL_BULANAN, Screen.MASJID, Screen.MAKANAN,
+                Screen.IMSAKIYAH, Screen.RAMADAN
+            )
         ) {
+            showScreen(screen)
+        }
+    }
+
+    /**
+     * Lokasi otomatis saat aplikasi dibuka (v2.7.1). Izin sudah ada:
+     * langsung perbarui diam-diam, pengguna tidak perlu memencet.
+     * Izin belum ada: minta sekali dengan bahasa awam, tidak
+     * memaksa, dan tidak mengulang setiap aplikasi dibuka.
+     */
+    private fun maybeAutoUpdateLocation() {
+        if (autoLocationAttempted || isFinishing) return
+        autoLocationAttempted = true
+        if (hasLocationPermission()) {
+            startGps(silent = true)
+            return
+        }
+        val prefs = getSharedPreferences("qiblatku", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("auto_location_asked", false) || !guideDone()) {
+            return
+        }
+        QiblatDialogBuilder(this)
+            .setTitle(Lang.tr("Lokasi otomatis"))
+            .setMessage(
+                Lang.tr(
+                    "Qiblatku bisa menyesuaikan jadwal, kiblat, dan " +
+                        "adzan dengan tempatmu saat aplikasi dibuka, " +
+                        "tanpa kamu pencet apa pun. Lokasi hanya " +
+                        "dibaca saat aplikasi dibuka dan disimpan di " +
+                        "HP ini. Daerah yang sama dalam kira-kira " +
+                        "20 km, sekitar satu kabupaten, memakai " +
+                        "simpanan yang sudah ada, jadi daftar lokasi " +
+                        "tidak menumpuk."
+                )
+            )
+            .setPositiveButton(Lang.tr("Izinkan lokasi")) { _, _ ->
+                prefs.edit().putBoolean("auto_location_asked", true).apply()
+                requestPermissions(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    ),
+                    REQ_LOCATION
+                )
+            }
+            .setNegativeButton(Lang.tr("Nanti saja")) { _, _ ->
+                prefs.edit().putBoolean("auto_location_asked", true).apply()
+            }
+            .show()
+    }
+
+    /** Tombol manual tetap ada sebagai pilihan, bukan kewajiban. */
+    private fun requestGps() {
+        if (!hasLocationPermission()) {
+            gpsSilent = false
             requestPermissions(
                 arrayOf(
                     Manifest.permission.ACCESS_FINE_LOCATION,
@@ -2833,7 +2958,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             )
             return
         }
-        startGps()
+        startGps(silent = false)
     }
 
     override fun onRequestPermissionsResult(
@@ -2841,111 +2966,146 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_LOCATION) {
-            if (grantResults.isNotEmpty() &&
-                grantResults[0] == PackageManager.PERMISSION_GRANTED
-            ) {
-                startGps()
+            if (grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
+                startGps(silent = false)
             } else {
-                toast("Izin lokasi ditolak — aplikasi tetap jalan dengan lokasi saat ini")
+                // Izin ditolak: tidak memaksa, lokasi sekarang tetap dipakai.
+                toast(
+                    "Tidak apa-apa, jadwal tetap memakai lokasi saat ini"
+                )
             }
         }
     }
 
-    private fun startGps() {
+    private fun startGps(silent: Boolean) {
+        if (gpsRequestInFlight) return
+        gpsSilent = silent
         val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-            .filter { lm.isProviderEnabled(it) }
+        val providers = listOf(
+            LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER
+        ).filter { lm.isProviderEnabled(it) }
         if (providers.isEmpty()) {
-            toast("GPS/lokasi perangkat belum aktif")
+            if (!silent) toast("GPS/lokasi perangkat belum aktif")
             return
         }
-        toast("Mencari lokasi GPS...")
-        for (provider in providers) {
+        if (!silent) toast("Mencari lokasi GPS...")
+        // Titik tersimpan HP hanya dipakai bila masih segar; titik
+        // lama dari kota lain tidak boleh membuat simpanan keliru.
+        val fresh = providers.mapNotNull { provider ->
             try {
-                lm.getLastKnownLocation(provider)?.let { applyLocation(it); return }
+                lm.getLastKnownLocation(provider)
             } catch (_: SecurityException) {
+                null
             }
+        }.filter {
+            System.currentTimeMillis() - it.time <= 5 * 60 * 1000L
+        }.maxByOrNull { it.time }
+        if (fresh != null) {
+            applyLocation(fresh)
+            return
         }
+        gpsRequestInFlight = true
+        var requested = false
         for (provider in providers) {
             try {
                 @Suppress("DEPRECATION")
                 lm.requestSingleUpdate(provider, this, Looper.getMainLooper())
+                requested = true
             } catch (_: SecurityException) {
             }
         }
+        if (!requested) gpsRequestInFlight = false
+        // Jangan menggantung selamanya bila GPS tidak kunjung menjawab.
+        handler.postDelayed({ gpsRequestInFlight = false }, 60_000L)
     }
 
-
     /**
-     * Terapkan hasil GPS. Mode perjalanan sederhana (v0.5): bila titik
-     * GPS jauh dari lokasi aktif (lebih dari 25 km), tawarkan menyimpan
-     * sebagai lokasi baru agar lokasi lama tidak tertimpa. Tanpa
-     * pelacakan latar belakang: GPS hanya dibaca saat pengguna menekan
-     * tombolnya.
+     * Terapkan titik GPS sekarang (v2.7.1): cocokkan dengan daftar
+     * tersimpan dalam radius kira-kira 20 km (satu kabupaten).
+     * Dekat simpanan yang ada: pakai simpanan itu, tidak tambah
+     * baru. Jauh dari semua: tambah simpanan baru, atau ganti
+     * lokasi contoh/tertua agar daftar tidak menumpuk. Jadwal,
+     * kiblat, adzan, masjid, dan makanan mengikuti lokasi aktif
+     * ini karena semuanya membaca lokasi aktif yang sama.
      */
     private fun applyLocation(location: Location) {
-        val entry = LocationEntry(
-            id = 0, displayName = "", placeName = "Lokasi GPS",
-            lat = location.latitude, lng = location.longitude,
-            source = "GPS",
-            accuracyM = if (location.hasAccuracy()) location.accuracy else null,
-            placeResolved = false, placeOverride = false, note = null
-        )
-        val distanceKm = LocationLogic.haversineKm(
-            lat, lng, entry.lat, entry.lng
-        )
-        when {
-            gpsCreateNew -> {
-                gpsCreateNew = false
-                addAndActivateLocation(entry)
-                showScreen(screen)
-                toast("Lokasi GPS baru ditambahkan, mencari nama tempat...")
-                resolvePlaceNameAsync()
-            }
-            LocationLogic.isFarFromActive(lat, lng, entry.lat, entry.lng) && !isDemoLocation -> {
-                val distanceLabel = String.format(
-                    Locale("in", "ID"), "%.0f km", distanceKm
-                )
-                QiblatDialogBuilder(this)
-                    .setTitle(Lang.tr("Lokasi GPS jauh dari lokasi aktif"))
-                    .setMessage(
-                        "Titik GPS sekarang sekitar $distanceLabel dari " +
-                            "\"${locationTitle()}\". Simpan sebagai lokasi " +
-                            "baru dan pakai sekarang, atau timpa lokasi aktif?"
-                    )
-                    .setPositiveButton(Lang.tr("Simpan sebagai baru")) { _, _ ->
-                        addAndActivateLocation(entry)
-                        showScreen(screen)
-                        toast("Lokasi baru dipakai, mencari nama tempat...")
-                        resolvePlaceNameAsync()
-                    }
-                    .setNeutralButton(Lang.tr("Timpa lokasi aktif")) { _, _ ->
-                        applyLocationEntry(
-                            entry.copy(
-                                id = PersonalizationSettings(this)
-                                    .activeLocationId,
-                                displayName = locationDisplayName
-                            )
-                        )
-                        showScreen(screen)
-                        toast("Lokasi GPS dipakai, mencari nama tempat...")
-                        resolvePlaceNameAsync()
-                    }
-                    .setNegativeButton(Lang.tr("Batal"), null)
-                    .show()
-            }
-            else -> {
-                applyLocationEntry(
-                    entry.copy(
-                        id = PersonalizationSettings(this).activeLocationId,
-                        displayName = if (isDemoLocation) "" else locationDisplayName
-                    )
-                )
-                showScreen(screen)
-                toast("Lokasi GPS dipakai, mencari nama tempat...")
-                resolvePlaceNameAsync()
+        if (gpsRequestInFlight) {
+            gpsRequestInFlight = false
+            try {
+                (getSystemService(Context.LOCATION_SERVICE) as LocationManager)
+                    .removeUpdates(this)
+            } catch (_: Exception) {
             }
         }
+        val silent = gpsSilent
+        gpsSilent = false
+        val saved = try {
+            store().savedLocations()
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val activeId = PersonalizationSettings(this).activeLocationId
+        val decision = LocationLogic.decideAutoLocation(
+            saved, location.latitude, location.longitude,
+            permissionGranted = true, activeId = activeId
+        )
+        val accuracy =
+            if (location.hasAccuracy()) location.accuracy else null
+        val entry = LocationLogic.entryForAutoLocation(
+            decision, location.latitude, location.longitude, accuracy
+        )
+        when (decision.action) {
+            AutoLocationAction.KEEP_CURRENT -> return
+            AutoLocationAction.ADD_NEW -> {
+                if (entry != null) addAndActivateLocation(entry)
+            }
+            AutoLocationAction.REPLACE_DEMO -> {
+                if (entry != null) applyLocationEntry(entry)
+                // Contoh lain yang tersisa dibersihkan agar tidak menumpuk.
+                saved.filter {
+                    it.source.equals("Demo", ignoreCase = true) &&
+                        it.id != entry?.id
+                }.forEach {
+                    try {
+                        store().deleteSavedLocation(it.id)
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+            AutoLocationAction.USE_SAVED,
+            AutoLocationAction.REPLACE_OLDEST_AUTO -> {
+                if (entry != null) applyLocationEntry(entry)
+            }
+            AutoLocationAction.USE_WITHOUT_SAVING -> {
+                applyLocationEntry(
+                    LocationEntry(
+                        id = activeId, displayName = "",
+                        placeName = "Lokasi GPS",
+                        lat = location.latitude, lng = location.longitude,
+                        source = "GPS", accuracyM = accuracy,
+                        placeResolved = false, placeOverride = false,
+                        note = null
+                    ),
+                    temporary = true
+                )
+            }
+        }
+        PrayerWidgets.updateAll(this)
+        if (silent) {
+            refreshLocationScreens()
+        } else {
+            showScreen(screen)
+            toast(
+                when (decision.action) {
+                    AutoLocationAction.ADD_NEW ->
+                        "Lokasi baru disimpan, mencari nama tempat..."
+                    AutoLocationAction.USE_SAVED ->
+                        "Lokasi ${locationTitle()} dipakai"
+                    else -> "Lokasi sekarang dipakai, mencari nama tempat..."
+                }
+            )
+        }
+        if (!placeNameOverride) resolvePlaceNameAsync()
     }
 
     override fun onLocationChanged(location: Location) = applyLocation(location)
@@ -6747,8 +6907,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         }
         cardView.addView(text(
             "Aktif: ${locationTitle()} • $count lokasi tersimpan. " +
-                "Ganti lokasi langsung menghitung ulang jadwal, alarm, " +
-                "dan widget. GPS hanya dibaca saat kamu menekan tombolnya.",
+                "Lokasi diperbarui otomatis saat aplikasi dibuka; " +
+                "daerah yang sama dalam kira-kira 20 km memakai " +
+                "simpanan yang sudah ada, jadi daftar tidak menumpuk. " +
+                "Jadwal, adzan, dan widget mengikuti lokasi aktif.",
             12f, muted
         ))
         cardView.addView(spacer(10))
@@ -8964,6 +9126,12 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             R.drawable.ic_book, "Al-Qur'an", lastReadLabel,
             "#DFF3E4", greenText
         ) { showScreen(Screen.QURAN_LIST) })
+        col.addView(spacer(10))
+        col.addView(belajarMenuRow(
+            R.drawable.ic_search, "Cari Ayat, Mushaf & Tafsir",
+            "Cari kata, baca per halaman mushaf, tafsir Jalalayn",
+            "#EAF4F2", teal
+        ) { showScreen(Screen.QURAN_SEARCH) })
         col.addView(spacer(10))
         col.addView(belajarMenuRow(
             R.drawable.ic_star, "Asmaul Husna",
@@ -11495,6 +11663,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             col.addView(spacer(4))
         }
 
+        col.addView(quranDeepStrip())
+        col.addView(spacer(12))
         col.addView(searchBox("Cari surah, arti, atau nomor...", quranQuery) { query ->
             quranQuery = query
             refreshQuranList()
@@ -11573,6 +11743,755 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         )
         row.addView(arabicText(info.arabicName, 19f, greenText))
         return row
+    }
+
+    // =====================================================================
+    // Al-Qur'an mendalam offline (v2.6.0): cari ayat, mushaf per
+    // halaman, tafsir Jalalayn Bahasa Indonesia paket unduhan.
+    // Pencarian dan mushaf sepenuhnya offline dari teks yang sudah
+    // ada. Tafsir diunduh per surah hanya atas ketukan pengguna,
+    // ukuran tampil sebelum unduh, tersimpan lokal, dapat dihapus,
+    // dan sesudah itu dibaca tanpa internet. Sumber dan ketentuan
+    // tafsir dicatat di QuranDeepLogic dan CREDITS.md.
+    // =====================================================================
+
+    /** Strip tiga tombol sama lebar di daftar Al-Qur'an. */
+    private fun quranDeepStrip(): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val tombol = listOf(
+            Triple("Cari ayat", R.drawable.ic_search) {
+                showScreen(Screen.QURAN_SEARCH)
+            },
+            Triple("Mushaf", R.drawable.ic_book) {
+                val terakhir = store().quranLastRead()
+                if (terakhir != null) {
+                    mushafPage = QuranDeepLogic.halamanDariAyat(
+                        terakhir.first, terakhir.second
+                    )
+                }
+                showScreen(Screen.QURAN_MUSHAF)
+            },
+            Triple("Tafsir", R.drawable.ic_notes) {
+                val terakhir = store().quranLastRead()
+                if (terakhir != null) {
+                    tafsirSurah = terakhir.first
+                    tafsirAyah = terakhir.second
+                }
+                showScreen(Screen.QURAN_TAFSIR)
+            }
+        )
+        tombol.forEachIndexed { index, (label, ikon, aksi) ->
+            val btn = compactActionButton(label, ikon) { aksi() }
+            val lp = LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+            lp.setMargins(
+                if (index == 0) 0 else dp(4), 0,
+                if (index == tombol.lastIndex) 0 else dp(4), 0
+            )
+            row.addView(btn, lp)
+        }
+        return row
+    }
+
+    private fun buildQuranSearch(): View {
+        val (scroll, col) = scrollColumn()
+        col.addView(screenHeader("Cari Ayat") { goBackOr(Screen.QURAN_LIST) })
+        col.addView(spacer(6))
+        col.addView(text(
+            "Cari kata di arti Bahasa Indonesia atau teks Arab. " +
+                "Teks Arab boleh tanpa harakat. Pencarian berjalan " +
+                "di HP ini saja, tanpa internet.",
+            12.5f, muted
+        ).apply {
+            setPadding(dp(54), 0, 0, 0)
+            setLineSpacing(0f, 1.35f)
+        })
+        col.addView(spacer(12))
+        col.addView(searchBox(
+            "Mis. sabar, bertakwa, atau الرحمن",
+            quranSearchQuery
+        ) { query ->
+            quranSearchQuery = query
+            val token = ++quranSearchToken
+            quranSearchBox?.postDelayed({
+                if (token == quranSearchToken &&
+                    screen == Screen.QURAN_SEARCH
+                ) {
+                    refreshQuranSearch()
+                }
+            }, 250)
+        })
+        col.addView(spacer(12))
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        quranSearchBox = box
+        col.addView(box)
+        refreshQuranSearch()
+        return scroll
+    }
+
+    private fun refreshQuranSearch() {
+        val box = quranSearchBox ?: return
+        box.removeAllViews()
+        val kata = quranSearchQuery.trim()
+        if (kata.isEmpty()) {
+            box.addView(text(
+                "Ketik kata yang ingin dicari, lalu ketuk hasilnya " +
+                    "untuk membuka ayat itu.",
+                13f, muted
+            ).apply {
+                gravity = Gravity.CENTER
+                setLineSpacing(0f, 1.4f)
+            })
+            return
+        }
+        val pencarian = QuranDeepLogic.cariAyat(
+            kata, quranArabic(), quranTranslation()
+        )
+        if (pencarian.terlaluPendek) {
+            box.addView(text(
+                "Kata pencariannya masih terlalu pendek. " +
+                    "Ketik minimal 3 huruf.",
+                13f, muted
+            ).apply { gravity = Gravity.CENTER })
+            return
+        }
+        if (pencarian.totalCocok == 0) {
+            box.addView(text(
+                "Tidak ditemukan ayat dengan kata \"$kata\". " +
+                    "Coba kata lain, atau periksa ejaannya.",
+                13f, muted
+            ).apply {
+                gravity = Gravity.CENTER
+                setLineSpacing(0f, 1.4f)
+            })
+            return
+        }
+        box.addView(text(
+            if (pencarian.totalCocok > pencarian.hasil.size) {
+                "Ditemukan ${pencarian.totalCocok} ayat, " +
+                    "menampilkan ${pencarian.hasil.size} pertama. " +
+                    "Tambah kata agar hasilnya lebih sedikit."
+            } else {
+                "Ditemukan ${pencarian.totalCocok} ayat."
+            },
+            12.5f, muted, bold = true
+        ))
+        box.addView(spacer(10))
+        for (hasil in pencarian.hasil) {
+            box.addView(quranSearchResultCard(hasil, kata))
+            box.addView(spacer(8))
+        }
+    }
+
+    private fun quranSearchResultCard(
+        hasil: QuranDeepLogic.HasilCari, kata: String
+    ): View {
+        val info = QuranData.surah(hasil.surah)
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(cardColor, 18f)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            contentDescription =
+                "${info.latinName} ayat ${hasil.ayat}"
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { openQuran(hasil.surah, hasil.ayat) }
+        }
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        head.addView(
+            text(
+                "${info.latinName} ${hasil.surah}:${hasil.ayat}",
+                14.5f, teal, bold = true
+            ),
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+        )
+        head.addView(text(
+            when {
+                hasil.cocokArti && hasil.cocokArab -> "Arti & Arab"
+                hasil.cocokArab -> "Teks Arab"
+                else -> "Arti"
+            },
+            11.5f, muted, bold = true
+        ))
+        card.addView(head)
+        if (hasil.potonganArab.isNotEmpty()) {
+            card.addView(spacer(4))
+            card.addView(arabicText(hasil.potonganArab, 20f))
+        }
+        if (hasil.potonganArti.isNotEmpty()) {
+            card.addView(spacer(6))
+            val artiView = text(hasil.potonganArti, 13f, ink).apply {
+                setLineSpacing(0f, 1.4f)
+            }
+            // Sorot kata yang dicari di potongan arti, bila
+            // ejaannya sama persis dengan teks terjemahan.
+            val idx = hasil.potonganArti.indexOf(kata, ignoreCase = true)
+            if (idx >= 0) {
+                val span = android.text.SpannableString(
+                    hasil.potonganArti
+                )
+                span.setSpan(
+                    android.text.style.ForegroundColorSpan(teal),
+                    idx, idx + kata.length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                span.setSpan(
+                    android.text.style.StyleSpan(Typeface.BOLD),
+                    idx, idx + kata.length,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                artiView.text = span
+            }
+            card.addView(artiView)
+        }
+        return card
+    }
+
+    private fun buildQuranMushaf(): View {
+        val isi = QuranDeepLogic.isiHalaman(mushafPage)
+        mushafPage = isi.halaman
+        val colors = readingColors()
+        val (scroll, col) = scrollColumn()
+        scroll.setBackgroundColor(colors.bg)
+        col.addView(screenHeader("Mushaf") { goBackOr(Screen.QURAN_LIST) })
+        col.addView(spacer(6))
+        col.addView(text(
+            "Baca per halaman seperti mushaf cetak Madinah, " +
+                "604 halaman. Ketuk ayat untuk membukanya di " +
+                "layar baca biasa.",
+            12.5f, colors.muted
+        ).apply {
+            setPadding(dp(54), 0, 0, 0)
+            setLineSpacing(0f, 1.35f)
+        })
+        col.addView(spacer(12))
+
+        val awal = isi.ayat.first()
+        val akhir = isi.ayat.last()
+        val strip = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = roundedBg(
+                if (readingTheme().id == "bawaan") darkGreen
+                else colors.accent, 20f
+            )
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+        }
+        val stripTexts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        stripTexts.addView(text(
+            "Halaman ${isi.halaman} dari 604",
+            17f, Color.WHITE, bold = true
+        ))
+        stripTexts.addView(text(
+            "Juz ${isi.juz} • ${QuranData.surah(awal.first).latinName} " +
+                "ayat ${awal.second} sampai " +
+                "${QuranData.surah(akhir.first).latinName} " +
+                "ayat ${akhir.second}",
+            12f, themed("#CFE8D8")
+        ).apply { setLineSpacing(0f, 1.35f) })
+        strip.addView(
+            stripTexts,
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+        )
+        strip.addView(text(
+            isi.halaman.toString(), 22f, Color.WHITE, bold = true
+        ).apply { gravity = Gravity.CENTER })
+        col.addView(strip)
+        col.addView(spacer(10))
+
+        val lompatRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val lompatHalaman = compactActionButton(
+            "Lompat halaman", R.drawable.ic_search
+        ) { showMushafPageDialog() }
+        val lompatJuz = compactActionButton(
+            "Lompat juz", R.drawable.ic_list_music
+        ) { showMushafJuzDialog() }
+        val lpLeft = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        lpLeft.setMargins(0, 0, dp(4), 0)
+        val lpRight = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        lpRight.setMargins(dp(4), 0, 0, 0)
+        lompatRow.addView(lompatHalaman, lpLeft)
+        lompatRow.addView(lompatJuz, lpRight)
+        col.addView(lompatRow)
+        col.addView(spacer(12))
+
+        // Isi halaman: ayat utuh menyambung dari kanan, basmalah
+        // kepala surah tanpa nomor, penanda ayat kecil di akhir.
+        val halamanCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(colors.card, 22f)
+            setPadding(dp(18), dp(14), dp(18), dp(16))
+        }
+        var surahSebelumnya = -1
+        for ((surah, ayat) in isi.ayat) {
+            val info = QuranData.surah(surah)
+            if (surah != surahSebelumnya && ayat == 1) {
+                if (surahSebelumnya != -1) halamanCard.addView(spacer(10))
+                halamanCard.addView(arabicText(
+                    info.arabicName, 22f, colors.accent
+                ))
+                halamanCard.addView(text(
+                    "Surah ${info.latinName} • ${info.ayahCount} ayat",
+                    11.5f, colors.muted, bold = true
+                ).apply { gravity = Gravity.CENTER })
+                if (QuranData.hasBasmalahHeader(surah)) {
+                    halamanCard.addView(arabicText(
+                        QuranData.BASMALAH, 20f, colors.ink
+                    ))
+                    halamanCard.addView(text(
+                        "Basmalah pembuka surah, bukan ayat",
+                        11f, colors.muted
+                    ).apply { gravity = Gravity.CENTER })
+                } else if (surah == 9) {
+                    halamanCard.addView(text(
+                        "Surah ini dimulai tanpa basmalah",
+                        11f, colors.muted
+                    ).apply { gravity = Gravity.CENTER })
+                }
+                halamanCard.addView(spacer(6))
+            }
+            surahSebelumnya = surah
+            val teksArab = QuranData.displayAyahText(
+                surah, ayat,
+                quranArabic()[surah]?.getOrNull(ayat - 1).orEmpty()
+            )
+            val ayatView = arabicText(
+                teksArab, quranArabicSize(), colors.ink
+            )
+            ayatView.contentDescription =
+                "${info.latinName} ayat $ayat, ketuk untuk membuka"
+            ayatView.isClickable = true
+            ayatView.isFocusable = true
+            ayatView.setOnClickListener {
+                store().setQuranLastRead(surah, ayat)
+                openQuran(surah, ayat)
+            }
+            halamanCard.addView(ayatView)
+            halamanCard.addView(text(
+                "$surah:$ayat", 11.5f, colors.accent, bold = true
+            ).apply { gravity = Gravity.CENTER })
+            halamanCard.addView(spacer(8))
+        }
+        col.addView(halamanCard)
+        col.addView(spacer(12))
+
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val prevBtn = compactActionButton(
+            "Sebelumnya", R.drawable.ic_chevron_left
+        ) {
+            if (mushafPage > 1) {
+                pushHistory()
+                mushafPage--
+                simpanTerakhirDariMushaf()
+                showScreen(Screen.QURAN_MUSHAF, recordHistory = false)
+            }
+        }
+        val nextBtn = compactActionButton(
+            "Berikutnya", R.drawable.ic_chevron_right
+        ) {
+            if (mushafPage < QuranDeepLogic.TOTAL_HALAMAN) {
+                pushHistory()
+                mushafPage++
+                simpanTerakhirDariMushaf()
+                showScreen(Screen.QURAN_MUSHAF, recordHistory = false)
+            }
+        }
+        val nlpLeft = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        nlpLeft.setMargins(0, 0, dp(4), 0)
+        val nlpRight = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        nlpRight.setMargins(dp(4), 0, 0, 0)
+        nav.addView(prevBtn, nlpLeft)
+        nav.addView(nextBtn, nlpRight)
+        col.addView(nav)
+        col.addView(spacer(10))
+        col.addView(text(
+            "Nomor halaman dan juz mengikuti mushaf Madinah. " +
+                "Terakhir dibaca ikut berpindah mengikuti halaman " +
+                "yang dibuka.",
+            12f, colors.muted
+        ).apply { setLineSpacing(0f, 1.35f) })
+        return scroll
+    }
+
+    /** Penanda terakhir dibaca mengikuti awal halaman mushaf. */
+    private fun simpanTerakhirDariMushaf() {
+        val awal = QuranDeepLogic.isiHalaman(mushafPage).ayat.first()
+        store().setQuranLastRead(awal.first, awal.second)
+    }
+
+    private fun showMushafPageDialog() {
+        var masukan = mushafPage.toString()
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(numberInput("Nomor halaman (1 sampai 604)", masukan, false) {
+                masukan = it
+            })
+        }
+        QiblatDialogBuilder(this)
+            .setTitle(Lang.tr("Lompat halaman"))
+            .setView(layout)
+            .setPositiveButton(Lang.tr("Buka")) { _, _ ->
+                val halaman = masukan.trim().toIntOrNull()
+                if (halaman == null || halaman !in 1..604) {
+                    toast("Nomor halaman harus 1 sampai 604")
+                } else {
+                    pushHistory()
+                    mushafPage = halaman
+                    simpanTerakhirDariMushaf()
+                    showScreen(Screen.QURAN_MUSHAF, recordHistory = false)
+                }
+            }
+            .setNegativeButton(Lang.tr("Batal"), null)
+            .show()
+    }
+
+    private fun showMushafJuzDialog() {
+        val labels = (1..30).map { juz ->
+            val awal = QuranDeepLogic.AWAL_JUZ[juz - 1]
+            "Juz $juz — ${QuranData.surah(awal.first).latinName} " +
+                "ayat ${awal.second}"
+        }.toTypedArray()
+        val sekarang = QuranDeepLogic.isiHalaman(mushafPage).juz
+        QiblatDialogBuilder(this)
+            .setTitle(Lang.tr("Lompat juz"))
+            .setSingleChoiceItems(labels, sekarang - 1) { dialog, which ->
+                dialog.dismiss()
+                pushHistory()
+                mushafPage = QuranDeepLogic.halamanAwalJuz(which + 1)
+                simpanTerakhirDariMushaf()
+                showScreen(Screen.QURAN_MUSHAF, recordHistory = false)
+            }
+            .setNegativeButton(Lang.tr("Batal"), null)
+            .show()
+    }
+
+    // ---- Tafsir: berkas lokal per surah di penyimpanan aplikasi ----
+
+    private fun tafsirFile(surah: Int): File {
+        val dir = File(filesDir, "tafsir-jalalayn-id")
+        if (!dir.exists()) dir.mkdirs()
+        return File(dir, "surah-$surah.json")
+    }
+
+    /** Tafsir surah yang sudah terunduh dan utuh, atau null. */
+    private fun tafsirTerunduh(surah: Int): List<QuranDeepLogic.AyatTafsir>? {
+        val file = tafsirFile(surah)
+        if (!file.exists()) return null
+        return try {
+            val data = file.readBytes()
+            if (!QuranDeepLogic.tafsirUtuh(surah, data)) return null
+            QuranDeepLogic.parseTafsir(
+                data.toString(Charsets.UTF_8), surah
+            ).ifEmpty { null }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun unduhTafsir(surah: Int) {
+        if (tafsirDownloading) return
+        tafsirDownloading = true
+        tafsirStatus = "Mengunduh tafsir " +
+            "${QuranData.surah(surah).latinName}..."
+        showScreen(Screen.QURAN_TAFSIR, recordHistory = false)
+        Thread {
+            var berhasil = false
+            for (url in QuranDeepLogic.urlTafsir(surah)) {
+                try {
+                    val connection = java.net.URL(url).openConnection()
+                        as java.net.HttpURLConnection
+                    connection.connectTimeout = 15000
+                    connection.readTimeout = 30000
+                    connection.setRequestProperty(
+                        "User-Agent",
+                        "Qiblatku/${appVersionName()} " +
+                            "(+https://patriotkusuma.github.io/qiblatku/)"
+                    )
+                    val data = connection.inputStream.use { it.readBytes() }
+                    connection.disconnect()
+                    if (QuranDeepLogic.tafsirUtuh(surah, data) &&
+                        QuranDeepLogic.parseTafsir(
+                            data.toString(Charsets.UTF_8), surah
+                        ).isNotEmpty()
+                    ) {
+                        val file = tafsirFile(surah)
+                        val sementara = File(file.parentFile, file.name + ".tmp")
+                        sementara.writeBytes(data)
+                        if (file.exists()) file.delete()
+                        berhasil = sementara.renameTo(file)
+                        if (berhasil) break
+                    }
+                } catch (_: Exception) {
+                    // Coba alamat cadangan berikutnya.
+                }
+            }
+            runOnUiThread {
+                tafsirDownloading = false
+                tafsirStatus = if (berhasil) {
+                    "Tafsir ${QuranData.surah(surah).latinName} " +
+                        "tersimpan. Sekarang bisa dibaca tanpa internet."
+                } else {
+                    "Unduhan belum berhasil. Periksa internet, " +
+                        "lalu coba lagi."
+                }
+                if (screen == Screen.QURAN_TAFSIR) {
+                    showScreen(Screen.QURAN_TAFSIR, recordHistory = false)
+                }
+            }
+        }.start()
+    }
+
+    private fun buildQuranTafsir(): View {
+        val info = QuranData.surah(tafsirSurah)
+        tafsirAyah = tafsirAyah.coerceIn(1, info.ayahCount)
+        val (scroll, col) = scrollColumn()
+        col.addView(screenHeader("Tafsir") { goBackOr(Screen.QURAN_LIST) })
+        col.addView(spacer(6))
+        col.addView(text(
+            "Tafsir Jalalayn Bahasa Indonesia, penjelasan ringkas " +
+                "per ayat karya Imam Jalaluddin al-Mahalli dan " +
+                "Imam Jalaluddin as-Suyuti.",
+            12.5f, muted
+        ).apply {
+            setPadding(dp(54), 0, 0, 0)
+            setLineSpacing(0f, 1.35f)
+        })
+        col.addView(spacer(12))
+
+        // Pemilih surah: sebelum | nama surah | berikut (simetris).
+        val pilihRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val prevSurah = compactActionButton(
+            "Surah sebelum", R.drawable.ic_chevron_left
+        ) {
+            if (tafsirSurah > 1) {
+                pushHistory()
+                tafsirSurah--
+                tafsirAyah = 1
+                tafsirStatus = null
+                showScreen(Screen.QURAN_TAFSIR, recordHistory = false)
+            }
+        }
+        val nextSurah = compactActionButton(
+            "Surah berikut", R.drawable.ic_chevron_right
+        ) {
+            if (tafsirSurah < 114) {
+                pushHistory()
+                tafsirSurah++
+                tafsirAyah = 1
+                tafsirStatus = null
+                showScreen(Screen.QURAN_TAFSIR, recordHistory = false)
+            }
+        }
+        val plpLeft = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        plpLeft.setMargins(0, 0, dp(4), 0)
+        val plpRight = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        plpRight.setMargins(dp(4), 0, 0, 0)
+        pilihRow.addView(prevSurah, plpLeft)
+        pilihRow.addView(nextSurah, plpRight)
+        col.addView(pilihRow)
+        col.addView(spacer(10))
+        col.addView(actionButton(
+            "Pilih surah: ${info.latinName} (${info.number})",
+            R.drawable.ic_list_music, cardColor, teal
+        ) { showTafsirSurahDialog() })
+        col.addView(spacer(12))
+
+        val terunduh = tafsirTerunduh(tafsirSurah)
+        if (terunduh == null) {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = roundedBg(cardColor, 22f)
+                setPadding(dp(18), dp(16), dp(18), dp(16))
+            }
+            card.addView(sectionHeader(
+                R.drawable.ic_download,
+                "Tafsir ${info.latinName} belum diunduh"
+            ))
+            card.addView(spacer(8))
+            card.addView(text(
+                "Unduh sekali sebesar " +
+                    "${QuranDeepLogic.labelUkuran(QuranDeepLogic.ukuranTafsir(tafsirSurah))} " +
+                    "untuk ${info.ayahCount} ayat surah ini. " +
+                    "Sesudah itu tafsirnya bisa dibaca tanpa " +
+                    "internet dan dapat dihapus kapan saja. " +
+                    "Unduhan memakai kuota internet.",
+                13f, ink
+            ).apply { setLineSpacing(0f, 1.4f) })
+            card.addView(spacer(12))
+            card.addView(actionButton(
+                if (tafsirDownloading) "Sedang mengunduh..."
+                else "Unduh tafsir ${info.latinName} " +
+                    "(${QuranDeepLogic.labelUkuran(QuranDeepLogic.ukuranTafsir(tafsirSurah))})",
+                R.drawable.ic_download, tealBg, Color.WHITE
+            ) { unduhTafsir(tafsirSurah) })
+            col.addView(card)
+        } else {
+            col.addView(text(
+                "Tafsir ${info.latinName} sudah tersimpan di HP " +
+                    "ini (${QuranDeepLogic.labelUkuran(QuranDeepLogic.ukuranTafsir(tafsirSurah))}). " +
+                    "Bisa dibaca tanpa internet.",
+                12.5f, muted, bold = true
+            ).apply { setLineSpacing(0f, 1.35f) })
+            col.addView(spacer(10))
+            val byAyah = terunduh.associateBy { it.ayat }
+            for (ayat in 1..info.ayahCount) {
+                val tafsir = byAyah[ayat] ?: continue
+                col.addView(tafsirAyahCard(info, ayat, tafsir.teks))
+                col.addView(spacer(10))
+            }
+            col.addView(actionButton(
+                "Hapus unduhan tafsir ${info.latinName}",
+                R.drawable.ic_trash, themed("#F7E3E3"),
+                themed("#9B2C2C")
+            ) { confirmHapusTafsir(info) })
+            col.addView(spacer(10))
+        }
+        tafsirStatus?.let { status ->
+            col.addView(text(status, 12.5f, teal, bold = true).apply {
+                setLineSpacing(0f, 1.35f)
+            })
+            col.addView(spacer(10))
+        }
+        col.addView(text(
+            "Sumber teks: Tanzil (tanzil.net), Tafsir Jalalayn " +
+                "Bahasa Indonesia. Ketentuan sumbernya: hanya " +
+                "untuk penggunaan non-komersial; Qiblatku gratis " +
+                "tanpa iklan dan pembayaran. Tafsir ini penjelasan " +
+                "ringkas, bukan fatwa; untuk pendalaman, belajar " +
+                "dengan guru tetap terbaik.",
+            12f, muted
+        ).apply { setLineSpacing(0f, 1.4f) })
+        return scroll
+    }
+
+    private fun tafsirAyahCard(
+        info: SurahInfo, ayat: Int, teksTafsir: String
+    ): View {
+        val terpilih = ayat == tafsirAyah
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(
+                if (terpilih) themed("#FFF8E6") else cardColor, 20f
+            )
+            setPadding(dp(18), dp(14), dp(18), dp(16))
+        }
+        card.addView(text(
+            "${info.latinName} ${info.number}:$ayat",
+            13f, teal, bold = true
+        ))
+        val teksArab = QuranData.displayAyahText(
+            info.number, ayat,
+            quranArabic()[info.number]?.getOrNull(ayat - 1).orEmpty()
+        )
+        if (ayat == 1 && QuranData.hasBasmalahHeader(info.number)) {
+            card.addView(spacer(4))
+            card.addView(arabicText(QuranData.BASMALAH, 20f))
+            card.addView(text(
+                "Basmalah pembuka surah, bukan ayat", 11f, muted
+            ).apply { gravity = Gravity.CENTER })
+        }
+        if (teksArab.isNotEmpty()) {
+            card.addView(spacer(4))
+            card.addView(arabicText(teksArab, quranArabicSize()))
+        }
+        val arti = quranTranslation()[info.number]
+            ?.getOrNull(ayat - 1).orEmpty()
+        if (arti.isNotEmpty()) {
+            card.addView(spacer(6))
+            card.addView(text(arti, 13f, muted).apply {
+                setLineSpacing(0f, 1.4f)
+            })
+        }
+        card.addView(spacer(8))
+        card.addView(text("Tafsirnya", 12.5f, teal, bold = true))
+        card.addView(spacer(4))
+        card.addView(text(teksTafsir, 14f, ink).apply {
+            setLineSpacing(0f, 1.5f)
+        })
+        card.addView(spacer(8))
+        card.addView(text(
+            "Ketuk untuk membuka ayat ini di layar baca",
+            11.5f, muted
+        ))
+        card.isClickable = true
+        card.isFocusable = true
+        card.contentDescription = "Tafsir ${info.latinName} ayat $ayat"
+        card.setOnClickListener { openQuran(info.number, ayat) }
+        return card
+    }
+
+    private fun showTafsirSurahDialog() {
+        val labels = QuranData.SURAHS.map {
+            "${it.number}. ${it.latinName} (${it.ayahCount} ayat)"
+        }.toTypedArray()
+        QiblatDialogBuilder(this)
+            .setTitle(Lang.tr("Pilih surah"))
+            .setSingleChoiceItems(labels, tafsirSurah - 1) { dialog, which ->
+                dialog.dismiss()
+                pushHistory()
+                tafsirSurah = which + 1
+                tafsirAyah = 1
+                tafsirStatus = null
+                showScreen(Screen.QURAN_TAFSIR, recordHistory = false)
+            }
+            .setNegativeButton(Lang.tr("Batal"), null)
+            .show()
+    }
+
+    private fun confirmHapusTafsir(info: SurahInfo) {
+        QiblatDialogBuilder(this)
+            .setTitle(Lang.tr("Hapus unduhan tafsir?"))
+            .setMessage(
+                "Tafsir ${info.latinName} yang tersimpan di HP ini " +
+                    "akan dihapus. Ayat dan artinya tetap ada, dan " +
+                    "tafsirnya bisa diunduh lagi kapan saja."
+            )
+            .setPositiveButton(Lang.tr("Hapus")) { _, _ ->
+                try {
+                    tafsirFile(info.number).delete()
+                } catch (_: Exception) {
+                }
+                tafsirStatus =
+                    "Unduhan tafsir ${info.latinName} sudah dihapus."
+                showScreen(Screen.QURAN_TAFSIR, recordHistory = false)
+            }
+            .setNegativeButton(Lang.tr("Batal"), null)
+            .show()
     }
 
     /** Jumlah ayat per halaman pembaca, agar surah panjang tetap ringan. */
@@ -12120,6 +13039,24 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         headRow.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
         headRow.addView(stopBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
         headRow.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
+        val tafsirBtn = FrameLayout(this).apply {
+            background = roundedBg(themed("#EAF4F2"), 14f)
+            contentDescription = "Tafsir ayat $ayah"
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                tafsirSurah = info.number
+                tafsirAyah = ayah
+                tafsirStatus = null
+                showScreen(Screen.QURAN_TAFSIR)
+            }
+            addView(
+                icon(R.drawable.ic_notes, 20, teal, null),
+                FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
+            )
+        }
+        headRow.addView(tafsirBtn, LinearLayout.LayoutParams(dp(44), dp(44)))
+        headRow.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
         val pinBtn = FrameLayout(this).apply {
             background = roundedBg(
                 if (bookmarked) themed("#FFF3D6")
@@ -12308,7 +13245,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     private fun buildMasjid(): View {
         val (scroll, col) = scrollColumn()
         col.addView(screenHeader("Masjid Terdekat") { goBackOr(Screen.HOME) })
-        col.addView(spacer(8))
+        col.addView(spacer(10))
+        col.addView(tempatTabs(Screen.MASJID))
+        col.addView(spacer(12))
         col.addView(text(
             "Cari masjid dan musholla di sekitar lokasimu.",
             13.5f, muted
@@ -12362,7 +13301,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         col.addView(text("Tampilkan", 13f, muted, bold = true))
         col.addView(spacer(6))
         col.addView(mosqueChipRow(
-            listOf("Semua", "Masjid", "Musholla"), mosqueFilter
+            listOf("Semua", "Masjid", "Musholla", "Favorit"), mosqueFilter
         ) { label ->
             mosqueFilter = label
             showScreen(Screen.MASJID)
@@ -12424,7 +13363,12 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             }
         }
 
-        val visible = MosqueLogic.filterPlaces(mosquePlaces, mosqueFilter)
+        val visible = if (mosqueFilter == "Favorit") {
+            val favs = mosqueFavorites()
+            mosquePlaces.filter { it.id in favs }
+        } else {
+            MosqueLogic.filterPlaces(mosquePlaces, mosqueFilter)
+        }
         if (visible.isNotEmpty()) {
             col.addView(spacer(16))
             col.addView(mosqueSchematicMap(visible))
@@ -12456,10 +13400,27 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
 
         col.addView(spacer(10))
         col.addView(text(MosqueLogic.ATTRIBUTION, 12f, muted, bold = true))
+        if (mosqueCacheAtMs > 0) {
+            col.addView(text(
+                "Hasil diambil " + tanggalJam(mosqueCacheAtMs) + ".",
+                12f, muted
+            ))
+        }
         col.addView(text(
             "Nama dan alamat bisa belum lengkap di sebagian daerah.",
             12f, muted
         ))
+        col.addView(spacer(12))
+        col.addView(compactActionButton(
+            "Direktori masjid resmi SIMAS", R.drawable.ic_globe
+        ) { openExternalUrl(HalalLogic.SIMAS_URL) })
+        col.addView(spacer(6))
+        col.addView(text(
+            "SIMAS adalah direktori masjid dan musholla resmi " +
+                "Kementerian Agama. Tombol ini membuka situsnya " +
+                "di peramban HP-mu.",
+            12f, muted
+        ).apply { setLineSpacing(0f, 1.35f) })
         return scroll
     }
 
@@ -12616,6 +13577,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     // =====================================================================
 
     private fun openGuide(place: MosqueLogic.Place) {
+        guideKindLabel = null
+        guideReturnScreen = Screen.MASJID
         if (guidePlace?.id != place.id) {
             guideRoute = null
             guideRoads = emptyList()
@@ -12679,15 +13642,16 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             setBackgroundColor(cream)
             setPadding(dp(pagePad), dp(14), dp(pagePad), dp(16))
         }
-        root.addView(screenHeader("Panduan ke masjid") {
-            goBackOr(Screen.MASJID)
+        root.addView(screenHeader("Panduan perjalanan") {
+            goBackOr(guideReturnScreen)
         })
         root.addView(spacer(6))
-        val kindLabel = if (place.kind == MosqueLogic.Kind.MUSHOLLA) {
-            "Musholla"
-        } else {
-            "Masjid"
-        }
+        val kindLabel = guideKindLabel
+            ?: if (place.kind == MosqueLogic.Kind.MUSHOLLA) {
+                "Musholla"
+            } else {
+                "Masjid"
+            }
         root.addView(text(place.displayName, 17f, ink, bold = true))
         root.addView(text(
             "$kindLabel • ${MosqueLogic.formatDistance(place.distanceM)} " +
@@ -12873,7 +13837,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             val doneBtn = compactActionButton(
                 "Selesai", R.drawable.ic_check
             ) {
-                goBackOr(Screen.MASJID)
+                goBackOr(guideReturnScreen)
             }
             val buttons = listOf(followBtn, recalcBtn, doneBtn)
             buttons.forEachIndexed { index, button ->
@@ -13112,7 +14076,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         }
     }
 
-    private fun showMosqueSavedLocationDialog() {
+    private fun showMosqueSavedLocationDialog(target: Screen = Screen.MASJID) {
         val locations = try {
             store().savedLocations()
         } catch (_: Exception) {
@@ -13132,7 +14096,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 mosqueCenterLat = entry.lat
                 mosqueCenterLng = entry.lng
                 mosqueCenterLabel = labels[which]
-                showScreen(Screen.MASJID)
+                showScreen(target)
             }
             .setNegativeButton(Lang.tr("Batal"), null)
             .show()
@@ -13240,6 +14204,810 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                     }
                 }
                 if (screen == Screen.MASJID) showScreen(Screen.MASJID)
+            }
+        }
+    }
+
+    // =====================================================================
+    // Halal dan tempat makan (v2.7.0)
+    //
+    // Cek sertifikat hanya lewat tautan resmi BPJPH; aplikasi tidak
+    // menentukan halal/tidak. Catatan hasil cek adalah catatan
+    // manual pengguna di HP ini dan ikut cadangan. Tempat makan
+    // dari OpenStreetMap hanya yang bertanda jelas halal di data
+    // peta, berlabel jujur bukan sertifikat.
+    // =====================================================================
+
+    /** Tiga tab sama lebar: Masjid, Makanan, Cek Halal. */
+    private fun tempatTabs(active: Screen): View {
+        val labels = listOf(
+            "Masjid" to Screen.MASJID,
+            "Makanan" to Screen.MAKANAN,
+            "Cek Halal" to Screen.HALAL
+        )
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        labels.forEachIndexed { index, (label, target) ->
+            val lp = LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+            if (index > 0) lp.setMargins(dp(6), 0, 0, 0)
+            row.addView(
+                mosqueChip(label, target == active) {
+                    if (target != active) {
+                        showScreen(target, recordHistory = false)
+                    }
+                }, lp
+            )
+        }
+        return row
+    }
+
+    private fun tanggalJam(millis: Long): String =
+        java.text.SimpleDateFormat(
+            "d MMMM yyyy HH:mm", Locale("in", "ID")
+        ).format(java.util.Date(millis))
+
+    private fun tanggalPanjang(iso: String): String = try {
+        val date = java.time.LocalDate.parse(iso)
+        date.format(
+            java.time.format.DateTimeFormatter.ofPattern(
+                "d MMMM yyyy", Locale("in", "ID")
+            )
+        )
+    } catch (_: Exception) {
+        iso
+    }
+
+    private fun halalNotes(): MutableList<HalalLogic.HalalNote> =
+        HalalLogic.parseNotes(
+            mosquePrefs().getString("halal_notes", "") ?: ""
+        ).toMutableList()
+
+    private fun saveHalalNotes(notes: List<HalalLogic.HalalNote>) {
+        mosquePrefs().edit()
+            .putString("halal_notes", HalalLogic.serializeNotes(notes))
+            .apply()
+    }
+
+    private fun halalInput(
+        hint: String, initial: String, onChange: (String) -> Unit
+    ): View {
+        val input = EditText(this).apply {
+            setText(initial)
+            setSelection(text.length)
+            this.hint = Lang.tr(hint)
+            textSize = 15f
+            setTextColor(ink)
+            setHintTextColor(muted)
+            background = roundedBg(cardColor, 16f)
+            inputType = InputType.TYPE_CLASS_TEXT
+            maxLines = 1
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            minimumHeight = dp(52)
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(
+                    s: CharSequence?, a: Int, b: Int, c: Int
+                ) {}
+                override fun onTextChanged(
+                    s: CharSequence?, a: Int, b: Int, c: Int
+                ) {}
+                override fun afterTextChanged(s: Editable?) {
+                    onChange(s?.toString() ?: "")
+                }
+            })
+        }
+        return input
+    }
+
+    private fun halalCard(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = roundedBg(cardColor, 20f)
+        setPadding(dp(16), dp(14), dp(16), dp(14))
+    }
+
+    private fun buildHalal(): View {
+        val (scroll, col) = scrollColumn()
+        col.addView(screenHeader("Cek Halal") { goBackOr(Screen.HOME) })
+        col.addView(spacer(10))
+        col.addView(tempatTabs(Screen.HALAL))
+        col.addView(spacer(12))
+
+        val intro = halalCard()
+        intro.addView(sectionHeader(
+            R.drawable.ic_shield, "Yang menentukan resmi: BPJPH"
+        ))
+        intro.addView(spacer(6))
+        intro.addView(text(
+            "Qiblatku tidak menentukan produk halal atau tidak. " +
+                "Hasil resmi ada di situs BPJPH, lembaga pemerintah " +
+                "yang menerbitkan sertifikat halal. Tombol di bawah " +
+                "membuka halaman pencarian resminya di peramban " +
+                "HP-mu, gratis dan tanpa akun.",
+            13.5f, ink
+        ).apply { setLineSpacing(0f, 1.4f) })
+        intro.addView(spacer(12))
+        intro.addView(actionButton(
+            "Buka situs resmi BPJPH", R.drawable.ic_globe,
+            tealBg, Color.WHITE
+        ) { openExternalUrl(HalalLogic.BPJPH_SEARCH_URL) })
+        intro.addView(spacer(6))
+        intro.addView(text(
+            "Alamat resminya: bpjph.halal.go.id/cari/sertifikat",
+            12f, muted
+        ))
+        col.addView(intro)
+        col.addView(spacer(12))
+
+        val steps = halalCard()
+        steps.addView(sectionHeader(
+            R.drawable.ic_list_music, "Cara memeriksa di situs BPJPH"
+        ))
+        val langkah = listOf(
+            "Lihat kemasan: nomor sertifikat tercetak di dekat " +
+                "logo Halal Indonesia. Catat juga nama produk dan " +
+                "nama produsennya.",
+            "Di situs BPJPH, isi kolom Nomor Sertifikat bila ada. " +
+                "Kalau tidak ada, isi Nama Produk dan Pelaku Usaha.",
+            "Tekan Cari, lalu cocokkan hasilnya: nama produk, " +
+                "produsen, dan nomor sertifikat harus sama persis " +
+                "dengan kemasan.",
+            "Kalau tidak ditemukan atau tidak cocok, jangan " +
+                "langsung menyimpulkan. Tanyakan ke penjual atau " +
+                "produsennya, atau periksa lagi ejaan namanya."
+        )
+        langkah.forEachIndexed { index, isi ->
+            steps.addView(spacer(10))
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.TOP
+            }
+            row.addView(
+                text(
+                    "${index + 1}", 14f, Color.WHITE, bold = true
+                ).apply {
+                    gravity = Gravity.CENTER
+                    background = roundedBg(tealBg, 14f)
+                },
+                LinearLayout.LayoutParams(dp(28), dp(28))
+            )
+            row.addView(View(this), LinearLayout.LayoutParams(dp(10), 1))
+            row.addView(
+                text(isi, 13.5f, ink).apply {
+                    setLineSpacing(0f, 1.4f)
+                },
+                LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                )
+            )
+            steps.addView(row)
+        }
+        col.addView(steps)
+        col.addView(spacer(12))
+
+        val edu = halalCard()
+        edu.addView(sectionHeader(
+            R.drawable.ic_info, "Membaca label dan wajib halal"
+        ))
+        edu.addView(spacer(6))
+        edu.addView(text(
+            "Label halal resmi memuat logo Halal Indonesia dan " +
+                "nomor sertifikat atau nomor registrasi. Logo saja " +
+                "belum cukup; nomornya yang bisa diperiksa. " +
+                "Kewajiban sertifikat halal berjalan bertahap: " +
+                "makanan dan minuman usaha menengah dan besar " +
+                "sudah wajib sejak 18 Oktober 2024, sedangkan " +
+                "usaha mikro dan kecil sampai 17 Oktober 2028. " +
+                "Jadi produk usaha kecil yang belum bersertifikat " +
+                "belum tentu tidak halal.",
+            13.5f, ink
+        ).apply { setLineSpacing(0f, 1.4f) })
+        edu.addView(spacer(6))
+        edu.addView(text(
+            "Sumber: BPJPH (bpjph.halal.go.id), dicek " +
+                "30 Desember 2026.",
+            12f, muted
+        ))
+        col.addView(edu)
+        col.addView(spacer(16))
+
+        col.addView(sectionHeader(
+            R.drawable.ic_notes, "Catat hasil cekmu"
+        ))
+        col.addView(spacer(6))
+        col.addView(text(
+            "Sesudah memeriksa di situs BPJPH, catat hasilnya di " +
+                "sini supaya tidak perlu memeriksa ulang. Catatan " +
+                "ini tulisanmu sendiri, tersimpan hanya di HP ini " +
+                "dan ikut cadangan Qiblatku.",
+            13f, muted
+        ).apply { setLineSpacing(0f, 1.35f) })
+        col.addView(spacer(10))
+        if (halalDraftDate.isBlank()) {
+            halalDraftDate = java.time.LocalDate.now().toString()
+        }
+        col.addView(halalInput(
+            "Nama produk, contoh: Keripik Pisang",
+            halalDraftProduct
+        ) { halalDraftProduct = it })
+        col.addView(spacer(8))
+        col.addView(halalInput(
+            "Nomor sertifikat (boleh kosong)",
+            halalDraftCertificate
+        ) { halalDraftCertificate = it })
+        col.addView(spacer(8))
+        col.addView(halalInput(
+            "Tanggal cek, contoh: 2026-12-30",
+            halalDraftDate
+        ) { halalDraftDate = it })
+        col.addView(spacer(10))
+        col.addView(text(
+            "Hasil menurut situs BPJPH", 13f, muted, bold = true
+        ))
+        col.addView(spacer(6))
+        val hasilLabels = listOf(
+            "Cocok" to HalalLogic.HasilCek.DITEMUKAN_COCOK,
+            "Tidak ada" to HalalLogic.HasilCek.TIDAK_DITEMUKAN,
+            "Belum yakin" to HalalLogic.HasilCek.BELUM_YAKIN
+        )
+        val hasilRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        hasilLabels.forEachIndexed { index, (label, hasil) ->
+            val lp = LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+            if (index > 0) lp.setMargins(dp(6), 0, 0, 0)
+            hasilRow.addView(
+                mosqueChip(label, halalDraftResult == hasil) {
+                    halalDraftResult = hasil
+                    showScreen(Screen.HALAL)
+                }, lp
+            )
+        }
+        col.addView(hasilRow)
+        col.addView(spacer(12))
+        col.addView(actionButton(
+            "Simpan catatan", R.drawable.ic_check, tealBg, Color.WHITE
+        ) {
+            val error = HalalLogic.validateNote(
+                halalDraftProduct, halalDraftDate
+            )
+            if (error != null) {
+                toast(error)
+            } else {
+                val notes = halalNotes()
+                notes.add(
+                    HalalLogic.HalalNote(
+                        id = System.currentTimeMillis(),
+                        product = halalDraftProduct.trim(),
+                        certificate = HalalLogic.normalizeCertificate(
+                            halalDraftCertificate
+                        ),
+                        checkedDate = halalDraftDate.trim(),
+                        result = halalDraftResult,
+                        favorite = false
+                    )
+                )
+                saveHalalNotes(notes)
+                halalDraftProduct = ""
+                halalDraftCertificate = ""
+                toast("Catatan hasil cek disimpan")
+                showScreen(Screen.HALAL)
+            }
+        })
+
+        val notes = HalalLogic.sortNotes(halalNotes())
+        col.addView(spacer(18))
+        col.addView(text(
+            if (notes.isEmpty()) "Catatanmu" else
+                "Catatanmu (${notes.size})",
+            17f, ink, bold = true
+        ))
+        col.addView(spacer(8))
+        if (notes.isEmpty()) {
+            col.addView(text(
+                "Belum ada catatan. Periksa produk di situs BPJPH, " +
+                    "lalu catat hasilnya di atas.",
+                13.5f, muted
+            ).apply { setLineSpacing(0f, 1.35f) })
+        } else {
+            for (note in notes) {
+                col.addView(halalNoteCard(note))
+                col.addView(spacer(10))
+            }
+        }
+        col.addView(spacer(4))
+        col.addView(text(
+            "Catatan di atas adalah hasil pemeriksaanmu sendiri " +
+                "di situs resmi BPJPH, bukan penentuan dari " +
+                "Qiblatku. Bila ragu, periksa lagi di situs resminya.",
+            12f, muted
+        ).apply { setLineSpacing(0f, 1.35f) })
+        return scroll
+    }
+
+    private fun halalNoteCard(note: HalalLogic.HalalNote): View {
+        val card = halalCard()
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        head.addView(
+            text(note.product, 16f, ink, bold = true),
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+        )
+        val star = FrameLayout(this).apply {
+            background = roundedBg(
+                if (note.favorite) themed("#FFF3D6")
+                else themed("#F1E4C8"), 14f
+            )
+            contentDescription = if (note.favorite) {
+                "Hapus dari favorit"
+            } else {
+                "Simpan ke favorit"
+            }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                val notes = halalNotes()
+                val idx = notes.indexOfFirst { it.id == note.id }
+                if (idx >= 0) {
+                    notes[idx] = note.copy(favorite = !note.favorite)
+                    saveHalalNotes(notes)
+                }
+                toast(
+                    if (note.favorite) "Dihapus dari favorit"
+                    else "Disimpan ke favorit"
+                )
+                showScreen(Screen.HALAL)
+            }
+            addView(
+                icon(
+                    R.drawable.ic_star, 20,
+                    if (note.favorite) themed("#9A6B12") else muted, null
+                ),
+                FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
+            )
+        }
+        head.addView(star, LinearLayout.LayoutParams(dp(44), dp(44)))
+        card.addView(head)
+        if (note.certificate.isNotBlank()) {
+            card.addView(spacer(3))
+            card.addView(text(
+                "Nomor sertifikat: ${note.certificate}", 13f, muted
+            ))
+        }
+        card.addView(spacer(3))
+        card.addView(text(
+            "Dicek ${tanggalPanjang(note.checkedDate)} • " +
+                "menurut catatanmu: ${note.result.label} " +
+                "di situs BPJPH",
+            13.5f, teal, bold = true
+        ).apply { setLineSpacing(0f, 1.35f) })
+        card.addView(spacer(10))
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val againBtn = compactActionButton(
+            "Cek lagi di BPJPH", R.drawable.ic_globe
+        ) { openExternalUrl(HalalLogic.BPJPH_SEARCH_URL) }
+        val deleteBtn = compactActionButton(
+            "Hapus", R.drawable.ic_trash
+        ) {
+            QiblatDialogBuilder(this)
+                .setTitle(Lang.tr("Hapus catatan ini?"))
+                .setMessage(
+                    "Catatan \"${note.product}\" akan dihapus " +
+                        "dari HP ini."
+                )
+                .setPositiveButton(Lang.tr("Hapus")) { _, _ ->
+                    saveHalalNotes(
+                        halalNotes().filter { it.id != note.id }
+                    )
+                    toast("Catatan dihapus")
+                    showScreen(Screen.HALAL)
+                }
+                .setNegativeButton(Lang.tr("Batal"), null)
+                .show()
+        }
+        val llp = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        llp.setMargins(0, 0, dp(4), 0)
+        val rlp = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        rlp.setMargins(dp(4), 0, 0, 0)
+        row.addView(againBtn, llp)
+        row.addView(deleteBtn, rlp)
+        card.addView(row)
+        return card
+    }
+
+    // ---- Tempat makan bertanda halal di data peta ----
+
+    private fun foodFavorites(): MutableSet<String> =
+        mosquePrefs().getStringSet("food_favorites", emptySet())
+            ?.toMutableSet() ?: mutableSetOf()
+
+    private fun buildMakanan(): View {
+        val (scroll, col) = scrollColumn()
+        col.addView(screenHeader("Makanan Terdekat") {
+            goBackOr(Screen.HOME)
+        })
+        col.addView(spacer(10))
+        col.addView(tempatTabs(Screen.MAKANAN))
+        col.addView(spacer(12))
+        col.addView(text(
+            "Tempat makan di sekitar yang di data peta bertanda " +
+                "halal. Tanda itu dari data peta komunitas, bukan " +
+                "sertifikat halal. Untuk memastikan, periksa " +
+                "sertifikatnya di situs resmi BPJPH.",
+            13.5f, muted
+        ).apply { setLineSpacing(0f, 1.35f) })
+        col.addView(spacer(12))
+
+        val centerLabel = mosqueCenterLabel ?: locationTitle()
+        val locationCard = halalCard()
+        locationCard.addView(text("Mencari dari", 12.5f, muted, bold = true))
+        locationCard.addView(spacer(2))
+        locationCard.addView(text(centerLabel, 16f, ink, bold = true))
+        locationCard.addView(spacer(10))
+        val locRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val gpsBtn = compactActionButton("GPS sekarang", R.drawable.ic_locate) {
+            mosqueCenterLat = null
+            mosqueCenterLng = null
+            mosqueCenterLabel = null
+            requestGps()
+            toast("Lokasi GPS diperbarui, lalu ketuk Cari tempat makan")
+            showScreen(Screen.MAKANAN)
+        }
+        val savedBtn = compactActionButton(
+            "Lokasi tersimpan", R.drawable.ic_map_pin
+        ) { showMosqueSavedLocationDialog(Screen.MAKANAN) }
+        val llp = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        llp.setMargins(0, 0, dp(4), 0)
+        val rlp = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        rlp.setMargins(dp(4), 0, 0, 0)
+        locRow.addView(gpsBtn, llp)
+        locRow.addView(savedBtn, rlp)
+        locationCard.addView(locRow)
+        col.addView(locationCard)
+        col.addView(spacer(12))
+
+        col.addView(text("Jarak pencarian", 13f, muted, bold = true))
+        col.addView(spacer(6))
+        col.addView(mosqueChipRow(
+            listOf("1 km", "2 km", "5 km", "10 km", "20 km"),
+            "${mosqueRadiusM / 1000} km"
+        ) { label ->
+            mosqueRadiusM = label.removeSuffix(" km").toInt() * 1000
+            showScreen(Screen.MAKANAN)
+        })
+        col.addView(spacer(12))
+        col.addView(text("Tampilkan", 13f, muted, bold = true))
+        col.addView(spacer(6))
+        col.addView(mosqueChipRow(
+            listOf("Semua", "Makan", "Kafe", "Favorit"), foodFilter
+        ) { label ->
+            foodFilter = label
+            showScreen(Screen.MAKANAN)
+        })
+        col.addView(spacer(14))
+        col.addView(compactActionButton(
+            if (foodSearching) "Mencari..." else "Cari tempat makan",
+            R.drawable.ic_search
+        ) {
+            if (!foodSearching) confirmFoodSearch()
+        })
+        col.addView(spacer(8))
+        col.addView(text(
+            "Lokasimu hanya dipakai saat kamu menekan tombol cari.",
+            12f, muted
+        ).apply { setLineSpacing(0f, 1.35f) })
+
+        foodStatus?.let { status ->
+            col.addView(spacer(12))
+            col.addView(text(status, 13.5f, ink).apply {
+                setLineSpacing(0f, 1.35f)
+                background = roundedBg(themed("#FFF8E6"), 16f)
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+            })
+            if (!foodSearching) {
+                col.addView(spacer(10))
+                col.addView(compactActionButton(
+                    "Coba lagi", R.drawable.ic_reset
+                ) { confirmFoodSearch() })
+            }
+        }
+
+        val favorites = foodFavorites()
+        val visible = HalalLogic.filterFood(
+            foodPlaces, foodFilter, favorites
+        )
+        if (visible.isNotEmpty()) {
+            col.addView(spacer(16))
+            col.addView(text(
+                "${visible.size} tempat terdekat", 17f, ink, bold = true
+            ))
+            col.addView(spacer(8))
+            for (place in visible) {
+                col.addView(foodPlaceCard(place, place.id in favorites))
+                col.addView(spacer(10))
+            }
+        } else if (!foodSearching && foodCacheAtMs > 0 &&
+            foodStatus == null
+        ) {
+            col.addView(spacer(16))
+            col.addView(text(
+                "Belum ada hasil untuk saringan ini. Coba tampilkan " +
+                    "Semua, atau perbesar jarak pencarian lalu cari lagi.",
+                13.5f, muted
+            ).apply { setLineSpacing(0f, 1.35f) })
+        }
+
+        col.addView(spacer(10))
+        col.addView(text(HalalLogic.ATTRIBUTION, 12f, muted, bold = true))
+        if (foodCacheAtMs > 0) {
+            col.addView(text(
+                "Hasil diambil " + tanggalJam(foodCacheAtMs) + ".",
+                12f, muted
+            ))
+        }
+        col.addView(text(
+            "Belum semua tempat tercatat di data peta, dan tanda " +
+                "halal di data peta bukan sertifikat halal.",
+            12f, muted
+        ).apply { setLineSpacing(0f, 1.35f) })
+        col.addView(spacer(12))
+        col.addView(compactActionButton(
+            "Periksa sertifikat di BPJPH", R.drawable.ic_shield
+        ) { showScreen(Screen.HALAL) })
+        return scroll
+    }
+
+    private fun foodPlaceCard(
+        place: HalalLogic.FoodPlace, favorite: Boolean
+    ): View {
+        val card = halalCard()
+        card.isClickable = true
+        card.isFocusable = true
+        card.contentDescription = place.displayName
+        card.setOnClickListener { showFoodDetail(place) }
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        head.addView(
+            text(place.displayName, 16f, ink, bold = true),
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+        )
+        val star = FrameLayout(this).apply {
+            background = roundedBg(
+                if (favorite) themed("#FFF3D6") else themed("#F1E4C8"),
+                14f
+            )
+            contentDescription = if (favorite) {
+                "Hapus dari favorit"
+            } else {
+                "Simpan ke favorit"
+            }
+            isClickable = true
+            isFocusable = true
+            setOnClickListener {
+                val favorites = foodFavorites()
+                if (favorite) favorites.remove(place.id)
+                else favorites.add(place.id)
+                mosquePrefs().edit()
+                    .putStringSet("food_favorites", favorites).apply()
+                toast(
+                    if (favorite) "Dihapus dari favorit"
+                    else "Disimpan ke favorit"
+                )
+                showScreen(Screen.MAKANAN)
+            }
+            addView(
+                icon(
+                    R.drawable.ic_star, 20,
+                    if (favorite) themed("#9A6B12") else muted, null
+                ),
+                FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
+            )
+        }
+        head.addView(star, LinearLayout.LayoutParams(dp(44), dp(44)))
+        card.addView(head)
+        card.addView(spacer(4))
+        card.addView(text(
+            "${place.kindLabel} • " +
+                "${MosqueLogic.formatDistance(place.distanceM)} " +
+                "ke arah ${MosqueLogic.cardinal(place.bearingDeg)}",
+            13.5f, teal, bold = true
+        ))
+        if (place.address.isNotBlank()) {
+            card.addView(spacer(3))
+            card.addView(text(place.address, 13f, muted))
+        }
+        card.addView(spacer(6))
+        card.addView(text(
+            "Bertanda halal di data peta — bukan sertifikat halal.",
+            12.5f, muted
+        ).apply { setLineSpacing(0f, 1.35f) })
+        card.addView(spacer(10))
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val routeBtn = compactActionButton(
+            "Panduan ke sini", R.drawable.ic_navigation
+        ) { openFoodGuide(place) }
+        val detailBtn = compactActionButton("Rincian", R.drawable.ic_info) {
+            showFoodDetail(place)
+        }
+        val llp = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        llp.setMargins(0, 0, dp(4), 0)
+        val rlp = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        rlp.setMargins(dp(4), 0, 0, 0)
+        row.addView(routeBtn, llp)
+        row.addView(detailBtn, rlp)
+        card.addView(row)
+        return card
+    }
+
+    private fun showFoodDetail(place: HalalLogic.FoodPlace) {
+        val message = buildString {
+            append(place.kindLabel)
+            append(" • ")
+            append(MosqueLogic.formatDistance(place.distanceM))
+            append(" ke arah ")
+            append(MosqueLogic.cardinal(place.bearingDeg))
+            if (place.address.isNotBlank()) {
+                append("\n\nAlamat di data peta: ")
+                append(place.address)
+            }
+            append(
+                "\n\nTempat ini bertanda halal di data peta " +
+                    "OpenStreetMap. Itu bukan sertifikat halal; " +
+                    "untuk memastikan, tanyakan sertifikatnya " +
+                    "atau periksa di situs resmi BPJPH."
+            )
+        }
+        QiblatDialogBuilder(this)
+            .setTitle(place.displayName)
+            .setMessage(message)
+            .setPositiveButton(Lang.tr("Panduan ke sini")) { _, _ ->
+                openFoodGuide(place)
+            }
+            .setNeutralButton(Lang.tr("Koreksi data peta")) { _, _ ->
+                openExternalUrl(HalalLogic.osmPlaceUrl(place.id))
+            }
+            .setNegativeButton(Lang.tr("Tutup"), null)
+            .show()
+    }
+
+    private fun openFoodGuide(place: HalalLogic.FoodPlace) {
+        val asPlace = MosqueLogic.Place(
+            id = place.id,
+            name = place.displayName,
+            kind = MosqueLogic.Kind.MASJID,
+            lat = place.lat,
+            lng = place.lng,
+            address = place.address,
+            distanceM = place.distanceM,
+            bearingDeg = place.bearingDeg
+        )
+        openGuide(asPlace)
+        guideKindLabel = place.kindLabel
+        guideReturnScreen = Screen.MAKANAN
+        // openGuide sudah berpindah layar; gambar ulang agar label
+        // jenis tempatnya benar sejak awal.
+        showScreen(Screen.GUIDE, recordHistory = false)
+    }
+
+    private fun confirmFoodSearch() {
+        if (mosquePrefs().getBoolean("food_privacy_ok", false)) {
+            runFoodSearch()
+            return
+        }
+        QiblatDialogBuilder(this)
+            .setTitle(Lang.tr("Sebelum mencari"))
+            .setMessage(
+                "Untuk mencari tempat makan terdekat, lokasimu " +
+                    "dipakai sekali saat kamu menekan tombol cari. " +
+                    "Qiblatku tidak mengikuti lokasimu di latar " +
+                    "belakang."
+            )
+            .setPositiveButton(Lang.tr("Cari sekarang")) { _, _ ->
+                mosquePrefs().edit()
+                    .putBoolean("food_privacy_ok", true).apply()
+                runFoodSearch()
+            }
+            .setNegativeButton(Lang.tr("Nanti saja"), null)
+            .show()
+    }
+
+    private fun runFoodSearch() {
+        val centerLat = mosqueCenterLat ?: lat
+        val centerLng = mosqueCenterLng ?: lng
+        val centerLabel = mosqueCenterLabel ?: locationTitle()
+        val radius = mosqueRadiusM
+        foodSearching = true
+        foodStatus =
+            "Mencari tempat makan bertanda halal di sekitar " +
+                "$centerLabel..."
+        showScreen(Screen.MAKANAN)
+        kotlin.concurrent.thread(name = "makanan-search") {
+            val result = if (MurottalDownloads.isOnline(this)) {
+                FoodSearch.search(centerLat, centerLng, radius)
+            } else {
+                FoodSearch.Result.Failure
+            }
+            runOnUiThread {
+                foodSearching = false
+                when (result) {
+                    is FoodSearch.Result.Success -> {
+                        foodPlaces = result.places
+                        foodCacheAtMs = System.currentTimeMillis()
+                        if (result.places.isNotEmpty()) {
+                            FoodSearch.saveCache(
+                                filesDir,
+                                HalalLogic.FoodCache(
+                                    foodCacheAtMs, centerLat, centerLng,
+                                    radius, centerLabel, result.places
+                                )
+                            )
+                        }
+                        foodStatus = if (result.places.isEmpty()) {
+                            "Belum ada tempat makan bertanda halal " +
+                                "di data peta dalam " +
+                                "${radius / 1000} km dari " +
+                                "$centerLabel. Itu bukan berarti " +
+                                "tidak ada tempat halal di sana; " +
+                                "data petanya saja yang belum " +
+                                "mencatat. Coba perbesar jarak."
+                        } else {
+                            null
+                        }
+                    }
+                    is FoodSearch.Result.Failure -> {
+                        val cache = FoodSearch.loadCache(filesDir)
+                        val cacheNear = cache != null &&
+                            LocationLogic.haversineKm(
+                                centerLat, centerLng,
+                                cache.centerLat, cache.centerLng
+                            ) < 2.0 && cache.places.isNotEmpty()
+                        if (cache != null && cacheNear) {
+                            foodPlaces = cache.places
+                            foodCacheAtMs = cache.fetchedAtMs
+                            foodStatus =
+                                "Belum bisa mengambil data terbaru. " +
+                                    "Ini hasil pencarian terakhir " +
+                                    "dari ${cache.centerLabel} pada " +
+                                    tanggalJam(cache.fetchedAtMs) + "."
+                        } else {
+                            foodPlaces = emptyList()
+                            foodStatus =
+                                "Belum bisa mencari sekarang. " +
+                                    "Periksa internetmu, lalu ketuk " +
+                                    "Coba lagi."
+                        }
+                    }
+                }
+                if (screen == Screen.MAKANAN) showScreen(Screen.MAKANAN)
             }
         }
     }
@@ -16697,7 +18465,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             Muhammad Siddiq Al-Minshawi, dan Maher Al-Muaiqly,
             melalui MP3Quran.net.
 
-            Data masjid: OpenStreetMap (ODbL).
+            Data masjid dan tempat makan: OpenStreetMap (ODbL).
+            Cek sertifikat halal: situs resmi BPJPH.
+            Direktori masjid: SIMAS Kementerian Agama.
 
             Tajwid: Tuhfatul Athfal (al-Jamzuri) dan
             Muqaddimah al-Jazariyyah (Ibn al-Jazari).
@@ -16721,7 +18491,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             Screen.DOA_DETAIL -> showScreen(Screen.DOA, recordHistory = false)
             Screen.NOTE_EDIT -> showScreen(Screen.CATATAN, recordHistory = false)
             Screen.DOA, Screen.DZIKIR, Screen.CATATAN, Screen.TRACKER,
-            Screen.BELAJAR, Screen.RAMADAN, Screen.ZAKAT, Screen.MASJID ->
+            Screen.BELAJAR, Screen.RAMADAN, Screen.ZAKAT, Screen.MASJID,
+            Screen.HALAL, Screen.MAKANAN ->
                 showScreen(Screen.HOME, recordHistory = false)
             Screen.QURAN_LIST, Screen.ASMAUL, Screen.HIJRI_CALENDAR,
             Screen.TAJWID, Screen.HAFALAN ->

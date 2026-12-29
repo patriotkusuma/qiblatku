@@ -13,6 +13,52 @@ Aplikasi Android jadwal sholat, kiblat, Al-Qur'an, murottal,
 tajwid, dan masjid terdekat". Topik: `android`, `kotlin`, `rust`,
 `prayer-times`, `qibla`, `quran`.
 
+**v2.7.1** membuat **lokasi otomatis**. Saat aplikasi dibuka dan
+izin lokasi sudah ada, lokasi diperbarui sendiri tanpa pengguna
+memencet apa pun. Titik sekarang dicocokkan dengan daftar
+tersimpan dalam radius kira-kira **20 km, sekitar satu
+kabupaten**: bila masih di daerah yang sama, simpanan yang sudah
+ada dipakai dan tidak dibuat simpanan baru; simpanan baru hanya
+dibuat bila jauh dari semua simpanan, paling banyak 12, dan
+lokasi contoh lama diganti titik nyata pertama. Izin belum ada
+diminta sekali dengan bahasa awam dan tidak memaksa; ditolak pun
+jadwal tetap memakai lokasi saat ini. Jadwal, kiblat, adzan,
+masjid, dan makanan mengikuti lokasi aktif hasil otomatis,
+tombol **Perbarui lokasi sekarang** tetap ada sebagai pilihan.
+
+**v2.7.0** menambah **halal dan tempat**. Menu Beranda
+**Tempat** kini punya tiga tab sama lebar: **Masjid** (masjid
+dan musholla terdekat seperti sebelumnya, kini dengan saringan
+Favorit, tanggal hasil, dan tombol direktori resmi SIMAS
+Kementerian Agama), **Makanan** (tempat makan terdekat dari
+OpenStreetMap yang di data peta bertanda jelas halal, berlabel
+jujur bahwa tanda data peta bukan sertifikat halal, dengan
+saringan, favorit, panduan perjalanan di dalam aplikasi, dan
+tautan koreksi data peta), dan **Cek Halal** (penjelasan bahasa
+awam bahwa yang menentukan resmi adalah BPJPH, tombol membuka
+pencarian sertifikat resmi BPJPH di peramban, panduan langkah
+memeriksa nomor sertifikat, edukasi membaca label dan wajib
+halal bertahap bersumber BPJPH, serta catatan hasil cek manual
+pengguna — nama produk, nomor sertifikat, tanggal cek, hasil
+menurut situs resmi — tersimpan lokal, berfavorit, dan ikut
+cadangan). Qiblatku tidak menentukan produk halal atau tidak,
+tidak scraping database halal, tanpa akun, tanpa server
+sendiri, tanpa donasi.
+
+**v2.6.0** menambah **Al-Qur'an mendalam offline**: **Cari Ayat**
+mencari kata di arti Bahasa Indonesia dan teks Arab (boleh tanpa
+harakat) sepenuhnya di HP, hasil per ayat dengan potongan dan
+sorotan, ketuk membuka ayat itu; **Mushaf** membaca per halaman
+mushaf Madinah 604 halaman dengan nomor halaman dan juz, lompat
+halaman/juz, ayat utuh menyambung dan basmalah kepala surah
+tanpa nomor; **Tafsir Jalalayn Bahasa Indonesia** per ayat
+sebagai paket unduhan per surah (ukuran tampil sebelum unduh,
+mis. Al-Fatihah 3,5 KB dan Yasin 43 KB), tersimpan lokal,
+dibaca tanpa internet sesudah unduh, dan dapat dihapus. Sumber
+tafsir Tanzil dengan ketentuan non-komersial dicatat di
+[CREDITS.md](CREDITS.md); tanpa akun, tanpa server sendiri,
+tanpa donasi.
+
 **v2.5.0** menambah **hafalan dan murajaah terjadwal** di layar
 Belajar. Pengguna memilih target per surah atau rentang ayat,
 menghafal ayat demi ayat dengan mode Tampil, Petunjuk kata awal,
@@ -200,7 +246,7 @@ otomatis dari folder `landing/`).
 
 ## Pasang APK
 
-Unduh `Qiblatku-v2.5.0-release.apk` dari GitHub Releases atau
+Unduh `Qiblatku-v2.7.1-release.apk` dari GitHub Releases atau
 tautan rilis resmi, lalu buka berkasnya di HP (izinkan instal
 dari sumber tidak dikenal bila diminta). Syarat: Android 8
 (API 26) atau lebih baru, arm64-v8a atau armeabi-v7a. APK ini
@@ -343,10 +389,18 @@ Bantuan dan tentang > Tentang pengembang.
   aktif, lokasi non-aktif dapat dihapus. Lokasi aktif dari versi
   lama termigrasi otomatis menjadi lokasi tersimpan pertama.
   Mengganti lokasi aktif menghitung ulang jadwal, alarm, dan widget.
-- **Mode perjalanan sederhana** (v0.5): bila titik GPS lebih dari
-  25 km dari lokasi aktif, aplikasi menawarkan menyimpannya sebagai
-  lokasi baru. GPS hanya dibaca saat tombol ditekan, tanpa pelacakan
-  latar belakang.
+- **Lokasi otomatis** (v2.7.1, menggantikan mode perjalanan
+  v0.5): saat aplikasi dibuka dan izin lokasi sudah ada, titik
+  sekarang dibaca sendiri lalu dicocokkan dengan daftar tersimpan
+  dalam radius kira-kira 20 km (sekitar satu kabupaten). Dekat
+  simpanan yang ada berarti simpanan itu dipakai, koordinat dan
+  nama tempatnya diperhalus, tanpa simpanan baru. Jauh dari semua
+  simpanan berarti simpanan baru dibuat (paling banyak 12;
+  simpanan GPS otomatis tertua yang tidak aktif diganti bila
+  penuh, lokasi contoh diganti titik nyata pertama). Izin belum
+  ada diminta sekali bahasa awam, tidak memaksa dan tidak
+  diulang tiap dibuka. Tanpa pelacakan latar belakang: lokasi
+  hanya dibaca saat aplikasi dibuka atau tombol manual ditekan.
 - Tombol GPS (izin lokasi) dan masukan koordinat manual; pilihan
   tersimpan dan alarm adzan dijadwalkan ulang otomatis.
 - Nama tempat dicari otomatis dari koordinat (reverse-geocode
@@ -514,6 +568,12 @@ Bantuan dan tentang > Tentang pengembang.
   murajaah hari ini, kemajuan per surah, runtunan hari, dan
   pengingat harian opsional. Nilai sendiri, tanpa klaim koreksi
   otomatis; data lokal ikut cadangan dan dapat dihapus.
+- **Cari ayat, mushaf & tafsir** (v2.6.0): pencarian kata Arab
+  (berharakat/gundul) dan Indonesia offline dengan hasil
+  surah:ayat, mushaf per halaman 604 halaman dan 30 juz dengan
+  lompat halaman/juz, dan tafsir Jalalayn Bahasa Indonesia
+  paket unduhan per surah berukuran tampil, terverifikasi,
+  tersimpan lokal, dapat dihapus.
 - **Kalender Masehi & Hijriah** (v1.0.1): kalender ganda dengan
   Masehi sebagai tampilan awal agar orang awam tidak bingung dan
   Hijriah sebagai pilihan; setiap sel menampilkan kedua tanggal,

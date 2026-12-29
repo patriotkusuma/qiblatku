@@ -1272,6 +1272,37 @@ Kriteria penerimaan:
       hapus data hafalan berkonfirmasi. Tanpa klaim koreksi
       AI; rekam-bandingkan belum dikerjakan (izin mikrofon
       menunggu keputusan pemilik). Siap diuji di HP pemilik.
+- [x] v2.6.0 (29 Desember 2026, tahap 4 urutan pemilik):
+      Al-Qur'an mendalam offline. Layar Cari Ayat (kata Arab
+      berharakat/gundul dan Indonesia, offline, hasil
+      surah:ayat + potongan + sorotan, batas 60), Mushaf per
+      halaman 604 halaman/30 juz dari metadata Tanzil CC BY
+      (lompat halaman/juz, ayat utuh, basmalah bukan ayat,
+      terakhir dibaca sinkron), dan Tafsir Jalalayn Bahasa
+      Indonesia paket unduhan per surah (teks Tanzil
+      `id.jalalayn` non-komersial via spa5k/tafsir_api tag
+      v1.4.1, ukuran tampil, verifikasi SHA-256, simpan lokal,
+      hapus unduhan). Masuk dari strip tiga tombol di daftar
+      Al-Qur'an, baris Belajar, dan tombol tafsir per ayat;
+      kembali mengikuti riwayat. Siap diuji di HP pemilik;
+      unduhan tafsir dan pencarian di HP nyata belum terbukti.
+- [x] v2.7.0 (30 Desember 2026, tahap 5 urutan pemilik):
+      halal dan tempat. Menu Beranda Tempat bertab Masjid /
+      Makanan / Cek Halal. Cek Halal menaut keluar ke pencarian
+      sertifikat resmi BPJPH
+      (https://bpjph.halal.go.id/cari/sertifikat, terverifikasi
+      30 Desember 2026; API resmi terbuka tidak ditemukan,
+      tanpa scraping, aplikasi tidak menentukan halal/tidak),
+      panduan langkah memeriksa nomor sertifikat, edukasi
+      label dan wajib halal bertahap bersumber BPJPH, catatan
+      hasil cek manual lokal berfavorit ikut cadangan. Makanan
+      Terdekat dari OpenStreetMap hanya bertanda jelas
+      diet:halal=yes/only, label jujur bukan sertifikat,
+      saringan/favorit/panduan dalam aplikasi/tautan koreksi,
+      atribusi ODbL + tanggal hasil; Masjid Terdekat mendapat
+      saringan Favorit, tanggal hasil, dan tautan SIMAS resmi.
+      Siap diuji di HP pemilik; pencarian tempat dan tautan
+      keluar di HP nyata belum terbukti.
 - [ ] Repo Git lokal siap; unggahan isi teks ke repo publik
       https://github.com/patriotkusuma/qiblatku ditolak 403,
       aplikasi GitHub Muse belum diberi akses ke repo itu.

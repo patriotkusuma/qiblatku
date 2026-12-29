@@ -39,9 +39,11 @@ ini tidak dikirim ke pengembang dan tidak dapat diakses pengembang:
   Rumah, Kantor), nama tampilan yang Anda buat, nama tempat hasil
   pencarian geocoder, sumber lokasi (GPS/manual/demo), dan akurasi
   GPS terakhir. Dipakai untuk menghitung jadwal sholat, arah dan
-  jarak kiblat, serta menjadwalkan alarm. GPS hanya dibaca saat
-  Anda menekan tombol GPS; Qiblatku tidak melacak lokasi di latar
-  belakang.
+  jarak kiblat, serta menjadwalkan alarm. Bila Anda mengizinkan,
+  lokasi dibaca saat aplikasi dibuka agar jadwal menyesuaikan
+  tempat Anda, atau saat Anda menekan tombol perbarui lokasi;
+  daerah yang sama dalam kira-kira 20 km memakai simpanan yang
+  sudah ada. Qiblatku tidak melacak lokasi di latar belakang.
 - **Pengaturan:** metode perhitungan, mazhab Ashar, penyesuaian
   ihtiyath, saklar adzan/pengingat/iqamah per sholat, pilihan suara
   muadzin, tema, ukuran huruf, dan pengaturan tampilan lain.

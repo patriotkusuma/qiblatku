@@ -165,6 +165,39 @@ bukan pengganti bimbingan ulama.
   Tanzil Quran Metadata (`quran-data.xml` v1.0), lisensi
   **CC BY**. Nama Latin surah disesuaikan ke ejaan Indonesia dan
   arti nama surah ditulis untuk proyek ini.
+- **Halaman mushaf dan juz** (v2.6.0): awal 604 halaman mushaf
+  Madinah dan awal 30 juz dari metadata Tanzil yang sama
+  (`quran-data.xml` v1.0, lisensi **CC BY**, (C) 2008-2009
+  Tanzil.info). Hanya nomor surah/ayat awal tiap halaman dan
+  juz yang disalin ke `QuranDeepLogic.kt`; teks ayatnya tetap
+  berkas Tanzil Uthmani di atas, verbatim.
+- **Tafsir Jalalayn Bahasa Indonesia** (v2.6.0, paket unduhan
+  per surah, tidak dibundel di APK): karya Jalaluddin
+  al-Mahalli dan Jalaluddin as-Suyuti, teks Bahasa Indonesia
+  dari Tanzil (`id.jalalayn`, https://tanzil.net/trans/).
+  Ketentuan Tanzil untuk teks di halaman itu: **hanya untuk
+  penggunaan non-komersial**; penggunaan lain memerlukan izin
+  penerjemah atau penerbit. Qiblatku gratis tanpa iklan,
+  pembayaran, dan donasi; bila kelak dikomersialkan, tafsir
+  ini wajib diganti atau izinnya diminta terlebih dahulu,
+  sama seperti terjemahan Kemenag di atas. Berkas JSON per
+  surah diambil atas ketukan pengguna dari repositori
+  spa5k/tafsir_api (https://github.com/spa5k/tafsir_api) tag
+  persis **v1.4.1**, edisi `in-tafsir-jalalayn`; bagian
+  *Text licenses* README repositori itu menyatakan ketentuan
+  non-komersial yang sama dan bahwa lisensi MIT repositori
+  tidak menggantikan ketentuan teksnya. Ukuran dan SHA-256
+  tiap berkas surah diukur dari tag tersebut pada 29 Desember
+  2026, tampil sebelum unduh, dan hasil unduhan diverifikasi
+  sebelum disimpan lokal; unduhan dapat dihapus dari layar
+  Tafsir. jsDelivr tidak dipakai karena batas ukuran paket
+  repositori itu menolak sebagian berkas (403) saat diperiksa;
+  alamat utama raw GitHub dan cadangan GitHack, keduanya dari
+  tag yang sama. Tafsir Kemenag dan Quraish Shihab tidak
+  dipakai karena tidak ada lisensi jelas untuk unduhan di
+  aplikasi ini. Edisi Bahasa Indonesia lain di repositori itu
+  (Al-Mukhtasar, As-Saadi) juga tidak dipakai karena
+  ketentuannya tidak dinyatakan di bagian Text licenses.
 - **Asmaul Husna dan hadits harian**: teks Arab klasik yang masyhur
   dengan rujukan per hadits di dalam aplikasi; arti Asmaul Husna
   dan terjemahan hadits ditulis khusus untuk Qiblatku, tidak
@@ -327,6 +360,36 @@ resmi masing-masing sumber sebelum implementasi.
   ditutup.
 - Data OpenStreetMap dibuat komunitas dan dapat belum lengkap
   atau berubah; aplikasi menyatakannya dengan bahasa awam.
+- **Tempat makan bertanda halal (v2.7.0)**: sumber dan lisensi
+  sama (OpenStreetMap/Overpass, ODbL, atribusi di layar Makanan
+  Terdekat dan rincian tempat). Hanya tempat bertanda jelas
+  `diet:halal=yes` atau `diet:halal=only` yang ditampilkan, dan
+  UI menyatakan tanda data peta itu bukan sertifikat halal.
+  Tautan koreksi membuka halaman tempat itu di
+  openstreetmap.org.
+
+## Cek halal resmi BPJPH dan SIMAS (v2.7.0)
+
+- **BPJPH**: API resmi terbuka tidak ditemukan riset PRD-V2.1
+  dan pencarian ulang 30 Desember 2026, jadi Qiblatku tidak
+  mengintegrasikan API dan tidak scraping database halal.
+  Layar Cek Halal hanya menaut keluar ke halaman pencarian
+  sertifikat resmi BPJPH
+  https://bpjph.halal.go.id/cari/sertifikat (kolom Nama Produk,
+  Pelaku Usaha, Nomor Sertifikat; terbuka untuk umum tanpa
+  akun), yang dibuka di peramban pengguna. Hasil resmi ada di
+  situs itu; aplikasi tidak menyatakan produk halal atau tidak
+  halal. Catatan hasil cek adalah catatan manual pengguna,
+  tersimpan lokal.
+- **Edukasi wajib halal bertahap** di layar Cek Halal diringkas
+  dari keterangan resmi BPJPH (bpjph.halal.go.id, dicek
+  30 Desember 2026): makanan/minuman usaha menengah dan besar
+  wajib bersertifikat sejak 18 Oktober 2024; usaha mikro dan
+  kecil sampai 17 Oktober 2028.
+- **SIMAS Kementerian Agama**: direktori resmi masjid dan
+  musholla https://simas.kemenag.go.id/?hl=id-ID hanya ditaut
+  keluar dari layar Masjid Terdekat; API publik berlisensi
+  tidak ditemukan, tidak ada scraping.
 
 
 ## Belajar Tajwid (v2.0, diperluas v2.0.3)

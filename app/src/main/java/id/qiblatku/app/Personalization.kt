@@ -304,11 +304,45 @@ data class LocationEntry(
     val note: String?
 )
 
-/** Logika murni lokasi: jarak dan validasi koordinat. */
+/** Keputusan lokasi otomatis v2.7.1 untuk satu titik GPS sekarang. */
+enum class AutoLocationAction {
+    /** Titik masih dalam radius satu lokasi tersimpan: pakai itu, jangan tambah. */
+    USE_SAVED,
+    /** Titik jauh dari semua simpanan: tambah simpanan baru. */
+    ADD_NEW,
+    /** Belum ada simpanan nyata: lokasi contoh diganti titik sekarang. */
+    REPLACE_DEMO,
+    /** Daftar penuh: simpanan GPS otomatis tertua yang tidak aktif diganti. */
+    REPLACE_OLDEST_AUTO,
+    /** Daftar penuh oleh lokasi pilihan pengguna: pakai tanpa menambah. */
+    USE_WITHOUT_SAVING,
+    /** Izin belum ada atau koordinat tidak wajar: lokasi sekarang dipertahankan. */
+    KEEP_CURRENT
+}
+
+/** Hasil keputusan lokasi otomatis beserta simpanan yang terkait. */
+data class AutoLocationDecision(
+    val action: AutoLocationAction,
+    val entry: LocationEntry? = null,
+    val distanceKm: Double? = null
+)
+
+/** Logika murni lokasi: jarak, radius otomatis, dan validasi koordinat. */
 object LocationLogic {
 
-    /** Ambang mode perjalanan: berpindah lebih jauh dari ini ditawari perbarui. */
+    /** Ambang lama mode perjalanan, dipertahankan untuk pemanggil lama. */
     const val FAR_THRESHOLD_KM = 25.0
+
+    /**
+     * Radius pencocokan lokasi otomatis: 20 km, kira-kira satu
+     * kabupaten/kota. Di dalam radius ini titik sekarang dianggap
+     * daerah yang sama dengan simpanan terdekat, jadi tidak dibuat
+     * simpanan baru setiap berpindah kecamatan.
+     */
+    const val AUTO_MATCH_RADIUS_KM = 20.0
+
+    /** Batas simpanan agar daftar tidak menumpuk tanpa akhir. */
+    const val MAX_SAVED_LOCATIONS = 12
 
     private const val EARTH_RADIUS_KM = 6371.0
 
@@ -341,6 +375,102 @@ object LocationLogic {
     /** Koordinat wajar: lintang -90..90, bujur -180..180 (NaN ditolak). */
     fun validateCoordinates(lat: Double, lng: Double): Boolean =
         lat in -90.0..90.0 && lng in -180.0..180.0
+
+    private fun isDemo(entry: LocationEntry): Boolean =
+        entry.source.equals("Demo", ignoreCase = true)
+
+    private fun isAutoGps(entry: LocationEntry): Boolean =
+        entry.source.equals("GPS", ignoreCase = true)
+
+    /** Simpanan nyata terdekat dari titik sekarang, bila ada. */
+    fun nearestSaved(
+        saved: List<LocationEntry>, lat: Double, lng: Double
+    ): Pair<LocationEntry, Double>? =
+        saved.filterNot(::isDemo)
+            .map { it to haversineKm(it.lat, it.lng, lat, lng) }
+            .minByOrNull { it.second }
+
+    /**
+     * Putuskan apa yang dilakukan titik GPS sekarang terhadap daftar
+     * tersimpan, tanpa menyentuh penyimpanan. Lokasi contoh tidak
+     * pernah dianggap cocok: titik nyata pertama menggantikannya,
+     * sehingga contoh lama tidak menumpuk di daftar.
+     */
+    fun decideAutoLocation(
+        saved: List<LocationEntry>,
+        lat: Double,
+        lng: Double,
+        permissionGranted: Boolean = true,
+        activeId: Long = -1L
+    ): AutoLocationDecision {
+        if (!permissionGranted || !validateCoordinates(lat, lng)) {
+            return AutoLocationDecision(AutoLocationAction.KEEP_CURRENT)
+        }
+        val nearest = nearestSaved(saved, lat, lng)
+        if (nearest != null && nearest.second <= AUTO_MATCH_RADIUS_KM) {
+            return AutoLocationDecision(
+                AutoLocationAction.USE_SAVED, nearest.first, nearest.second
+            )
+        }
+        val demo = saved.firstOrNull(::isDemo)
+        if (demo != null) {
+            return AutoLocationDecision(
+                AutoLocationAction.REPLACE_DEMO, demo, nearest?.second
+            )
+        }
+        val real = saved.filterNot(::isDemo)
+        if (real.size < MAX_SAVED_LOCATIONS) {
+            return AutoLocationDecision(
+                AutoLocationAction.ADD_NEW, null, nearest?.second
+            )
+        }
+        val oldestAuto = real
+            .filter { isAutoGps(it) && it.id != activeId }
+            .minByOrNull { it.id }
+        if (oldestAuto != null) {
+            return AutoLocationDecision(
+                AutoLocationAction.REPLACE_OLDEST_AUTO,
+                oldestAuto, nearest?.second
+            )
+        }
+        return AutoLocationDecision(
+            AutoLocationAction.USE_WITHOUT_SAVING, null, nearest?.second
+        )
+    }
+
+    /**
+     * Baris simpanan hasil menerapkan titik sekarang sesuai keputusan.
+     * Nama tampilan pilihan pengguna dipertahankan saat memakai
+     * simpanan lama; nama tempat dicari ulang dari koordinat halus
+     * kecuali pengguna mengunci namanya sendiri. Mengembalikan null
+     * bila titik dipakai tanpa disimpan atau lokasi dipertahankan.
+     */
+    fun entryForAutoLocation(
+        decision: AutoLocationDecision,
+        lat: Double,
+        lng: Double,
+        accuracyM: Float?
+    ): LocationEntry? = when (decision.action) {
+        AutoLocationAction.USE_SAVED -> decision.entry?.copy(
+            lat = lat, lng = lng, accuracyM = accuracyM,
+            placeResolved = decision.entry.placeOverride,
+            note = if (decision.entry.placeOverride) decision.entry.note else null
+        )
+        AutoLocationAction.ADD_NEW -> LocationEntry(
+            id = 0, displayName = "", placeName = "Lokasi GPS",
+            lat = lat, lng = lng, source = "GPS", accuracyM = accuracyM,
+            placeResolved = false, placeOverride = false, note = null
+        )
+        AutoLocationAction.REPLACE_DEMO,
+        AutoLocationAction.REPLACE_OLDEST_AUTO -> LocationEntry(
+            id = decision.entry?.id ?: 0, displayName = "",
+            placeName = "Lokasi GPS",
+            lat = lat, lng = lng, source = "GPS", accuracyM = accuracyM,
+            placeResolved = false, placeOverride = false, note = null
+        )
+        AutoLocationAction.USE_WITHOUT_SAVING,
+        AutoLocationAction.KEEP_CURRENT -> null
+    }
 }
 
 /** Mode tema aplikasi (PRD 5.10). */

@@ -386,6 +386,16 @@ object Lang {
         "Kembali ke lokasi contoh" to "Back to example location",
         "Ubah koordinat lokasi aktif" to "Change active location coordinates",
         "Perbarui lokasi aktif dengan GPS" to "Update active location with GPS",
+        "Perbarui lokasi sekarang" to "Update location now",
+        "Lokasi otomatis" to "Automatic location",
+        "Izinkan lokasi" to "Allow location",
+        "Nanti saja" to "Not now",
+        "Tidak apa-apa, jadwal tetap memakai lokasi saat ini" to
+            "That is fine, the schedule keeps using the current location",
+        "Lokasi baru disimpan, mencari nama tempat..." to
+            "New location saved, finding the place name...",
+        "Lokasi sekarang dipakai, mencari nama tempat..." to
+            "Current location in use, finding the place name...",
         "Lokasi diperbarui" to "Location updated",
         "Mencari lokasi GPS..." to "Finding GPS location...",
         "Pengaturan adzan" to "Adhan settings",
@@ -471,7 +481,33 @@ object Lang {
             "Passwords do not match. Try again.",
         "Cadangan terenkripsi disimpan" to "Encrypted backup saved",
         "Belajar Tajwid" to "Learn Tajwid",
-        "Latihan kuis" to "Quiz practice"
+        "Latihan kuis" to "Quiz practice",
+        // Halal dan tempat (v2.7.0)
+        "Tempat" to "Places",
+        "Makanan" to "Food",
+        "Cek Halal" to "Halal Check",
+        "Makanan Terdekat" to "Nearby Food",
+        "Yang menentukan resmi: BPJPH" to "The official source: BPJPH",
+        "Buka situs resmi BPJPH" to "Open the official BPJPH site",
+        "Cara memeriksa di situs BPJPH" to "How to check on the BPJPH site",
+        "Membaca label dan wajib halal" to "Reading labels and halal rules",
+        "Catat hasil cekmu" to "Record your check result",
+        "Hasil menurut situs BPJPH" to "Result on the BPJPH site",
+        "Cocok" to "Match",
+        "Tidak ada" to "Not found",
+        "Belum yakin" to "Not sure",
+        "Simpan catatan" to "Save note",
+        "Catatanmu" to "Your notes",
+        "Cek lagi di BPJPH" to "Check again at BPJPH",
+        "Hapus catatan ini?" to "Delete this note?",
+        "Cari tempat makan" to "Find food places",
+        "Periksa sertifikat di BPJPH" to "Check certificates at BPJPH",
+        "Direktori masjid resmi SIMAS" to "Official SIMAS mosque directory",
+        "Koreksi data peta" to "Fix map data",
+        "Panduan perjalanan" to "Trip guide",
+        "Data tempat dari OpenStreetMap" to "Place data from OpenStreetMap",
+        "Bertanda halal di data peta — bukan sertifikat halal." to
+            "Marked halal in map data — not a halal certificate."
     )
 
     /** Frasa kalimat UI; diurutkan terpanjang dulu saat dipakai. */
