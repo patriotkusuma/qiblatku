@@ -38,6 +38,7 @@ object ReminderNotifications {
     const val SAHUR_NOTIFICATION_ID = 2360
     const val BERBUKA_NOTIFICATION_ID = 2361
     const val ZAKAT_NOTIFICATION_ID = 2362
+    const val ISBAT_NOTIFICATION_ID = 2363
     const val TEST_REMINDER_NOTIFICATION_ID = 2400
     const val TEST_IQAMAH_NOTIFICATION_ID = 2401
     const val TEST_IQAMAH_COUNTDOWN_NOTIFICATION_ID = 2402
@@ -263,6 +264,32 @@ object ReminderNotifications {
         notify(context, ZAKAT_NOTIFICATION_ID, notification)
     }
 
+    /** Pengingat sehari sebelum perkiraan sidang isbat (v2.4.0). */
+    fun showIsbatReminder(
+        context: Context, entry: PenetapanLogic.Penetapan
+    ) {
+        ensureChannels(context)
+        val vibrate = AdhanSettings(context).reminderVibrate
+        val notification = builder(
+            context, if (vibrate) CHANNEL_REMINDER_VIBRATE else CHANNEL_REMINDER_PLAIN
+        )
+            .setSmallIcon(R.drawable.ic_calendar)
+            .setContentTitle(
+                Lang.tr(PenetapanLogic.isbatReminderTitle(entry))
+            )
+            .setContentText(Lang.tr(PenetapanLogic.isbatReminderBody(entry)))
+            .setStyle(
+                Notification.BigTextStyle().bigText(
+                    Lang.tr(PenetapanLogic.isbatReminderBody(entry))
+                )
+            )
+            .setContentIntent(openAppIntent(context, MainActivity.SCREEN_KALENDER))
+            .setAutoCancel(true)
+            .setCategory(Notification.CATEGORY_REMINDER)
+            .build()
+        notify(context, ISBAT_NOTIFICATION_ID, notification)
+    }
+
     fun showTrackerReminder(context: Context, doneToday: Int) {
         ensureChannels(context)
         val vibrate = AdhanSettings(context).reminderVibrate
@@ -384,6 +411,17 @@ class ReminderReceiver : BroadcastReceiver() {
                     store.close()
                     if (total > 0) {
                         ReminderNotifications.showQadhaReminder(context, total)
+                    }
+                }
+            }
+            AdhanScheduler.TYPE_ISBAT -> {
+                if (PenetapanSettings(context).isbatReminderEnabled) {
+                    val entry = PenetapanLogic.PAKET.firstOrNull {
+                        it.acuan == AcuanKalender.PEMERINTAH && !it.resmi &&
+                            it.judul() == prayerName
+                    }
+                    if (entry != null) {
+                        ReminderNotifications.showIsbatReminder(context, entry)
                     }
                 }
             }

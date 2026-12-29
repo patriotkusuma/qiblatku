@@ -406,7 +406,11 @@ Status pengerjaan (perbarui saat berubah):
       tertutup dan matriks uji merek lain)
 - [ ] Cek versi baru di dalam aplikasi (item perbaikan
       terencana, Bagian 3.2 nomor 2)
-- [ ] v2.4 Kalender penetapan Indonesia dan Ramadhan
+- [x] v2.4 Kalender penetapan Indonesia dan Ramadhan
+      (v2.4.0, 29 Desember 2026: acuan Pemerintah/KHGT/
+      perkiraan, paket data versi 1, imsakiyah bagikan
+      gambar/teks, pengingat sidang isbat, mode Ramadhan
+      mengikuti acuan; siap diuji di HP pemilik)
 - [ ] v2.5 Hafalan dan murajaah SRS
 - [ ] v2.6 Qur'an mendalam offline
 - [ ] v2.7 Halal dan tempat
@@ -607,13 +611,38 @@ pengingat isbat berfungsi, dan sumber data tercatat.
 
 Kriteria penerimaan:
 
-- [ ] Pilihan acuan Kemenag/KHGT/perkiraan berfungsi dan
-      tersimpan.
-- [ ] Tanggal belum ditetapkan selalu berlabel perkiraan.
-- [ ] Imsakiyah sebulan dapat dibagikan gambar dan teks.
+- [x] Pilihan acuan Kemenag/KHGT/perkiraan berfungsi dan
+      tersimpan. (v2.4.0: pilihan di layar Kalender tersimpan
+      dan ikut cadangan JSON.)
+- [x] Tanggal belum ditetapkan selalu berlabel perkiraan.
+      (v2.4.0: Pemerintah 1448 H berlabel Perkiraan menunggu
+      sidang isbat; label Resmi hanya untuk penetapan terbit.)
+- [x] Imsakiyah sebulan dapat dibagikan gambar dan teks.
+      (v2.4.0: layar Imsakiyah dari Kalender dan Ramadhan,
+      gambar hitam-putih terbaca dicetak, teks sebulan penuh,
+      label resmi/perkiraan awal Ramadhan tampil.)
 - [ ] Pengingat sidang isbat dan hasil berfungsi.
-- [ ] Paket penetapan berversi, bersumber, dan bertanggal.
-- [ ] Mode Ramadhan mengikuti acuan pilihan.
+      (Sebagian v2.4.0: pengingat pukul 19.30 sehari sebelum
+      perkiraan sidang isbat pemerintah berfungsi sebagai
+      alarm notifikasi. Pengingat pengumuman hasil belum ada:
+      hasil resmi baru diketahui dari pengumuman/paket data
+      berikutnya, aplikasi tidak mengarangnya.)
+- [x] Paket penetapan berversi, bersumber, dan bertanggal.
+      (v2.4.0: paket versi 1, 29 Desember 2026. Pemerintah
+      1447 H resmi sidang isbat Kemenag; Muhammadiyah KHGT
+      1447 H resmi Maklumat PP Muhammadiyah dan 1448 H resmi
+      khgt.muhammadiyah.or.id; Pemerintah 1448 H perkiraan
+      SKB/prediksi BRIN menunggu sidang isbat. Sumber dan
+      tanggal paket tampil di aplikasi dan CREDITS.md.)
+- [x] Mode Ramadhan mengikuti acuan pilihan.
+      (v2.4.0: otomatis mengikuti paket acuan bila mencakup
+      tanggalnya; di luar paket perhitungan cadangan berlabel
+      perkiraan. Nyala/Mati manual tetap menang.)
+
+Catatan v2.4.0: pembaruan paket penetapan lewat berkas impor
+belum dikerjakan; paket baru masuk lewat pembaruan aplikasi
+sampai ada keputusan pemilik. Tarawih pada imsakiyah tidak
+ditampilkan karena jamnya berbeda tiap masjid.
 
 ---
 

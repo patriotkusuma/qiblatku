@@ -45,6 +45,7 @@ object AdhanScheduler {
     const val TYPE_BERBUKA = "berbuka"
     const val TYPE_ZAKAT = "zakat"
     const val TYPE_QADHA = "qadha"
+    const val TYPE_ISBAT = "isbat"
 
     // Kode permintaan PendingIntent per jenis alarm (indeks sholat ditambah).
     private const val REQ_ADHAN_BASE = 0          // 0,2,3,4,5 (tetap dari v0.1)
@@ -58,6 +59,7 @@ object AdhanScheduler {
     private const val REQ_BERBUKA = 521
     private const val REQ_ZAKAT = 522
     private const val REQ_QADHA = 523
+    private const val REQ_ISBAT = 524
     private const val REQ_TEST_ADHAN = 99
     private const val REQ_TEST_REMINDER = 601
     private const val REQ_TEST_IQAMAH = 602
@@ -294,6 +296,29 @@ object AdhanScheduler {
         } else {
             alarmManager.cancel(
                 reminderPendingIntent(context, REQ_ZAKAT, TYPE_ZAKAT, -1)
+            )
+        }
+
+        // ---- Pengingat sidang isbat pemerintah (v2.4.0) ----
+        // Berbunyi pukul 19.30 sehari sebelum perkiraan sidang
+        // isbat awal Ramadhan/Syawal/Dzulhijjah yang belum resmi.
+        val penetapan = PenetapanSettings(context)
+        val isbat = if (penetapan.isbatReminderEnabled) {
+            PenetapanLogic.nextIsbatReminder(now)
+        } else {
+            null
+        }
+        if (isbat != null) {
+            setAlarm(
+                alarmManager, isbat.triggerMillis,
+                reminderPendingIntent(
+                    context, REQ_ISBAT, TYPE_ISBAT, -1,
+                    prayerName = isbat.entry.judul()
+                )
+            )
+        } else {
+            alarmManager.cancel(
+                reminderPendingIntent(context, REQ_ISBAT, TYPE_ISBAT, -1)
             )
         }
 

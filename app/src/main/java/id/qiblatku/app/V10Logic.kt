@@ -59,6 +59,23 @@ object RamadanLogic {
         RamadanMode.OTOMATIS -> BelajarLogic.hijriOf(date).month == 9
     }
 
+    /**
+     * Mode Ramadhan otomatis mengikuti acuan kalender pilihan
+     * pengguna (v2.4.0): bila paket data penetapan mencakup [date],
+     * awal/akhir Ramadhan mengikuti penetapan acuan itu; bila belum
+     * mencakup, perhitungan Hijriah perangkat menjadi cadangan
+     * berlabel perkiraan. Nyala/mati manual tetap menang.
+     */
+    fun isActive(
+        date: LocalDate, mode: RamadanMode, acuan: AcuanKalender
+    ): Boolean = when (mode) {
+        RamadanMode.NYALA -> true
+        RamadanMode.MATI -> false
+        RamadanMode.OTOMATIS ->
+            PenetapanLogic.ramadanStatus(acuan, date)
+                ?: (BelajarLogic.hijriOf(date).month == 9)
+    }
+
     /** Menit imsak: Subuh dikurangi jeda (awal 10 menit). */
     fun imsakMinutes(subuhMinutes: Int, offsetMinutes: Int): Int =
         subuhMinutes - offsetMinutes.coerceIn(MIN_IMSAK_OFFSET, MAX_IMSAK_OFFSET)
@@ -174,7 +191,7 @@ object RamadanLogic {
 }
 
 /** Pengaturan mode Ramadhan dan zakat (SharedPreferences "qiblatku"). */
-class RamadanSettings(context: Context) {
+class RamadanSettings(private val context: Context) {
     private val prefs = context.getSharedPreferences("qiblatku", Context.MODE_PRIVATE)
 
     var mode: RamadanMode
@@ -201,7 +218,11 @@ class RamadanSettings(context: Context) {
         set(value) = prefs.edit().putBoolean(KEY_BERBUKA, value).apply()
 
     fun isActive(date: LocalDate = LocalDate.now()): Boolean =
-        RamadanLogic.isActive(date, mode)
+        RamadanLogic.isActive(date, mode, acuan)
+
+    /** Acuan kalender pilihan pengguna (layar Kalender, v2.4.0). */
+    val acuan: AcuanKalender
+        get() = PenetapanSettings(context).acuan
 
     companion object {
         private const val KEY_MODE = "ramadan_mode"

@@ -1,5 +1,36 @@
 # Kredit & Lisensi — Qiblatku
 
+## Data penetapan awal bulan Indonesia (v2.4.0)
+
+Pengumuman penetapan adalah fakta publik; sumber dan tanggal
+paketnya tetap dicantumkan di aplikasi, PRD, dan di sini.
+Paket data penetapan **versi 1, disusun 29 Desember 2026**,
+dibundel di aplikasi tanpa server:
+
+- **Pemerintah 1447 H — resmi** hasil sidang isbat Kementerian
+  Agama RI: 1 Ramadhan 19 Februari 2026, 1 Syawal 21 Maret
+  2026, 1 Dzulhijjah 18 Mei 2026.
+- **Muhammadiyah KHGT 1447 H — resmi** Maklumat Pimpinan Pusat
+  Muhammadiyah (Kalender Hijriah Global Tunggal): 1 Ramadhan
+  18 Februari 2026, 1 Syawal 20 Maret 2026, 1 Dzulhijjah
+  18 Mei 2026.
+- **Muhammadiyah KHGT 1448 H — resmi** kalender KHGT
+  Muhammadiyah (https://khgt.muhammadiyah.or.id): 1 Ramadhan
+  8 Februari 2027, 1 Syawal 9 Maret 2027, 1 Dzulhijjah
+  7 Mei 2027.
+- **Pemerintah 1448 H — perkiraan** menunggu sidang isbat
+  Kementerian Agama (SKB hari libur/prediksi BRIN):
+  1 Ramadhan 8 Februari 2027, 1 Syawal 10 Maret 2027,
+  1 Dzulhijjah 8 Mei 2027. Di aplikasi tanggal ini selalu
+  berlabel **Perkiraan**, bukan Resmi, sampai hasil sidang
+  isbat diumumkan.
+
+Acuan Perkiraan di aplikasi adalah perhitungan kalender
+Hijriah perangkat (Umm al-Qura) dan dapat berbeda 1 hari
+dari penetapan resmi. Qiblatku tidak menetapkan sendiri awal
+Ramadhan atau hari raya dan tidak menggantikan pengumuman
+resmi.
+
 ## Rekaman adzan bawaan
 
 Semua rekaman di bawah diverifikasi lisensinya di halaman berkas

@@ -1241,6 +1241,23 @@ Kriteria penerimaan:
       Al-Fatihah, Al-Kahf, Yasin, Al-Mulk, dan ayat hari ini
       satu baris. Ketuk membuka ayat terakhir, kembali ke
       Beranda. Aturan permanen 16 dicatat.
+- [x] v2.4.0 (29 Desember 2026, tahap 2 urutan pemilik):
+      kalender penetapan Indonesia dan imsakiyah. Layar
+      Kalender punya pilihan acuan Pemerintah (sidang isbat
+      Kemenag)/Muhammadiyah (KHGT)/Perkiraan yang tersimpan,
+      kartu penetapan terdekat Ramadhan/Syawal/Dzulhijjah
+      berlabel Resmi/Perkiraan beserta sumbernya, pengingat
+      sidang isbat pukul 19.30 sehari sebelum perkiraan
+      sidang, dan kalender Masehi-Hijriah lama tetap. Paket
+      data penetapan versi 1 (29 Desember 2026): Pemerintah
+      1447 H resmi, KHGT 1447-1448 H resmi, Pemerintah 1448 H
+      perkiraan menunggu sidang isbat. Layar Imsakiyah
+      sebulan per acuan untuk lokasi aktif dapat dibagikan
+      gambar hitam-putih dan teks. Mode Ramadhan otomatis
+      mengikuti acuan; di luar cakupan paket perhitungan
+      cadangan berlabel perkiraan. Siap diuji di HP pemilik;
+      pengingat pengumuman hasil isbat dan impor paket data
+      belum dikerjakan.
 - [ ] Repo Git lokal siap; unggahan isi teks ke repo publik
       https://github.com/patriotkusuma/qiblatku ditolak 403,
       aplikasi GitHub Muse belum diberi akses ke repo itu.

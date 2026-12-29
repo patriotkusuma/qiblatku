@@ -13,6 +13,26 @@ Aplikasi Android jadwal sholat, kiblat, Al-Qur'an, murottal,
 tajwid, dan masjid terdekat". Topik: `android`, `kotlin`, `rust`,
 `prayer-times`, `qibla`, `quran`.
 
+**v2.4.0** menambah **kalender penetapan Indonesia dan
+imsakiyah**. Layar Kalender sekarang punya pilihan acuan
+**Pemerintah** (sidang isbat Kementerian Agama),
+**Muhammadiyah** (Kalender Hijriah Global Tunggal), atau
+**Perkiraan** perhitungan aplikasi, yang tersimpan dan juga
+dipakai mode Ramadhan. Kartu penetapan terdekat awal
+Ramadhan, 1 Syawal, dan 1 Dzulhijjah menampilkan tanggal
+Masehi, label **Resmi** atau **Perkiraan**, dan sumbernya:
+label Resmi hanya dipakai setelah penetapan terbit, jadi
+tanggal Pemerintah 1448 H masih berlabel Perkiraan menunggu
+sidang isbat. Ada saklar **pengingat sidang isbat** (pukul
+19.30 sehari sebelum perkiraan sidang) dan layar
+**Imsakiyah** sebulan Ramadhan terdekat untuk lokasi aktif
+(tanggal, imsak, Subuh, berbuka) yang dapat dibagikan
+sebagai gambar hitam-putih yang terbaca dicetak dan sebagai
+teks. Paket data penetapan versi 1 (29 Desember 2026)
+dibundel di aplikasi tanpa server; sumbernya dicatat di
+[CREDITS.md](CREDITS.md). Kalender Masehi-Hijriah lama tetap
+ada di bawahnya.
+
 **v2.3.1** menaruh **Al-Qur'an di Beranda**: satu kartu ringkas
 sesudah kartu jadwal berisi terakhir dibaca, tombol Lanjutkan
 membaca, surah pilihan cepat Al-Fatihah, Al-Kahf, Yasin, dan
@@ -167,7 +187,7 @@ otomatis dari folder `landing/`).
 
 ## Pasang APK
 
-Unduh `Qiblatku-v2.3.1-release.apk` dari GitHub Releases atau
+Unduh `Qiblatku-v2.4.0-release.apk` dari GitHub Releases atau
 tautan rilis resmi, lalu buka berkasnya di HP (izinkan instal
 dari sumber tidak dikenal bila diminta). Syarat: Android 8
 (API 26) atau lebih baru, arm64-v8a atau armeabi-v7a. APK ini
@@ -467,6 +487,12 @@ Bantuan dan tentang > Tentang pengembang.
   terjemahan harus diganti atau izinnya diminta.
 - **Asmaul Husna**: 99 nama dengan teks Arab, latin, dan arti,
   dapat dicari.
+- **Kalender penetapan & imsakiyah** (v2.4.0): pilihan acuan
+  Pemerintah/Muhammadiyah (KHGT)/Perkiraan tersimpan, kartu
+  penetapan terdekat Ramadhan/Syawal/Dzulhijjah berlabel
+  Resmi/Perkiraan beserta sumber dan tanggal paket data,
+  pengingat sidang isbat, dan imsakiyah sebulan per lokasi
+  aktif yang dapat dibagikan gambar hitam-putih dan teks.
 - **Kalender Masehi & Hijriah** (v1.0.1): kalender ganda dengan
   Masehi sebagai tampilan awal agar orang awam tidak bingung dan
   Hijriah sebagai pilihan; setiap sel menampilkan kedua tanggal,
@@ -511,9 +537,12 @@ Bantuan dan tentang > Tentang pengembang.
   perangkat asal, jadi di HP lain berkas itu perlu dipilih ulang.
 
 ### Mode Ramadhan (v1.0.0)
-- Aktif **otomatis** saat bulan Hijriah perangkat adalah Ramadhan;
-  dapat dinyalakan/dimatikan manual (Otomatis/Nyala/Mati) untuk uji
-  dan perbedaan penetapan. Penetapan resmi dapat berbeda 1 hari.
+- Aktif **otomatis** mengikuti acuan kalender pilihan pengguna
+  (v2.4.0: Pemerintah/Muhammadiyah/Perkiraan) bila paket data
+  penetapan mencakup tanggalnya, selain itu perhitungan
+  cadangan berlabel perkiraan; dapat dinyalakan/dimatikan
+  manual (Otomatis/Nyala/Mati) untuk uji dan perbedaan
+  penetapan.
 - Kartu Ramadhan di Beranda dan layar Ramadhan menampilkan
   **Imsak** (Subuh dikurangi 10 menit, dapat diatur 0-20 menit),
   Subuh, dan **Berbuka** (Maghrib) sama lebar, dengan hitung mundur

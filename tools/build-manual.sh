@@ -46,6 +46,7 @@ echo "== Unit test Kotlin (logika penjadwalan) =="
   app/src/main/java/id/qiblatku/app/NavigationLogic.kt \
   app/src/main/java/id/qiblatku/app/DeveloperLogic.kt \
   app/src/main/java/id/qiblatku/app/RouteLogic.kt \
+  app/src/main/java/id/qiblatku/app/PenetapanLogic.kt \
   app/src/test/java/id/qiblatku/app/ScheduleLogicTest.kt \
   app/src/test/java/id/qiblatku/app/V02LogicTest.kt \
   app/src/test/java/id/qiblatku/app/V03LogicTest.kt \
@@ -73,10 +74,11 @@ echo "== Unit test Kotlin (logika penjadwalan) =="
   app/src/test/java/id/qiblatku/app/V222DeveloperTest.kt \
   app/src/test/java/id/qiblatku/app/V230GuideTest.kt \
   app/src/test/java/id/qiblatku/app/V231HomeQuranTest.kt \
+  app/src/test/java/id/qiblatku/app/V240PenetapanTest.kt \
   -cp "$ANDROID_JAR:$HOME/.toolchains/junit.jar:$HOME/.toolchains/hamcrest.jar" \
   -d "$WORK/test-classes"
 java -Xmx256m -cp "$WORK/test-classes:$KOTLINC_HOME/lib/kotlin-stdlib.jar:$HOME/.toolchains/junit.jar:$HOME/.toolchains/hamcrest.jar" \
-  org.junit.runner.JUnitCore id.qiblatku.app.ScheduleLogicTest id.qiblatku.app.V02LogicTest id.qiblatku.app.V03LogicTest id.qiblatku.app.V04LogicTest id.qiblatku.app.V05CalcTest id.qiblatku.app.V05BackupTest id.qiblatku.app.V10LogicTest id.qiblatku.app.V101LogicTest id.qiblatku.app.V11V12LogicTest id.qiblatku.app.V13LogicTest id.qiblatku.app.V14LogicTest id.qiblatku.app.V141LogicTest id.qiblatku.app.V20LogicTest id.qiblatku.app.V20CryptoTest id.qiblatku.app.V20TajwidTest id.qiblatku.app.V203TajwidTest id.qiblatku.app.V204TajwidReadingTest id.qiblatku.app.V210ReadingTest id.qiblatku.app.V211RevisionTest id.qiblatku.app.V212AlertTest id.qiblatku.app.V213WordHighlightTest id.qiblatku.app.V214ReciterTest id.qiblatku.app.V220RedesignTest id.qiblatku.app.V221ReciterDropdownTest id.qiblatku.app.V222DeveloperTest id.qiblatku.app.V230GuideTest id.qiblatku.app.V231HomeQuranTest
+  org.junit.runner.JUnitCore id.qiblatku.app.ScheduleLogicTest id.qiblatku.app.V02LogicTest id.qiblatku.app.V03LogicTest id.qiblatku.app.V04LogicTest id.qiblatku.app.V05CalcTest id.qiblatku.app.V05BackupTest id.qiblatku.app.V10LogicTest id.qiblatku.app.V101LogicTest id.qiblatku.app.V11V12LogicTest id.qiblatku.app.V13LogicTest id.qiblatku.app.V14LogicTest id.qiblatku.app.V141LogicTest id.qiblatku.app.V20LogicTest id.qiblatku.app.V20CryptoTest id.qiblatku.app.V20TajwidTest id.qiblatku.app.V203TajwidTest id.qiblatku.app.V204TajwidReadingTest id.qiblatku.app.V210ReadingTest id.qiblatku.app.V211RevisionTest id.qiblatku.app.V212AlertTest id.qiblatku.app.V213WordHighlightTest id.qiblatku.app.V214ReciterTest id.qiblatku.app.V220RedesignTest id.qiblatku.app.V221ReciterDropdownTest id.qiblatku.app.V222DeveloperTest id.qiblatku.app.V230GuideTest id.qiblatku.app.V231HomeQuranTest id.qiblatku.app.V240PenetapanTest
 
 VERSION_CODE="$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts | head -1)"
 VERSION_NAME="$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts | head -1)"
