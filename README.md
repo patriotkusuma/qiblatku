@@ -13,6 +13,18 @@ Aplikasi Android jadwal sholat, kiblat, Al-Qur'an, murottal,
 tajwid, dan masjid terdekat". Topik: `android`, `kotlin`, `rust`,
 `prayer-times`, `qibla`, `quran`.
 
+**v2.7.2** mempermudah **pindah surah** dan mempercantik
+**zakat**. Di layar baca ada tombol **Pindah surah** (kepala
+surah juga bisa diketuk) membuka lembar bawah berisi surah
+sebelumnya/berikutnya, lompat ayat, dan pencarian 114 surah
+tanpa keluar layar baca; dari Beranda kartu Al-Qur'an punya
+tombol **Semua surah (114)** langsung ke daftar. Zakat kini
+kartu nisab hijau, hasil beranimasi angka menghitung naik,
+langkah hitung bernomor bahasa awam, salin/bagikan hasil, dan
+sumber cara hitung BAZNAS/Kementerian Agama disebut di
+aplikasi: nisab 85 gram emas, kadar 2,5%, fitrah 2,5 kg beras
+per jiwa.
+
 **v2.7.1** membuat **lokasi otomatis**. Saat aplikasi dibuka dan
 izin lokasi sudah ada, lokasi diperbarui sendiri tanpa pengguna
 memencet apa pun. Titik sekarang dicocokkan dengan daftar
@@ -246,7 +258,7 @@ otomatis dari folder `landing/`).
 
 ## Pasang APK
 
-Unduh `Qiblatku-v2.7.1-release.apk` dari GitHub Releases atau
+Unduh `Qiblatku-v2.7.2-release.apk` dari GitHub Releases atau
 tautan rilis resmi, lalu buka berkasnya di HP (izinkan instal
 dari sumber tidak dikenal bila diminta). Syarat: Android 8
 (API 26) atau lebih baru, arm64-v8a atau armeabi-v7a. APK ini

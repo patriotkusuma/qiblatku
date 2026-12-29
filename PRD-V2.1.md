@@ -1203,6 +1203,47 @@ Aturan tetap:
 - [x] Uji logika radius: dekat tidak tambah, jauh tambah,
       daftar kosong, hanya contoh, izin ditolak, daftar penuh.
 
+## 9B. Pindah surah mudah dan zakat dipercantik (v2.7.2)
+
+Atas permintaan pemilik 30 Desember 2026: pindah surah harus
+dipermudah apalagi dari dalam surah dan dari Beranda; bagian
+zakat UI-nya dipercantik, boleh ada animasi perhitungan, dan
+cara perhitungan zakatnya dicari dari sumbernya.
+
+- [x] Di layar baca, tombol **Pindah surah** sama lebar dengan
+      Atur bacaan, dan kepala surah dapat diketuk. Keduanya
+      membuka lembar bawah: surah sebelumnya/berikutnya, lompat
+      ayat surah ini, pencarian 114 surah, surah yang sedang
+      dibaca ditandai. Ayat tetap langsung terlihat, layar baca
+      tidak menumpuk.
+- [x] Dari Beranda, kartu Al-Qur'an punya tombol **Semua surah
+      (114)** langsung ke daftar surah; lanjutkan membaca tetap
+      satu ketuk dan surah pilihan cepat tetap.
+- [x] Navigasi kembali mengikuti halaman sebelumnya persis,
+      penanda terakhir dibaca mengikuti surah tujuan, ayat utuh.
+- [x] Sumber zakat resmi: BAZNAS (SK Ketua BAZNAS Nomor 15
+      Tahun 2026: nisab penghasilan 85 gram emas =
+      Rp91.681.728/tahun atau Rp7.640.144/bulan, kadar 2,5%,
+      mengacu PMA Nomor 31 Tahun 2019 dan Fatwa MUI Nomor 3
+      Tahun 2003; fitrah 1447 H/2026 M Rp50.000/jiwa atau
+      2,5 kg/3,5 liter beras premium) dan Kementerian Agama
+      (fitrah 2,5 kg/jiwa harga beras setempat, nisab maal
+      85 gram emas). Sumber disebut di aplikasi bahasa awam
+      dan CREDITS.md.
+- [x] Perhitungan lama diperiksa terhadap sumber: nisab
+      85 gram, kadar 2,5%, nisab bulanan = tahunan/12, haul
+      tabungan/emas, fitrah 2,5 kg/jiwa sudah sesuai. Yang
+      dijelaskan lebih jujur: nisab rupiah aplikasi mengikuti
+      harga emas acuan pengguna sehingga bisa berbeda dari
+      angka tetap BAZNAS 2026, dan fitrah uang mengikuti harga
+      beras setempat. Penghasilan dihitung dari penghasilan
+      kotor sebelum pengeluaran, disebut di UI.
+- [x] UI zakat senada Qiblatku: kartu nisab hijau, tab jenis
+      zakat, kartu hasil hijau dengan animasi angka menghitung
+      naik, label mencapai nisab/belum wajib, langkah hitung
+      bernomor bahasa awam, tombol Salin hasil dan Bagikan
+      hasil sama lebar, kartu sumber cara hitung. Bukan fatwa.
+
 ---
 
 ## 10. Sumber riset

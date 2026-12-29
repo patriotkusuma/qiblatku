@@ -427,3 +427,23 @@ resmi masing-masing sumber sebelum implementasi.
   yang sudah ada dan diputar di layar pelajaran.
 - Atribusi ringkas tampil di layar Belajar Tajwid, di setiap
   pelajaran, dan Sumber & terima kasih.
+
+## Cara perhitungan zakat
+
+- **BAZNAS** — nisab zakat penghasilan/pendapatan dan jasa setara
+  85 gram emas, kadar 2,5%; tahun 2026 ditetapkan
+  Rp91.681.728 per tahun atau Rp7.640.144 per bulan melalui
+  SK Ketua BAZNAS Nomor 15 Tahun 2026, mengacu Peraturan Menteri
+  Agama Nomor 31 Tahun 2019 dan Fatwa MUI Nomor 3 Tahun 2003.
+  Zakat fitrah BAZNAS RI 1447 H/2026 M sebesar Rp50.000 per jiwa
+  atau setara 2,5 kg/3,5 liter beras premium. Sumber:
+  https://baznas.go.id/artikel-show/Berapa-Zakat-Penghasilan-Akuntan-Ini-Nisab-dan-Cara-Hitungnya/2730
+  dan https://lampung.baznas.go.id/artikel/show/sebentar-lagi-idul-fitri-hayo-hitung-zakat-anda-mudah-dan-sesuai-syariat/39531
+- **Kementerian Agama** — penetapan daerah zakat fitrah 2,5 kg
+  beras per jiwa dengan harga beras setempat, dan nisab zakat
+  maal 85 gram emas. Contoh:
+  https://babel.kemenag.go.id/id/berita/511783/Kemenag-Bangka-Selatan-Tetapkan-Zakat-Fitrah-1446-H2025-M
+- Di aplikasi, nisab rupiah mengikuti harga emas acuan yang diisi
+  pengguna dan fitrah uang mengikuti harga beras setempat, jadi
+  dapat berbeda dari angka tetap BAZNAS. Kalkulator ini bantu
+  hitung, bukan fatwa.

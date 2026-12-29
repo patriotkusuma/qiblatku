@@ -1409,6 +1409,20 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         }
         card.addView(quick)
         card.addView(spacer(8))
+        // Semua surah: satu ketuk dari Beranda ke daftar 114 surah
+        // (v2.7.2), tanpa harus lewat menu Belajar.
+        val allSurah = text("Semua surah (114)", 13f, Color.WHITE, bold = true).apply {
+            gravity = Gravity.CENTER
+            maxLines = 1
+            background = roundedBg(Color.parseColor("#33755A"), 14f)
+            setPadding(dp(4), dp(11), dp(4), dp(11))
+            contentDescription = Lang.tr("Semua surah")
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { showScreen(Screen.QURAN_LIST) }
+        }
+        card.addView(allSurah)
+        card.addView(spacer(4))
         // Ayat hari ini ringkas satu baris, ketuk membuka ayatnya.
         val (verseSurah, verseAyah) =
             BelajarData.verseForDay(LocalDate.now().dayOfYear)
@@ -11697,17 +11711,24 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     }
 
     /** Satu baris surah: nomor, nama Latin + keterangan, nama Arab. */
-    private fun surahRow(info: SurahInfo): View {
+    private fun surahRow(
+        info: SurahInfo, onPick: (() -> Unit)? = null
+    ): View {
+        val sedangDibaca = onPick != null && info.number == readingSurah
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = roundedBg(cardColor, 18f)
+            background = roundedBg(
+                if (sedangDibaca) themed("#FFF3D6") else cardColor, 18f
+            )
             setPadding(dp(14), dp(10), dp(14), dp(10))
             minimumHeight = dp(60)
             contentDescription = Lang.tr("Surah ${info.latinName}")
             isClickable = true
             isFocusable = true
-            setOnClickListener { openQuran(info.number, 1) }
+            setOnClickListener {
+                if (onPick != null) onPick() else openQuran(info.number, 1)
+            }
         }
         val numberBadge = FrameLayout(this).apply {
             background = roundedBg(themed("#EAF4F2"), 22f)
@@ -11731,7 +11752,11 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             ellipsize = TextUtils.TruncateAt.END
         })
         texts.addView(text(
-            "${info.meaning} • ${info.ayahCount} ayat • ${info.revelation}",
+            if (sedangDibaca) {
+                "Sedang dibaca • ${info.ayahCount} ayat"
+            } else {
+                "${info.meaning} • ${info.ayahCount} ayat • ${info.revelation}"
+            },
             11.5f, muted
         ).apply {
             maxLines = 1
@@ -12783,11 +12808,36 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             "Ayat $pageStart-$pageEnd\ndari $total",
             12f, Color.WHITE, bold = true
         ).apply { gravity = Gravity.CENTER })
+        // Ketuk kepala surah juga membuka pemilih surah (v2.7.2).
+        headCard.contentDescription =
+            Lang.tr("Pindah surah, sekarang ${info.latinName}")
+        headCard.isClickable = true
+        headCard.isFocusable = true
+        headCard.setOnClickListener { showSurahPickerSheet() }
         col.addView(headCard)
         col.addView(spacer(10))
-        col.addView(actionButton(
+        // Dua tombol sama lebar: pindah surah tanpa keluar layar
+        // baca, dan atur bacaan. Ayat tetap langsung di bawahnya.
+        val readActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val pindahBtn = compactActionButton(
+            "Pindah surah", R.drawable.ic_book
+        ) { showSurahPickerSheet() }
+        val aturBtn = actionButton(
             "Atur bacaan", R.drawable.ic_settings, colors.card, teal
-        ) { showReadingSettingsSheet() })
+        ) { showReadingSettingsSheet() }
+        val lpPindah = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        lpPindah.setMargins(0, 0, dp(4), 0)
+        val lpAtur = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        lpAtur.setMargins(dp(4), 0, 0, 0)
+        readActions.addView(pindahBtn, lpPindah)
+        readActions.addView(aturBtn, lpAtur)
+        col.addView(readActions)
         col.addView(spacer(12))
 
         if (arabicAyahs.isEmpty()) {
@@ -15415,6 +15465,197 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
      * warna tajwid dan legendanya, tema baca, sorotan kata.
      * Semua pengaturan baca di satu tempat, layar baca bersih.
      */
+    /**
+     * Pemilih surah cepat dari dalam layar baca (v2.7.2): lembar
+     * bawah berisi surah sebelumnya/berikutnya, lompat ayat surah
+     * ini, dan pencarian 114 surah. Memilih surah membuka layar
+     * baca surah itu; tombol kembali pulang ke halaman baca
+     * sebelumnya persis (riwayat openQuran), penanda terakhir
+     * dibaca mengikuti surah tujuan.
+     */
+    private fun showSurahPickerSheet() {
+        val dialog = Dialog(this)
+        val info = QuranData.surah(readingSurah)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(cardColor, 28f)
+            setPadding(dp(20), dp(10), dp(20), dp(18))
+        }
+        val handle = View(this).apply {
+            background = roundedBg(themed("#D8CFBC"), 999f)
+        }
+        root.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            addView(handle, LinearLayout.LayoutParams(dp(44), dp(5)))
+        })
+        root.addView(spacer(12))
+        val head = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        head.addView(
+            iconCircle(R.drawable.ic_book, 44, 22, themed("#EAF4F2"), teal),
+            LinearLayout.LayoutParams(dp(44), dp(44))
+        )
+        head.addView(View(this), LinearLayout.LayoutParams(dp(12), 1))
+        val headTexts = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        headTexts.addView(text("Pindah surah", 18f, ink, bold = true))
+        headTexts.addView(text(
+            "Sekarang ${info.latinName} ayat $readingAyah",
+            12f, muted
+        ).apply { maxLines = 1 })
+        head.addView(
+            headTexts,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        val close = FrameLayout(this).apply {
+            background = roundedBg(themed("#F1E4C8"), 14f)
+            contentDescription = Lang.tr("Tutup")
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { dialog.dismiss() }
+            addView(
+                icon(R.drawable.ic_close, 20, muted, null),
+                FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER)
+            )
+        }
+        head.addView(close, LinearLayout.LayoutParams(dp(44), dp(44)))
+        root.addView(head)
+        root.addView(spacer(12))
+
+        // Surah sebelumnya | berikutnya, sama lebar.
+        val prevNext = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val prevInfo = if (readingSurah > 1) {
+            QuranData.surah(readingSurah - 1)
+        } else null
+        val nextInfo = if (readingSurah < 114) {
+            QuranData.surah(readingSurah + 1)
+        } else null
+        val prevBtn = compactActionButton(
+            prevInfo?.latinName ?: "Awal", R.drawable.ic_chevron_left
+        ) {
+            if (prevInfo != null) {
+                dialog.dismiss()
+                openQuran(prevInfo.number, 1)
+            }
+        }
+        val nextBtn = compactActionButton(
+            nextInfo?.latinName ?: "Akhir", R.drawable.ic_chevron_right
+        ) {
+            if (nextInfo != null) {
+                dialog.dismiss()
+                openQuran(nextInfo.number, 1)
+            }
+        }
+        if (prevInfo == null) prevBtn.alpha = 0.45f
+        if (nextInfo == null) nextBtn.alpha = 0.45f
+        val lpPrev = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        lpPrev.setMargins(0, 0, dp(4), 0)
+        val lpNext = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        lpNext.setMargins(dp(4), 0, 0, 0)
+        prevNext.addView(prevBtn, lpPrev)
+        prevNext.addView(nextBtn, lpNext)
+        root.addView(prevNext)
+        root.addView(spacer(12))
+
+        // Lompat ayat di surah ini.
+        val jumpRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val jumpInput = EditText(this).apply {
+            hint = Lang.tr("Ayat 1-${info.ayahCount}")
+            textSize = 15f
+            setTextColor(ink)
+            setHintTextColor(muted)
+            background = roundedBg(themed("#F1E4C8"), 14f)
+            inputType = InputType.TYPE_CLASS_NUMBER
+            maxLines = 1
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            contentDescription = Lang.tr("Nomor ayat tujuan")
+        }
+        jumpRow.addView(
+            jumpInput,
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        jumpRow.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
+        jumpRow.addView(smallButton("Lompat") {
+            val tujuan = jumpInput.text.toString().filter { it.isDigit() }
+                .toIntOrNull()
+            if (tujuan == null || tujuan !in 1..info.ayahCount) {
+                toast("Ayatnya 1 sampai ${info.ayahCount}")
+            } else {
+                dialog.dismiss()
+                openQuran(info.number, tujuan)
+            }
+        })
+        root.addView(jumpRow)
+        root.addView(spacer(12))
+
+        val listBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        fun refreshList(query: String) {
+            listBox.removeAllViews()
+            val results = QuranData.searchSurahs(query)
+            if (results.isEmpty()) {
+                listBox.addView(text(
+                    "Surah tidak ditemukan. Coba nama atau nomor lain.",
+                    13f, muted
+                ).apply { gravity = Gravity.CENTER })
+                return
+            }
+            for (surah in results) {
+                listBox.addView(surahRow(surah) {
+                    dialog.dismiss()
+                    openQuran(surah.number, 1)
+                })
+                listBox.addView(spacer(8))
+            }
+        }
+        root.addView(searchBox("Cari surah, arti, atau nomor...", "") { query ->
+            refreshList(query)
+        })
+        root.addView(spacer(12))
+        refreshList("")
+        val listScroll = ScrollView(this).apply { addView(listBox) }
+        root.addView(
+            listScroll,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                (resources.displayMetrics.heightPixels * 0.42).toInt()
+            )
+        )
+        dialog.setContentView(root)
+        dialog.window?.apply {
+            setBackgroundDrawable(
+                android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
+            )
+            setLayout(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.WRAP_CONTENT
+            )
+            setGravity(Gravity.BOTTOM)
+            setDimAmount(0.45f)
+        }
+        dialog.show()
+        // Gulir daftar ke surah yang sedang dibaca.
+        listScroll.post {
+            val index = QuranData.searchSurahs("")
+                .indexOfFirst { it.number == readingSurah }
+            if (index > 2) listScroll.scrollTo(0, dp(68) * (index - 1))
+        }
+    }
+
     private fun showReadingSettingsSheet() {
         val dialog = Dialog(this)
         val root = LinearLayout(this).apply {
@@ -18098,21 +18339,90 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         return box
     }
 
-    private fun zakatResultCard(lines: List<String>, dueLabel: String): View {
+    /**
+     * Kartu hasil zakat (v2.7.2): hijau Qiblatku, angka hasil
+     * menghitung naik dengan animasi halus, status wajib/belum,
+     * lalu langkah hitung bernomor bahasa awam. Ukuran huruf
+     * mengikuti pengaturan huruf aplikasi (sp).
+     */
+    private fun zakatResultCard(
+        status: String,
+        wajib: Boolean,
+        duePrefix: String,
+        dueAmount: Double,
+        dueSuffix: String,
+        steps: List<String>
+    ): View {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = roundedBg(themed("#DFF3E4"), 20f)
-            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = roundedBg(darkGreen, 24f)
+            setPadding(dp(18), dp(16), dp(18), dp(16))
         }
-        for (line in lines) {
-            card.addView(text(line, 13f, ink).apply {
-                setLineSpacing(0f, 1.4f)
-            })
+        val topRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
         }
-        card.addView(spacer(8))
-        card.addView(text(dueLabel, 20f, greenText, bold = true).apply {
-            maxLines = 2
+        topRow.addView(
+            text("Zakat yang dikeluarkan", 12.5f, goldOnGreen, bold = true)
+                .apply { maxLines = 1 },
+            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        )
+        topRow.addView(text(
+            if (wajib) "Mencapai nisab" else "Belum wajib",
+            11.5f, onGold, bold = true
+        ).apply {
+            maxLines = 1
+            background = roundedBg(gold, 999f)
+            setPadding(dp(10), dp(5), dp(10), dp(5))
         })
+        card.addView(topRow)
+        card.addView(spacer(6))
+        val dueText = text(
+            duePrefix + ZakatLogic.formatRupiah(dueAmount) + dueSuffix,
+            26f, Color.WHITE, bold = true
+        ).apply { maxLines = 2 }
+        card.addView(dueText)
+        // Animasi angka menghitung naik 0 -> hasil, sekali tampil.
+        if (dueAmount > 0) {
+            val animator = android.animation.ValueAnimator.ofFloat(
+                0f, dueAmount.toFloat()
+            )
+            animator.duration = 900L
+            animator.interpolator =
+                android.view.animation.DecelerateInterpolator()
+            animator.addUpdateListener { anim ->
+                val value = (anim.animatedValue as Float).toDouble()
+                dueText.text = duePrefix +
+                    ZakatLogic.formatRupiah(value) + dueSuffix
+            }
+            dueText.post { animator.start() }
+        }
+        card.addView(spacer(6))
+        card.addView(text(status, 13f, Color.WHITE).apply {
+            setLineSpacing(0f, 1.35f)
+        })
+        card.addView(spacer(12))
+        card.addView(text("Cara menghitungnya", 13f, goldOnGreen, bold = true))
+        card.addView(spacer(6))
+        for ((index, step) in steps.withIndex()) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            row.addView(text(
+                (index + 1).toString(), 12f, onGold, bold = true
+            ).apply {
+                gravity = Gravity.CENTER
+                background = roundedBg(gold, 999f)
+            }, LinearLayout.LayoutParams(dp(24), dp(24)))
+            row.addView(View(this), LinearLayout.LayoutParams(dp(10), 1))
+            row.addView(text(step, 13f, Color.WHITE).apply {
+                setLineSpacing(0f, 1.35f)
+            }, LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            ))
+            card.addView(row)
+            if (index < steps.lastIndex) card.addView(spacer(8))
+        }
         return card
     }
 
@@ -18122,16 +18432,316 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         col.addView(screenHeader("Zakat") { goBackOr(Screen.HOME) })
         col.addView(spacer(6))
         col.addView(text(
-            "Kalkulator bantu hitung zakat penghasilan, tabungan/emas, " +
-                "dan fitrah. Hasilnya perkiraan dengan asumsi terbuka, " +
-                "bukan fatwa; untuk kepastian tanyakan lembaga amil " +
-                "atau ulama setempat.",
+            "Bantu hitung zakat penghasilan, tabungan/emas, dan " +
+                "fitrah mengikuti cara BAZNAS dan Kementerian Agama. " +
+                "Hasilnya perkiraan, bukan fatwa.",
             12.5f, muted
         ).apply {
             setPadding(dp(54), 0, 0, 0)
             setLineSpacing(0f, 1.35f)
         })
         col.addView(spacer(14))
+
+        val goldPrice = settings.goldPrice.toDouble()
+        val nisab = ZakatLogic.nisabRupiah(goldPrice)
+
+        // Kartu nisab ringkas di atas, senada kartu Al-Qur'an Beranda.
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(darkGreen, 22f)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+        }
+        val heroHead = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        heroHead.addView(
+            icon(R.drawable.ic_doa, 22, goldOnGreen, "Zakat"),
+            LinearLayout.LayoutParams(dp(22), dp(22))
+        )
+        heroHead.addView(View(this), LinearLayout.LayoutParams(dp(10), 1))
+        heroHead.addView(text(
+            "Nisab 85 gram emas", 16f, Color.WHITE, bold = true
+        ).apply { maxLines = 1 })
+        hero.addView(heroHead)
+        hero.addView(spacer(6))
+        hero.addView(text(
+            ZakatLogic.formatRupiah(nisab) + " per tahun, atau " +
+                ZakatLogic.formatRupiah(nisab / 12) + " per bulan. " +
+                "Kadar zakatnya 2,5%. Harga emas acuan " +
+                ZakatLogic.formatRupiah(goldPrice) + " per gram, " +
+                "bisa diubah di bawah.",
+            13f, themed("#CFE8D8")
+        ).apply { setLineSpacing(0f, 1.35f) })
+        col.addView(hero)
+        col.addView(spacer(14))
+
+        col.addView(segmentedRow(
+            listOf("Penghasilan", "Tabungan", "Fitrah"),
+            listOf("penghasilan", "tabungan", "fitrah").indexOf(zakatTab)
+        ) { index ->
+            zakatTab = listOf("penghasilan", "tabungan", "fitrah")[index]
+            showScreen(Screen.ZAKAT)
+        })
+        col.addView(spacer(14))
+
+        var shareTextContent = ""
+        when (zakatTab) {
+            "tabungan" -> {
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = roundedBg(cardColor, 22f)
+                    setPadding(dp(16), dp(14), dp(16), dp(14))
+                }
+                card.addView(sectionHeader(R.drawable.ic_doa, "Zakat tabungan/emas"))
+                card.addView(spacer(4))
+                card.addView(text(
+                    "Untuk tabungan, emas, dan harta simpanan yang " +
+                        "sudah dimiliki satu tahun (haul).",
+                    12f, muted
+                ).apply { setLineSpacing(0f, 1.35f) })
+                card.addView(spacer(10))
+                card.addView(numberInput(
+                    "Total tabungan & emas (Rp)", zakatWealth, decimal = false
+                ) { zakatWealth = it })
+                card.addView(switchRow(
+                    "Sudah mencapai haul (satu tahun)", zakatHaul
+                ) { on ->
+                    zakatHaul = on
+                    showScreen(Screen.ZAKAT)
+                })
+                card.addView(actionButton(
+                    "Hitung", R.drawable.ic_check, tealBg, Color.WHITE
+                ) { showScreen(Screen.ZAKAT) })
+                col.addView(card)
+                col.addView(spacer(12))
+                val result = ZakatLogic.wealthZakat(
+                    parseMoneyInput(zakatWealth), goldPrice, zakatHaul
+                )
+                val status = when {
+                    !zakatHaul -> "Belum mencapai haul satu tahun, " +
+                        "zakat belum wajib menurut hitungan ini."
+                    result.wajib -> "Harta mencapai nisab dan haul, " +
+                        "zakat wajib menurut hitungan ini."
+                    else -> "Harta di bawah nisab, belum wajib zakat " +
+                        "menurut hitungan ini."
+                }
+                shareTextContent = "Zakat tabungan/emas Qiblatku\n" +
+                    "Harta: ${ZakatLogic.formatRupiah(result.base)}\n" +
+                    "Nisab 85 gram emas: ${ZakatLogic.formatRupiah(result.nisab)}\n" +
+                    "Zakat 2,5%: ${ZakatLogic.formatRupiah(result.due)}\n" +
+                    "Cara hitung mengikuti BAZNAS/Kementerian Agama. " +
+                    "Perkiraan bantu hitung, bukan fatwa."
+                col.addView(zakatResultCard(
+                    status = status,
+                    wajib = result.wajib,
+                    duePrefix = "",
+                    dueAmount = result.due,
+                    dueSuffix = " per tahun",
+                    steps = listOf(
+                        "Harta simpananmu " +
+                            ZakatLogic.formatRupiah(result.base) + ".",
+                        "Nisabnya 85 gram emas: 85 x " +
+                            ZakatLogic.formatRupiah(goldPrice) + " = " +
+                            ZakatLogic.formatRupiah(nisab) + ".",
+                        if (zakatHaul) {
+                            "Harta sudah dimiliki satu tahun (haul)."
+                        } else {
+                            "Harta belum genap satu tahun (haul), " +
+                                "jadi belum wajib."
+                        },
+                        "Zakatnya 2,5% x " +
+                            ZakatLogic.formatRupiah(result.base) + " = " +
+                            ZakatLogic.formatRupiah(result.due) + "."
+                    )
+                ))
+            }
+            "fitrah" -> {
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = roundedBg(cardColor, 22f)
+                    setPadding(dp(16), dp(14), dp(16), dp(14))
+                }
+                card.addView(sectionHeader(R.drawable.ic_doa, "Zakat fitrah"))
+                card.addView(spacer(4))
+                card.addView(text(
+                    "Untuk setiap jiwa, ditunaikan pada bulan Ramadhan " +
+                        "sebelum sholat Idulfitri. Takarannya 2,5 kg " +
+                        "beras per jiwa.",
+                    12f, muted
+                ).apply { setLineSpacing(0f, 1.35f) })
+                card.addView(spacer(10))
+                card.addView(numberInput(
+                    "Jumlah jiwa", zakatPersons, decimal = false
+                ) { zakatPersons = it })
+                card.addView(spacer(10))
+                card.addView(numberInput(
+                    "Beras per jiwa (kg)", zakatKgPerPerson, decimal = true
+                ) { zakatKgPerPerson = it })
+                card.addView(spacer(12))
+                card.addView(actionButton(
+                    "Hitung", R.drawable.ic_check, tealBg, Color.WHITE
+                ) { showScreen(Screen.ZAKAT) })
+                col.addView(card)
+                col.addView(spacer(12))
+                val persons = zakatPersons.filter { it.isDigit() }
+                    .toIntOrNull() ?: 0
+                val kgPerPerson = zakatKgPerPerson.replace(',', '.')
+                    .toDoubleOrNull() ?: ZakatLogic.DEFAULT_FITRAH_KG
+                val riceKg = ZakatLogic.fitrahRiceKg(persons, kgPerPerson)
+                val money = ZakatLogic.fitrahMoney(
+                    persons, settings.ricePrice.toDouble(), kgPerPerson
+                )
+                fun kgLabel(value: Double): String =
+                    if (value == value.toLong().toDouble()) {
+                        value.toLong().toString()
+                    } else {
+                        String.format(Locale.US, "%.1f", value)
+                            .replace('.', ',')
+                    }
+                shareTextContent = "Zakat fitrah Qiblatku\n" +
+                    "$persons jiwa x ${kgLabel(kgPerPerson)} kg = " +
+                    "${kgLabel(riceKg)} kg beras, atau " +
+                    "${ZakatLogic.formatRupiah(money)} " +
+                    "(beras ${ZakatLogic.formatRupiah(settings.ricePrice.toDouble())}/kg).\n" +
+                    "Cara hitung mengikuti BAZNAS/Kementerian Agama. " +
+                    "Perkiraan bantu hitung, bukan fatwa."
+                col.addView(zakatResultCard(
+                    status = "Fitrah ${kgLabel(riceKg)} kg beras untuk " +
+                        "$persons jiwa, atau uang senilai harga " +
+                        "berasnya.",
+                    wajib = persons > 0,
+                    duePrefix = "${kgLabel(riceKg)} kg beras atau ",
+                    dueAmount = money,
+                    dueSuffix = "",
+                    steps = listOf(
+                        "Jumlah jiwa yang ditanggung: $persons jiwa.",
+                        "Tiap jiwa ${kgLabel(kgPerPerson)} kg beras, " +
+                            "jadi $persons x ${kgLabel(kgPerPerson)} kg = " +
+                            "${kgLabel(riceKg)} kg beras.",
+                        "Bila dibayar uang: ${kgLabel(riceKg)} kg x " +
+                            ZakatLogic.formatRupiah(
+                                settings.ricePrice.toDouble()
+                            ) + " per kg = " +
+                            ZakatLogic.formatRupiah(money) + ".",
+                        "Harga beras mengikuti harga setempat; " +
+                            "penetapan daerah bisa berbeda."
+                    )
+                ))
+            }
+            else -> {
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = roundedBg(cardColor, 22f)
+                    setPadding(dp(16), dp(14), dp(16), dp(14))
+                }
+                card.addView(sectionHeader(R.drawable.ic_doa, "Zakat penghasilan"))
+                card.addView(spacer(4))
+                card.addView(text(
+                    "Untuk gaji, honor, dan penghasilan rutin. " +
+                        "Dihitung dari penghasilan kotor sebelum " +
+                        "dipotong pengeluaran.",
+                    12f, muted
+                ).apply { setLineSpacing(0f, 1.35f) })
+                card.addView(spacer(10))
+                card.addView(numberInput(
+                    "Penghasilan per bulan (Rp)", zakatIncome, decimal = false
+                ) { zakatIncome = it })
+                card.addView(spacer(10))
+                card.addView(segmentedRow(
+                    listOf("Bulanan", "Tahunan"), if (zakatMonthly) 0 else 1
+                ) { index ->
+                    zakatMonthly = index == 0
+                    showScreen(Screen.ZAKAT)
+                })
+                card.addView(spacer(12))
+                card.addView(actionButton(
+                    "Hitung", R.drawable.ic_check, tealBg, Color.WHITE
+                ) { showScreen(Screen.ZAKAT) })
+                col.addView(card)
+                col.addView(spacer(12))
+                val result = ZakatLogic.incomeZakat(
+                    parseMoneyInput(zakatIncome), goldPrice, zakatMonthly
+                )
+                val period = if (zakatMonthly) "bulan" else "tahun"
+                val status = if (result.wajib) {
+                    "Penghasilan mencapai nisab, zakat wajib " +
+                        "menurut hitungan ini."
+                } else {
+                    "Penghasilan di bawah nisab, belum wajib zakat " +
+                        "menurut hitungan ini."
+                }
+                shareTextContent = "Zakat penghasilan Qiblatku\n" +
+                    "Penghasilan per $period: " +
+                    "${ZakatLogic.formatRupiah(result.base)}\n" +
+                    "Nisab per $period: ${ZakatLogic.formatRupiah(result.nisab)}\n" +
+                    "Zakat 2,5%: ${ZakatLogic.formatRupiah(result.due)}\n" +
+                    "Cara hitung mengikuti BAZNAS/Kementerian Agama. " +
+                    "Perkiraan bantu hitung, bukan fatwa."
+                col.addView(zakatResultCard(
+                    status = status,
+                    wajib = result.wajib,
+                    duePrefix = "",
+                    dueAmount = result.due,
+                    dueSuffix = " per $period",
+                    steps = listOf(
+                        "Penghasilanmu " +
+                            ZakatLogic.formatRupiah(result.base) +
+                            " per $period.",
+                        "Nisabnya 85 gram emas: " +
+                            ZakatLogic.formatRupiah(nisab) +
+                            " per tahun, atau " +
+                            ZakatLogic.formatRupiah(nisab / 12) +
+                            " per bulan.",
+                        if (result.wajib) {
+                            "Penghasilan mencapai nisab per $period " +
+                                "sebesar " +
+                                ZakatLogic.formatRupiah(result.nisab) + "."
+                        } else {
+                            "Penghasilan belum mencapai nisab per " +
+                                "$period sebesar " +
+                                ZakatLogic.formatRupiah(result.nisab) + "."
+                        },
+                        "Zakatnya 2,5% x " +
+                            ZakatLogic.formatRupiah(result.base) + " = " +
+                            ZakatLogic.formatRupiah(result.due) +
+                            " per $period."
+                    )
+                ))
+            }
+        }
+        col.addView(spacer(12))
+        // Salin | Bagikan, sama lebar.
+        val copyShare = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val copyBtn = actionButton(
+            "Salin hasil", R.drawable.ic_copy, themed("#EAF4F2"), teal
+        ) {
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE)
+                as android.content.ClipboardManager
+            clipboard.setPrimaryClip(
+                android.content.ClipData.newPlainText(
+                    "Hasil zakat Qiblatku", shareTextContent
+                )
+            )
+            toast("Hasil zakat disalin")
+        }
+        val shareBtn = actionButton(
+            "Bagikan hasil", R.drawable.ic_share, themed("#EAF4F2"), teal
+        ) { shareText(shareTextContent, "Bagikan hasil zakat") }
+        val lpCopy = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        lpCopy.setMargins(0, 0, dp(4), 0)
+        val lpShare = LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+        )
+        lpShare.setMargins(dp(4), 0, 0, 0)
+        copyShare.addView(copyBtn, lpCopy)
+        copyShare.addView(shareBtn, lpShare)
+        col.addView(copyShare)
+        col.addView(spacer(16))
 
         // Harga acuan yang dapat diubah pengguna
         val priceCard = LinearLayout(this).apply {
@@ -18142,9 +18752,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         priceCard.addView(sectionHeader(R.drawable.ic_doa, "Harga acuan"))
         priceCard.addView(spacer(4))
         priceCard.addView(text(
-            "Nilai awal di bawah ini contoh, bukan harga pasar " +
-                "terkini. Periksa harga emas dan beras hari ini, " +
-                "lalu ubah sesuai harga setempat.",
+            "Nilai awal contoh, bukan harga pasar terkini. " +
+                "Periksa harga emas dan beras hari ini, lalu ubah " +
+                "sesuai harga setempat.",
             12f, muted
         ).apply { setLineSpacing(0f, 1.35f) })
         priceCard.addView(spacer(10))
@@ -18169,182 +18779,35 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         col.addView(priceCard)
         col.addView(spacer(16))
 
-        col.addView(segmentedRow(
-            listOf("Penghasilan", "Tabungan", "Fitrah"),
-            listOf("penghasilan", "tabungan", "fitrah").indexOf(zakatTab)
-        ) { index ->
-            zakatTab = listOf("penghasilan", "tabungan", "fitrah")[index]
-            showScreen(Screen.ZAKAT)
-        })
-        col.addView(spacer(14))
-
-        val goldPrice = settings.goldPrice.toDouble()
-        val nisab = ZakatLogic.nisabRupiah(goldPrice)
-        var shareTextContent = ""
-        when (zakatTab) {
-            "tabungan" -> {
-                val card = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    background = roundedBg(cardColor, 22f)
-                    setPadding(dp(16), dp(14), dp(16), dp(14))
-                }
-                card.addView(sectionHeader(R.drawable.ic_doa, "Zakat tabungan/emas"))
-                card.addView(spacer(10))
-                card.addView(numberInput(
-                    "Total tabungan & emas (Rp)", zakatWealth, decimal = false
-                ) { zakatWealth = it })
-                card.addView(switchRow(
-                    "Sudah mencapai haul (satu tahun)", zakatHaul
-                ) { on ->
-                    zakatHaul = on
-                    showScreen(Screen.ZAKAT)
-                })
-                card.addView(actionButton(
-                    "Hitung", R.drawable.ic_check, tealBg, Color.WHITE
-                ) { showScreen(Screen.ZAKAT) })
-                col.addView(card)
-                col.addView(spacer(12))
-                val result = ZakatLogic.wealthZakat(
-                    parseMoneyInput(zakatWealth), goldPrice, zakatHaul
-                )
-                val status = when {
-                    !zakatHaul -> "Belum mencapai haul, zakat belum wajib " +
-                        "menurut hitungan ini."
-                    result.wajib -> "Mencapai nisab dan haul, zakat wajib " +
-                        "menurut hitungan ini."
-                    else -> "Di bawah nisab, belum wajib zakat menurut " +
-                        "hitungan ini."
-                }
-                shareTextContent = "Zakat tabungan/emas Qiblatku\n" +
-                    "Harta: ${ZakatLogic.formatRupiah(result.base)}\n" +
-                    "Nisab 85 gram emas: ${ZakatLogic.formatRupiah(result.nisab)}\n" +
-                    "Zakat 2,5%: ${ZakatLogic.formatRupiah(result.due)}\n" +
-                    "Perkiraan bantu hitung, bukan fatwa."
-                col.addView(zakatResultCard(
-                    listOf(
-                        "Rumus: harta x 2,5% bila mencapai nisab dan haul.",
-                        "Nisab 85 gram emas: ${ZakatLogic.formatRupiah(nisab)} " +
-                            "(85 x ${ZakatLogic.formatRupiah(goldPrice)}).",
-                        "Contoh: harta Rp100.000.000, emas " +
-                            "Rp1.000.000/gram, haul tercapai, zakatnya " +
-                            "Rp2.500.000.",
-                        status
-                    ),
-                    "Zakat: ${ZakatLogic.formatRupiah(result.due)}"
-                ))
-            }
-            "fitrah" -> {
-                val card = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    background = roundedBg(cardColor, 22f)
-                    setPadding(dp(16), dp(14), dp(16), dp(14))
-                }
-                card.addView(sectionHeader(R.drawable.ic_doa, "Zakat fitrah"))
-                card.addView(spacer(10))
-                card.addView(numberInput(
-                    "Jumlah jiwa", zakatPersons, decimal = false
-                ) { zakatPersons = it })
-                card.addView(spacer(10))
-                card.addView(numberInput(
-                    "Beras per jiwa (kg)", zakatKgPerPerson, decimal = true
-                ) { zakatKgPerPerson = it })
-                card.addView(spacer(12))
-                card.addView(actionButton(
-                    "Hitung", R.drawable.ic_check, tealBg, Color.WHITE
-                ) { showScreen(Screen.ZAKAT) })
-                col.addView(card)
-                col.addView(spacer(12))
-                val persons = zakatPersons.filter { it.isDigit() }
-                    .toIntOrNull() ?: 0
-                val kgPerPerson = zakatKgPerPerson.replace(',', '.')
-                    .toDoubleOrNull() ?: ZakatLogic.DEFAULT_FITRAH_KG
-                val riceKg = ZakatLogic.fitrahRiceKg(persons, kgPerPerson)
-                val money = ZakatLogic.fitrahMoney(
-                    persons, settings.ricePrice.toDouble(), kgPerPerson
-                )
-                val kgLabel = if (riceKg == riceKg.toLong().toDouble()) {
-                    riceKg.toLong().toString()
-                } else {
-                    String.format(Locale.US, "%.1f", riceKg).replace('.', ',')
-                }
-                shareTextContent = "Zakat fitrah Qiblatku\n" +
-                    "$persons jiwa x $kgLabel kg beras, atau " +
-                    "${ZakatLogic.formatRupiah(money)} " +
-                    "(beras ${ZakatLogic.formatRupiah(settings.ricePrice.toDouble())}/kg).\n" +
-                    "Perkiraan bantu hitung, bukan fatwa."
-                col.addView(zakatResultCard(
-                    listOf(
-                        "Rumus: jumlah jiwa x kg beras per jiwa; uangnya " +
-                            "kg beras x harga beras per kg.",
-                        "Harga beras acuan: " +
-                            "${ZakatLogic.formatRupiah(settings.ricePrice.toDouble())}/kg.",
-                        "Contoh: 4 jiwa x 2,5 kg = 10 kg beras, atau " +
-                            "Rp150.000 pada harga beras Rp15.000/kg."
-                    ),
-                    "Fitrah: $kgLabel kg beras atau " +
-                        ZakatLogic.formatRupiah(money)
-                ))
-            }
-            else -> {
-                val card = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL
-                    background = roundedBg(cardColor, 22f)
-                    setPadding(dp(16), dp(14), dp(16), dp(14))
-                }
-                card.addView(sectionHeader(R.drawable.ic_doa, "Zakat penghasilan"))
-                card.addView(spacer(10))
-                card.addView(numberInput(
-                    "Penghasilan per bulan (Rp)", zakatIncome, decimal = false
-                ) { zakatIncome = it })
-                card.addView(spacer(10))
-                card.addView(segmentedRow(
-                    listOf("Bulanan", "Tahunan"), if (zakatMonthly) 0 else 1
-                ) { index ->
-                    zakatMonthly = index == 0
-                    showScreen(Screen.ZAKAT)
-                })
-                card.addView(spacer(12))
-                card.addView(actionButton(
-                    "Hitung", R.drawable.ic_check, tealBg, Color.WHITE
-                ) { showScreen(Screen.ZAKAT) })
-                col.addView(card)
-                col.addView(spacer(12))
-                val result = ZakatLogic.incomeZakat(
-                    parseMoneyInput(zakatIncome), goldPrice, zakatMonthly
-                )
-                val period = if (zakatMonthly) "bulan" else "tahun"
-                val status = if (result.wajib) {
-                    "Mencapai nisab, zakat wajib menurut hitungan ini."
-                } else {
-                    "Di bawah nisab, belum wajib zakat menurut hitungan ini."
-                }
-                shareTextContent = "Zakat penghasilan Qiblatku\n" +
-                    "Penghasilan per $period: " +
-                    "${ZakatLogic.formatRupiah(result.base)}\n" +
-                    "Nisab per $period: ${ZakatLogic.formatRupiah(result.nisab)}\n" +
-                    "Zakat 2,5%: ${ZakatLogic.formatRupiah(result.due)}\n" +
-                    "Perkiraan bantu hitung, bukan fatwa."
-                col.addView(zakatResultCard(
-                    listOf(
-                        "Rumus: penghasilan x 2,5% bila mencapai nisab. " +
-                            "Nisab bulanan adalah nisab tahunan dibagi 12.",
-                        "Nisab 85 gram emas: ${ZakatLogic.formatRupiah(nisab)} " +
-                            "per tahun (85 x " +
-                            "${ZakatLogic.formatRupiah(goldPrice)}), " +
-                            "atau ${ZakatLogic.formatRupiah(nisab / 12)} per bulan.",
-                        "Contoh: penghasilan Rp10.000.000/bulan, emas " +
-                            "Rp1.000.000/gram, zakat bulanannya Rp250.000.",
-                        status
-                    ),
-                    "Zakat per $period: ${ZakatLogic.formatRupiah(result.due)}"
-                ))
-            }
+        // Sumber cara perhitungan, bahasa awam.
+        val sourceCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(cardColor, 22f)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
         }
-        col.addView(spacer(12))
-        col.addView(actionButton(
-            "Bagikan Hasil", R.drawable.ic_share,
-            themed("#EAF4F2"), teal
-        ) { shareText(shareTextContent, "Bagikan hasil zakat") })
+        sourceCard.addView(sectionHeader(R.drawable.ic_info, "Sumber cara hitung"))
+        sourceCard.addView(spacer(6))
+        sourceCard.addView(text(
+            "Mengikuti BAZNAS dan Kementerian Agama. Nisab zakat " +
+                "penghasilan dan tabungan/emas setara 85 gram emas, " +
+                "kadarnya 2,5%. BAZNAS menetapkan nisab penghasilan " +
+                "tahun 2026 sebesar Rp91.681.728 per tahun atau " +
+                "Rp7.640.144 per bulan (SK Ketua BAZNAS Nomor 15 " +
+                "Tahun 2026, mengacu Peraturan Menteri Agama Nomor " +
+                "31 Tahun 2019 dan Fatwa MUI Nomor 3 Tahun 2003). " +
+                "Zakat tabungan/emas wajib bila mencapai nisab dan " +
+                "haul satu tahun. Zakat fitrah 2,5 kg atau 3,5 liter " +
+                "beras per jiwa; BAZNAS RI menetapkan Rp50.000 per " +
+                "jiwa untuk 1447 H/2026 M, sedangkan penetapan " +
+                "Kementerian Agama daerah mengikuti harga beras " +
+                "setempat. Di aplikasi ini nisab rupiah mengikuti " +
+                "harga emas acuan yang kamu isi, jadi bisa berbeda " +
+                "dari angka tetap BAZNAS. Ini bantu hitung, bukan " +
+                "fatwa; untuk kepastian tanyakan lembaga amil atau " +
+                "ulama setempat.",
+            12.5f, muted
+        ).apply { setLineSpacing(0f, 1.4f) })
+        col.addView(sourceCard)
         col.addView(spacer(16))
 
         // Pengingat zakat tahunan Hijriah
