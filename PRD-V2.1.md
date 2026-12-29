@@ -411,7 +411,16 @@ Status pengerjaan (perbarui saat berubah):
       perkiraan, paket data versi 1, imsakiyah bagikan
       gambar/teks, pengingat sidang isbat, mode Ramadhan
       mengikuti acuan; siap diuji di HP pemilik)
-- [ ] v2.5 Hafalan dan murajaah SRS
+- [x] v2.5 Hafalan dan murajaah SRS
+      (v2.5.0, 29 Desember 2026: target surah/rentang ayat,
+      sesi ayat demi ayat mode Tampil/Petunjuk kata awal/
+      Sembunyi, dengar murottal ulang ayat, penilaian
+      Lancar/Masih ragu/Perlu diulang dengan jadwal
+      3/7/14/30 hari, besok, dan hari ini, daftar murajaah
+      hari ini, kemajuan per surah, runtunan hari, pengingat
+      harian opsional, data lokal ikut cadangan, hapus data
+      hafalan; siap diuji di HP pemilik. Rekam-bandingkan
+      belum dikerjakan, lihat kriteria 4.3.)
 - [ ] v2.6 Qur'an mendalam offline
 - [ ] v2.7 Halal dan tempat
 - [ ] v3.0 Bila ramai
@@ -707,11 +716,36 @@ offline.
 
 Kriteria penerimaan:
 
-- [ ] Target hafalan dan jadwal murajaah berfungsi dan tersimpan.
-- [ ] Sembunyi ayat bertahap dan petunjuk kata awal berfungsi.
+- [x] Target hafalan dan jadwal murajaah berfungsi dan tersimpan.
+      (v2.5.0: target per surah atau rentang ayat dari layar
+      Hafalan di Belajar; penilaian Lancar menjadwalkan
+      3/7/14/30 hari naik bertahap, Masih ragu besok, Perlu
+      diulang hari ini; daftar Murajaah hari ini, kemajuan
+      per surah, dan runtunan hari tampil. Logika SRS murni
+      teruji JVM di V250HafalanTest.)
+- [x] Sembunyi ayat bertahap dan petunjuk kata awal berfungsi.
+      (v2.5.0: mode Tampil/Petunjuk/Sembunyi sama lebar di
+      sesi hafalan; Petunjuk hanya menampilkan kata awal,
+      Sembunyi menyembunyikan tampilan saja, dan ayat tampil
+      utuh menyambung dari kanan pada mode Tampil beserta
+      basmalah kepala surah tanpa nomor.)
 - [ ] Rekam-bandingkan berfungsi lokal; rekaman dapat dihapus.
-- [ ] Tidak ada klaim koreksi AI di UI dan catatan rilis.
-- [ ] Kemajuan ikut cadangan; migrasi data lama aman.
+      (Belum dikerjakan di v2.5.0: tahap ini mengikuti ringkasan
+      pemilik tanpa izin mikrofon baru. Dengar murottal ulang
+      ayat yang sudah ada berfungsi di sesi hafalan.
+      Rekam-bandingkan menunggu keputusan pemilik soal izin
+      mikrofon.)
+- [x] Tidak ada klaim koreksi AI di UI dan catatan rilis.
+      (v2.5.0: UI menyatakan pengguna menilai sendiri,
+      aplikasi tidak mengoreksi bacaan, dan talaqqi dengan
+      guru tetap terbaik.)
+- [x] Kemajuan ikut cadangan; migrasi data lama aman.
+      (v2.5.0: data hafalan lokal di SharedPreferences
+      sehingga ikut cadangan JSON dan terenkripsi yang sudah
+      ada; baris data rusak diabaikan saat dibaca dan data
+      lama tidak diubah. Hapus data hafalan dan hapus target
+      memakai konfirmasi desain Qiblatku. Pengingat murajaah
+      harian opsional bahasa menyemangati dapat dimatikan.)
 
 ---
 

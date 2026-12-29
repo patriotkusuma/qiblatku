@@ -46,6 +46,7 @@ object AdhanScheduler {
     const val TYPE_ZAKAT = "zakat"
     const val TYPE_QADHA = "qadha"
     const val TYPE_ISBAT = "isbat"
+    const val TYPE_HAFALAN = "hafalan"
 
     // Kode permintaan PendingIntent per jenis alarm (indeks sholat ditambah).
     private const val REQ_ADHAN_BASE = 0          // 0,2,3,4,5 (tetap dari v0.1)
@@ -60,6 +61,7 @@ object AdhanScheduler {
     private const val REQ_ZAKAT = 522
     private const val REQ_QADHA = 523
     private const val REQ_ISBAT = 524
+    private const val REQ_HAFALAN = 525
     private const val REQ_TEST_ADHAN = 99
     private const val REQ_TEST_REMINDER = 601
     private const val REQ_TEST_IQAMAH = 602
@@ -319,6 +321,30 @@ object AdhanScheduler {
         } else {
             alarmManager.cancel(
                 reminderPendingIntent(context, REQ_ISBAT, TYPE_ISBAT, -1)
+            )
+        }
+
+        // ---- Pengingat murajaah harian opsional (v2.5.0) ----
+        // Sekali sehari pada jam pilihan pengguna, bahasa
+        // menyemangati dan dapat dimatikan dari layar Hafalan.
+        val hafalan = HafalanLogic.decode(
+            prefs.getString(HafalanLogic.PREFS_KEY, null)
+        )
+        if (hafalan.pengingatAktif) {
+            setAlarm(
+                alarmManager,
+                HafalanLogic.pengingatBerikutnyaMillis(
+                    now, hafalan.menitPengingat
+                ),
+                reminderPendingIntent(
+                    context, REQ_HAFALAN, TYPE_HAFALAN, -1
+                )
+            )
+        } else {
+            alarmManager.cancel(
+                reminderPendingIntent(
+                    context, REQ_HAFALAN, TYPE_HAFALAN, -1
+                )
             )
         }
 

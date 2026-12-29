@@ -162,7 +162,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         DOA, DOA_DETAIL, DZIKIR, CATATAN, NOTE_EDIT, JADWAL_BULANAN,
         BELAJAR, QURAN_LIST, QURAN_READ, MUROTTAL_DETAIL, ASMAUL, HIJRI_CALENDAR,
         RAMADAN, ZAKAT, HELP, MASJID, TAJWID, TAJWID_LESSON, TAJWID_QUIZ,
-        DEVELOPER, GUIDE, IMSAKIYAH
+        DEVELOPER, GUIDE, IMSAKIYAH, HAFALAN, HAFALAN_SESI
     }
 
     private var screen = Screen.HOME
@@ -183,7 +183,11 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         val readingSurah: Int,
         val readingAyah: Int,
         val selectedDuaId: String?,
-        val editingNoteId: Long?
+        val editingNoteId: Long?,
+        val hafalanSesiJudul: String,
+        val hafalanSesiAyat: List<Pair<Int, Int>>,
+        val hafalanSesiIndex: Int,
+        val hafalanSembunyi: HafalanLogic.Sembunyi
     )
 
     private val navStack = NavigationStack<NavSnapshot>()
@@ -198,7 +202,11 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         readingSurah = readingSurah,
         readingAyah = readingAyah,
         selectedDuaId = selectedDuaId,
-        editingNoteId = editingNoteId
+        editingNoteId = editingNoteId,
+        hafalanSesiJudul = hafalanSesiJudul,
+        hafalanSesiAyat = hafalanSesiAyat,
+        hafalanSesiIndex = hafalanSesiIndex,
+        hafalanSembunyi = hafalanSembunyi
     )
 
     /** Catat halaman sekarang sebelum pindah di dalam layar sama. */
@@ -221,6 +229,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         readingAyah = prev.readingAyah
         selectedDuaId = prev.selectedDuaId
         editingNoteId = prev.editingNoteId
+        hafalanSesiJudul = prev.hafalanSesiJudul
+        hafalanSesiAyat = prev.hafalanSesiAyat
+        hafalanSesiIndex = prev.hafalanSesiIndex
+        hafalanSembunyi = prev.hafalanSembunyi
         showScreen(prev.screen, recordHistory = false)
         if (prev.screen == Screen.QURAN_READ && prev.readingAyah > 1) {
             scrollQuranToAyahAfterLayout(prev.readingAyah)
@@ -293,6 +305,11 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     private var quranListBox: LinearLayout? = null
     private var readingSurah = 1
     private var readingAyah = 1
+    // Hafalan dan murajaah (v2.5.0): sesi ayat demi ayat.
+    private var hafalanSesiJudul = "Hafalan"
+    private var hafalanSesiAyat: List<Pair<Int, Int>> = emptyList()
+    private var hafalanSesiIndex = 0
+    private var hafalanSembunyi = HafalanLogic.Sembunyi.TAMPIL
     // Murottal v1.2: keadaan unduhan surah yang sedang dibuka.
     private var murottalDownloadStatus: String? = null
     private var murottalDownloading = false
@@ -475,6 +492,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             SCREEN_JADWAL -> Screen.JADWAL
             SCREEN_SETTINGS -> Screen.SETTINGS
             SCREEN_BELAJAR -> Screen.BELAJAR
+            SCREEN_HAFALAN -> Screen.HAFALAN
             SCREEN_RAMADAN -> Screen.RAMADAN
             SCREEN_KALENDER -> Screen.HIJRI_CALENDAR
             SCREEN_ZAKAT -> Screen.ZAKAT
@@ -680,7 +698,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 Screen.ASMAUL, Screen.HIJRI_CALENDAR,
                 Screen.RAMADAN, Screen.ZAKAT, Screen.MASJID,
                 Screen.TAJWID, Screen.TAJWID_LESSON,
-                Screen.TAJWID_QUIZ, Screen.GUIDE -> Screen.HOME
+                Screen.TAJWID_QUIZ, Screen.GUIDE,
+                Screen.HAFALAN, Screen.HAFALAN_SESI -> Screen.HOME
                 Screen.HELP, Screen.DEVELOPER -> Screen.SETTINGS
                 Screen.JADWAL_BULANAN -> Screen.JADWAL
                 else -> screen
@@ -764,6 +783,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             Screen.TAJWID -> buildTajwid()
             Screen.TAJWID_LESSON -> buildTajwidLesson()
             Screen.TAJWID_QUIZ -> buildTajwidQuiz()
+            Screen.HAFALAN -> buildHafalan()
+            Screen.HAFALAN_SESI -> buildHafalanSesi()
         }
         // Layar dzikir dan panduan perjalanan menahan layar menyala.
         if ((scr == Screen.DZIKIR && dzikirKeepScreenOn()) ||
@@ -8960,6 +8981,22 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             "#EAF4F2", teal
         ) { goBackOr(Screen.TAJWID) })
         col.addView(spacer(10))
+        val hafalanState = hafalanState()
+        val murajaahCount = HafalanLogic.murajaahHariIni(
+            hafalanState, LocalDate.now()
+        ).size
+        col.addView(belajarMenuRow(
+            R.drawable.ic_repeat, "Hafalan & Murajaah",
+            when {
+                hafalanState.targets.isEmpty() ->
+                    "Hafal ayat demi ayat, diingatkan pelan-pelan"
+                murajaahCount > 0 ->
+                    "$murajaahCount ayat murajaah hari ini"
+                else -> "Murajaah hari ini sudah selesai"
+            },
+            "#EAF4F2", teal
+        ) { showScreen(Screen.HAFALAN) })
+        col.addView(spacer(10))
         val hijriToday = BelajarLogic.hijriOf(LocalDate.now())
         col.addView(belajarMenuRow(
             R.drawable.ic_calendar, "Kalender & Penetapan",
@@ -9071,6 +9108,790 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         store().setQuranLastRead(readingSurah, readingAyah)
         showScreen(Screen.QURAN_READ)
         if (readingAyah > 1) scrollQuranToAyahAfterLayout(readingAyah)
+    }
+
+    // =====================================================================
+    // Hafalan dan murajaah terjadwal (v2.5.0)
+    // Pengguna menilai sendiri kelancarannya; aplikasi hanya
+    // menjadwalkan pengulangan berikutnya. Tidak ada klaim koreksi
+    // bacaan otomatis. Data lokal di SharedPreferences dan ikut
+    // cadangan JSON/terenkripsi yang sudah ada.
+    // =====================================================================
+
+    private fun hafalanState(): HafalanLogic.State =
+        HafalanLogic.decode(
+            getSharedPreferences("qiblatku", Context.MODE_PRIVATE)
+                .getString(HafalanLogic.PREFS_KEY, null)
+        )
+
+    private fun saveHafalanState(state: HafalanLogic.State) {
+        getSharedPreferences("qiblatku", Context.MODE_PRIVATE).edit()
+            .putString(HafalanLogic.PREFS_KEY, HafalanLogic.encode(state))
+            .apply()
+    }
+
+    /** Batang kemajuan sederhana selebar kartu. */
+    private fun hafalanProgressBar(persen: Int): View {
+        val track = FrameLayout(this).apply {
+            background = roundedBg(themed("#EAF4F2"), 6f)
+        }
+        val isi = View(this).apply {
+            background = roundedBg(darkGreen, 6f)
+        }
+        track.addView(
+            isi,
+            FrameLayout.LayoutParams(0, dp(8))
+        )
+        track.post {
+            val lebar = track.width * persen.coerceIn(0, 100) / 100
+            isi.layoutParams = FrameLayout.LayoutParams(lebar, dp(8))
+        }
+        track.layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(8)
+        )
+        return track
+    }
+
+    /** Tombol pilihan sama lebar dalam satu baris (simetris 320dp). */
+    private fun hafalanChoiceRow(
+        labels: List<String>, selectedIndex: Int,
+        onChosen: (Int) -> Unit
+    ): View {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = roundedBg(cardColor, 18f)
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+        }
+        for ((index, label) in labels.withIndex()) {
+            val selected = index == selectedIndex
+            val chip = text(
+                label, 13.5f,
+                if (selected) Color.WHITE else teal, bold = true
+            ).apply {
+                gravity = Gravity.CENTER
+                background = roundedBg(
+                    if (selected) tealBg else Color.TRANSPARENT, 14f
+                )
+                setPadding(dp(4), dp(10), dp(4), dp(10))
+                minimumHeight = dp(48)
+                maxLines = 2
+                contentDescription = label
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { onChosen(index) }
+            }
+            val lp = LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+            lp.setMargins(
+                if (index == 0) 0 else dp(3), 0,
+                if (index == labels.lastIndex) 0 else dp(3), 0
+            )
+            row.addView(chip, lp)
+        }
+        return row
+    }
+
+    private fun buildHafalan(): View {
+        val (scroll, col) = scrollColumn()
+        val today = LocalDate.now()
+        val state = hafalanState()
+        val due = HafalanLogic.murajaahHariIni(state, today)
+        val runtunan = HafalanLogic.runtunanHari(state, today)
+
+        col.addView(screenHeader("Hafalan & Murajaah") {
+            goBackOr(Screen.BELAJAR)
+        })
+        col.addView(spacer(6))
+        col.addView(text(
+            "Hafal ayat demi ayat, lalu ulangi pada jadwalnya. " +
+                "Kamu menilai sendiri kelancarannya; aplikasi ini " +
+                "tidak mengoreksi bacaan. Setor dan talaqqi dengan " +
+                "guru tetap yang terbaik.",
+            12.5f, muted
+        ).apply {
+            setPadding(dp(54), 0, 0, 0)
+            setLineSpacing(0f, 1.35f)
+        })
+        col.addView(spacer(14))
+
+        // Kartu murajaah hari ini: isi utama langsung terlihat.
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(darkGreen, 22f)
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+        }
+        hero.addView(text(
+            "MURAJAAH HARI INI", 11.5f, goldOnGreen, bold = true
+        ))
+        hero.addView(spacer(6))
+        hero.addView(text(
+            when {
+                state.targets.isEmpty() -> "Belum ada target hafalan"
+                due.isNotEmpty() -> "${due.size} ayat menunggu diulang"
+                else -> "Sudah selesai untuk hari ini"
+            },
+            19f, Color.WHITE, bold = true
+        ))
+        hero.addView(spacer(4))
+        hero.addView(text(
+            when {
+                state.targets.isEmpty() ->
+                    "Pilih surah pertamamu di bawah, mulai dari " +
+                        "yang pendek saja."
+                due.isNotEmpty() ->
+                    "Sedikit saja cukup, yang penting istiqamah." +
+                        if (runtunan > 0) {
+                            " Runtunan latihanmu $runtunan hari."
+                        } else {
+                            ""
+                        }
+                else -> {
+                    val berikut = HafalanLogic
+                        .jatuhTempoBerikutnya(state, today)
+                    if (berikut != null) {
+                        "Murajaah berikutnya " +
+                            "${gregorianLabel(berikut)}. " +
+                            "Istirahat dulu, hafalanmu terjaga."
+                    } else {
+                        "Istirahat dulu, hafalanmu terjaga."
+                    }
+                }
+            },
+            13f, themed("#CFE8D8")
+        ).apply { setLineSpacing(0f, 1.35f) })
+        if (due.isNotEmpty()) {
+            hero.addView(spacer(12))
+            hero.addView(actionButton(
+                "Mulai murajaah", R.drawable.ic_repeat,
+                gold, onGold
+            ) {
+                mulaiSesiHafalan(
+                    "Murajaah hari ini",
+                    due.map { it.surah to it.ayah }
+                )
+            })
+        }
+        col.addView(hero)
+        col.addView(spacer(16))
+
+        // Target hafalan.
+        col.addView(text("Target hafalan", 17f, ink, bold = true))
+        col.addView(spacer(10))
+        if (state.targets.isEmpty()) {
+            val mulai = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            val btnFatihah = compactActionButton(
+                "Al-Fatihah", R.drawable.ic_book
+            ) { tambahTargetHafalan(1, 1, 7) }
+            val btnIkhlas = compactActionButton(
+                "Al-Ikhlas", R.drawable.ic_book
+            ) { tambahTargetHafalan(112, 1, 4) }
+            mulai.addView(
+                btnFatihah,
+                LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                ).apply { setMargins(0, 0, dp(5), 0) }
+            )
+            mulai.addView(
+                btnIkhlas,
+                LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                ).apply { setMargins(dp(5), 0, 0, 0) }
+            )
+            col.addView(mulai)
+            col.addView(spacer(10))
+        }
+        for (target in state.targets) {
+            col.addView(hafalanTargetCard(state, target))
+            col.addView(spacer(10))
+        }
+        col.addView(actionButton(
+            "Tambah target hafalan", R.drawable.ic_plus,
+            tealBg, Color.WHITE
+        ) { pilihSurahTarget() })
+        col.addView(spacer(16))
+
+        // Kemajuan per surah.
+        val kemajuan = HafalanLogic.kemajuanPerSurah(state)
+        if (kemajuan.isNotEmpty()) {
+            col.addView(text("Kemajuan per surah", 17f, ink, bold = true))
+            col.addView(spacer(10))
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = roundedBg(cardColor, 22f)
+                setPadding(dp(16), dp(14), dp(16), dp(14))
+            }
+            for ((index, item) in kemajuan.withIndex()) {
+                if (index > 0) card.addView(spacer(12))
+                val info = QuranData.surah(item.surah)
+                val baris = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                baris.addView(
+                    text(info.latinName, 14.5f, ink, bold = true),
+                    LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    )
+                )
+                baris.addView(text(
+                    "${item.lancar} dari ${item.totalAyat} ayat lancar",
+                    12.5f, muted
+                ))
+                card.addView(baris)
+                card.addView(spacer(6))
+                card.addView(hafalanProgressBar(item.persenLancar))
+            }
+            if (runtunan > 0) {
+                card.addView(spacer(12))
+                card.addView(text(
+                    "Runtunan latihan: $runtunan hari berturut-turut. " +
+                        "Teruskan pelan-pelan.",
+                    13f, ink
+                ).apply { setLineSpacing(0f, 1.35f) })
+            }
+            col.addView(card)
+            col.addView(spacer(16))
+        }
+
+        // Pengingat harian opsional.
+        val reminderCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(cardColor, 22f)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+        }
+        reminderCard.addView(
+            sectionHeader(R.drawable.ic_bell, "Pengingat murajaah")
+        )
+        reminderCard.addView(spacer(6))
+        reminderCard.addView(text(
+            "Pengingat lembut sekali sehari pada jam pilihanmu. " +
+                "Bisa dimatikan kapan saja.",
+            13f, ink
+        ).apply { setLineSpacing(0f, 1.35f) })
+        reminderCard.addView(switchRow(
+            "Ingatkan murajaah tiap hari", state.pengingatAktif
+        ) { on ->
+            saveHafalanState(hafalanState().copy(pengingatAktif = on))
+            if (on) ensureNotificationPermission()
+            AdhanScheduler.scheduleAll(this)
+            toast(
+                if (on) "Pengingat murajaah aktif"
+                else "Pengingat murajaah mati"
+            )
+            showScreen(Screen.HAFALAN)
+        })
+        if (state.pengingatAktif) {
+            reminderCard.addView(spacer(4))
+            reminderCard.addView(hafalanChoiceRow(
+                HafalanLogic.PILIHAN_JAM_PENGINGAT.map {
+                    HafalanLogic.labelJamPengingat(it)
+                },
+                HafalanLogic.PILIHAN_JAM_PENGINGAT
+                    .indexOf(state.menitPengingat)
+            ) { index ->
+                saveHafalanState(
+                    hafalanState().copy(
+                        menitPengingat =
+                            HafalanLogic.PILIHAN_JAM_PENGINGAT[index]
+                    )
+                )
+                AdhanScheduler.scheduleAll(this)
+                showScreen(Screen.HAFALAN)
+            })
+        }
+        col.addView(reminderCard)
+
+        if (state.targets.isNotEmpty()) {
+            col.addView(spacer(16))
+            col.addView(actionButton(
+                "Hapus data hafalan", R.drawable.ic_trash,
+                themed("#F7E3E3"), themed("#9B2C2C")
+            ) { konfirmasiHapusDataHafalan() })
+        }
+        return scroll
+    }
+
+    private fun hafalanTargetCard(
+        state: HafalanLogic.State, target: HafalanLogic.Target
+    ): View {
+        val info = QuranData.surah(target.surah)
+        val kemajuan = HafalanLogic.kemajuanTarget(state, target)
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(cardColor, 22f)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+        }
+        val kepala = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        kepala.addView(
+            iconCircle(
+                R.drawable.ic_book, 44, 22,
+                themed("#DFF3E4"), greenText
+            ),
+            LinearLayout.LayoutParams(dp(44), dp(44))
+        )
+        val judul = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, dp(8), 0)
+        }
+        judul.addView(text(
+            info.latinName, 15.5f, ink, bold = true
+        ).apply { maxLines = 1 })
+        judul.addView(text(
+            if (target.dari == 1 && target.sampai == info.ayahCount) {
+                "Seluruh surah, ${info.ayahCount} ayat"
+            } else {
+                "Ayat ${target.dari} sampai ${target.sampai}"
+            },
+            12.5f, muted
+        ).apply { maxLines = 1 })
+        kepala.addView(
+            judul,
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+        )
+        val hapus = icon(
+            R.drawable.ic_trash, 22, muted, "Hapus target ${info.latinName}"
+        ).apply {
+            isClickable = true
+            isFocusable = true
+            setPadding(dp(11), dp(11), dp(11), dp(11))
+            setOnClickListener { konfirmasiHapusTarget(target) }
+        }
+        kepala.addView(hapus, LinearLayout.LayoutParams(dp(44), dp(44)))
+        card.addView(kepala)
+        card.addView(spacer(10))
+        card.addView(hafalanProgressBar(kemajuan.persenLancar))
+        card.addView(spacer(6))
+        card.addView(text(
+            "${kemajuan.lancar} dari ${kemajuan.totalAyat} ayat " +
+                "lancar (${kemajuan.persenLancar}%)",
+            12.5f, muted
+        ))
+        card.addView(spacer(10))
+        card.addView(actionButton(
+            "Hafalkan ayat demi ayat", R.drawable.ic_play,
+            tealBg, Color.WHITE
+        ) {
+            mulaiSesiHafalan(
+                "Hafalan ${info.latinName}", target.ayatList()
+            )
+        })
+        return card
+    }
+
+    private fun mulaiSesiHafalan(
+        judul: String, ayat: List<Pair<Int, Int>>
+    ) {
+        if (ayat.isEmpty()) return
+        hafalanSesiJudul = judul
+        hafalanSesiAyat = ayat
+        hafalanSesiIndex = 0
+        hafalanSembunyi = HafalanLogic.Sembunyi.TAMPIL
+        showScreen(Screen.HAFALAN_SESI)
+    }
+
+    private fun tambahTargetHafalan(surah: Int, dari: Int, sampai: Int) {
+        saveHafalanState(
+            HafalanLogic.tambahTarget(
+                hafalanState(), surah, dari, sampai, LocalDate.now()
+            )
+        )
+        toast(
+            "Target ${QuranData.surah(surah).latinName} ditambahkan"
+        )
+        showScreen(Screen.HAFALAN)
+    }
+
+    private fun pilihSurahTarget() {
+        val labels = QuranData.SURAHS.map {
+            "${it.number}. ${it.latinName} (${it.ayahCount} ayat)"
+        }.toTypedArray()
+        QiblatDialogBuilder(this)
+            .setTitle(Lang.tr("Pilih surah target"))
+            .setItems(labels) { _, which ->
+                pilihRentangTarget(QuranData.SURAHS[which].number)
+            }
+            .setNegativeButton(Lang.tr("Batal"), null)
+            .show()
+    }
+
+    private fun pilihRentangTarget(surah: Int) {
+        val info = QuranData.surah(surah)
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+        }
+        box.addView(text(
+            "${info.latinName} punya ${info.ayahCount} ayat. " +
+                "Pilih rentang ayat yang ingin dihafal, atau " +
+                "seluruh surah.",
+            13.5f, ink
+        ).apply { setLineSpacing(0f, 1.35f) })
+        box.addView(spacer(12))
+        fun numberField(label: String, value: Int): EditText {
+            box.addView(text(label, 13f, muted, bold = true))
+            val field = EditText(this).apply {
+                setText(value.toString())
+                setSelection(text.length)
+                textSize = 16f
+                setTextColor(ink)
+                setHintTextColor(muted)
+                background = roundedBg(themed("#EAF4F2"), 14f)
+                inputType = InputType.TYPE_CLASS_NUMBER
+                maxLines = 1
+                gravity = Gravity.CENTER
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+                minimumHeight = dp(52)
+            }
+            box.addView(field)
+            box.addView(spacer(10))
+            return field
+        }
+        val dariField = numberField("Dari ayat", 1)
+        val sampaiField = numberField("Sampai ayat", info.ayahCount)
+        QiblatDialogBuilder(this)
+            .setTitle(Lang.tr("Target ${info.latinName}"))
+            .setView(box)
+            .setPositiveButton(Lang.tr("Simpan target")) { _, _ ->
+                val dari = dariField.text.toString().toIntOrNull() ?: 1
+                val sampai = sampaiField.text.toString().toIntOrNull()
+                    ?: info.ayahCount
+                tambahTargetHafalan(surah, dari, sampai)
+            }
+            .setNeutralButton(Lang.tr("Seluruh surah")) { _, _ ->
+                tambahTargetHafalan(surah, 1, info.ayahCount)
+            }
+            .setNegativeButton(Lang.tr("Batal"), null)
+            .show()
+    }
+
+    private fun konfirmasiHapusTarget(target: HafalanLogic.Target) {
+        val info = QuranData.surah(target.surah)
+        QiblatDialogBuilder(this)
+            .setTitle(Lang.tr("Hapus target ${info.latinName}?"))
+            .setMessage(
+                "Target ayat ${target.dari} sampai ${target.sampai} " +
+                    "dan jadwal murajaahnya dihapus dari HP ini. " +
+                    "Target lain tidak berubah."
+            )
+            .setPositiveButton(Lang.tr("Hapus target")) { _, _ ->
+                saveHafalanState(
+                    HafalanLogic.hapusTarget(hafalanState(), target.id)
+                )
+                AdhanScheduler.scheduleAll(this)
+                toast("Target ${info.latinName} dihapus")
+                showScreen(Screen.HAFALAN)
+            }
+            .setNegativeButton(Lang.tr("Batal"), null)
+            .show()
+    }
+
+    private fun konfirmasiHapusDataHafalan() {
+        QiblatDialogBuilder(this)
+            .setTitle(Lang.tr("Hapus data hafalan?"))
+            .setMessage(
+                "Semua target hafalan, jadwal murajaah, kemajuan, " +
+                    "dan runtunan latihan dihapus dari HP ini. " +
+                    "Data lain seperti jadwal dan catatan tidak " +
+                    "berubah. Tindakan ini tidak dapat dibatalkan."
+            )
+            .setPositiveButton(Lang.tr("Hapus data hafalan")) { _, _ ->
+                getSharedPreferences("qiblatku", Context.MODE_PRIVATE)
+                    .edit().remove(HafalanLogic.PREFS_KEY).apply()
+                AdhanScheduler.scheduleAll(this)
+                toast("Data hafalan dihapus")
+                showScreen(Screen.HAFALAN)
+            }
+            .setNegativeButton(Lang.tr("Batal"), null)
+            .show()
+    }
+
+    private fun buildHafalanSesi(): View {
+        val (scroll, col) = scrollColumn()
+        col.addView(screenHeader(hafalanSesiJudul) {
+            goBackOr(Screen.HAFALAN)
+        })
+        col.addView(spacer(12))
+
+        if (hafalanSesiAyat.isEmpty() ||
+            hafalanSesiIndex >= hafalanSesiAyat.size
+        ) {
+            val selesai = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = roundedBg(darkGreen, 22f)
+                setPadding(dp(18), dp(16), dp(18), dp(16))
+            }
+            selesai.addView(text(
+                "Sesi selesai", 19f, Color.WHITE, bold = true
+            ))
+            selesai.addView(spacer(6))
+            selesai.addView(text(
+                "Barakallahu fiik. Jadwal murajaah berikutnya " +
+                    "sudah diatur mengikuti penilaianmu.",
+                13.5f, themed("#CFE8D8")
+            ).apply { setLineSpacing(0f, 1.35f) })
+            col.addView(selesai)
+            col.addView(spacer(14))
+            col.addView(actionButton(
+                "Kembali ke Hafalan", R.drawable.ic_chevron_left,
+                tealBg, Color.WHITE
+            ) { goBackOr(Screen.HAFALAN) })
+            return scroll
+        }
+
+        val (surah, ayah) = hafalanSesiAyat[hafalanSesiIndex]
+        val info = QuranData.surah(surah)
+        val total = hafalanSesiAyat.size
+
+        col.addView(text(
+            "Ayat ${hafalanSesiIndex + 1} dari $total",
+            13f, muted, bold = true
+        ))
+        col.addView(spacer(6))
+        col.addView(
+            hafalanProgressBar(
+                (hafalanSesiIndex + 1) * 100 / total
+            )
+        )
+        col.addView(spacer(14))
+
+        // Kartu ayat: utuh menyambung dari kanan saat ditampilkan;
+        // mode sembunyi hanya menyembunyikan tampilan.
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = roundedBg(cardColor, 22f)
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+        }
+        card.addView(text(
+            "QS. ${info.latinName} ayat $ayah",
+            12.5f, teal, bold = true
+        ))
+        card.addView(spacer(10))
+        val rawArabic = quranArabic()[surah]?.getOrNull(ayah - 1)
+        val displayArabic = rawArabic?.let {
+            QuranData.displayAyahText(surah, ayah, it)
+        }
+        when (hafalanSembunyi) {
+            HafalanLogic.Sembunyi.TAMPIL -> {
+                if (ayah == 1 && QuranData.hasBasmalahHeader(surah)) {
+                    card.addView(
+                        arabicText(QuranData.BASMALAH, 24f, muted)
+                    )
+                    card.addView(spacer(6))
+                }
+                if (displayArabic != null) {
+                    card.addView(arabicText(displayArabic, 30f, ink))
+                }
+                val translation =
+                    quranTranslation()[surah]?.getOrNull(ayah - 1)
+                if (translation != null) {
+                    card.addView(spacer(10))
+                    card.addView(text(translation, 13.5f, muted).apply {
+                        setLineSpacing(0f, 1.4f)
+                    })
+                }
+            }
+            HafalanLogic.Sembunyi.PETUNJUK -> {
+                if (displayArabic != null) {
+                    card.addView(arabicText(
+                        HafalanLogic.petunjukKataAwal(displayArabic),
+                        30f, ink
+                    ))
+                }
+                card.addView(spacer(10))
+                card.addView(text(
+                    "Itu kata awalnya. Coba lanjutkan dari ingatan, " +
+                        "lalu ketuk Tampil untuk memeriksa.",
+                    13.5f, muted
+                ).apply { setLineSpacing(0f, 1.35f) })
+            }
+            HafalanLogic.Sembunyi.SEMBUNYI -> {
+                card.addView(
+                    iconCircle(
+                        R.drawable.ic_book, 52, 26,
+                        themed("#EAF4F2"), teal
+                    ),
+                    LinearLayout.LayoutParams(dp(52), dp(52)).apply {
+                        gravity = Gravity.CENTER_HORIZONTAL
+                    }
+                )
+                card.addView(spacer(10))
+                card.addView(text(
+                    "Ayat disembunyikan. Bacakan dari ingatan, " +
+                        "lalu ketuk Tampil untuk memeriksa.",
+                    14f, ink
+                ).apply {
+                    gravity = Gravity.CENTER
+                    setLineSpacing(0f, 1.35f)
+                })
+            }
+        }
+        col.addView(card)
+        col.addView(spacer(12))
+
+        col.addView(hafalanChoiceRow(
+            HafalanLogic.Sembunyi.entries.map { it.label },
+            hafalanSembunyi.ordinal
+        ) { index ->
+            hafalanSembunyi = HafalanLogic.Sembunyi.entries[index]
+            showScreen(Screen.HAFALAN_SESI)
+        })
+        col.addView(spacer(12))
+
+        // Dengar murottal ayat ini berulang, atau berhenti.
+        val dengarRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        dengarRow.addView(
+            compactActionButton("Dengar ayat", R.drawable.ic_headphones) {
+                playMurottal(
+                    surah, ayah, ayah, ayah,
+                    sessionRepeats = 3,
+                    touchReadingPosition = false
+                )
+            },
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            ).apply { setMargins(0, 0, dp(5), 0) }
+        )
+        dengarRow.addView(
+            compactActionButton("Berhenti", R.drawable.ic_stop) {
+                MurottalService.send(
+                    this,
+                    Intent(this, MurottalService::class.java).apply {
+                        action = MurottalService.ACTION_STOP
+                    }
+                )
+            },
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            ).apply { setMargins(dp(5), 0, 0, 0) }
+        )
+        col.addView(dengarRow)
+        col.addView(spacer(16))
+
+        col.addView(text(
+            "Bagaimana hafalanmu untuk ayat ini?",
+            16f, ink, bold = true
+        ))
+        col.addView(spacer(4))
+        col.addView(text(
+            "Nilai dengan jujur untuk dirimu sendiri. " +
+                "Jadwal murajaah berikutnya mengikuti pilihanmu.",
+            12.5f, muted
+        ).apply { setLineSpacing(0f, 1.35f) })
+        col.addView(spacer(10))
+
+        val nilaiRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val pilihan = listOf(
+            Triple(
+                HafalanLogic.Penilaian.LANCAR,
+                themed("#DFF3E4"), greenText
+            ),
+            Triple(
+                HafalanLogic.Penilaian.RAGU,
+                themed("#FFF3D6"), themed("#9A6B12")
+            ),
+            Triple(
+                HafalanLogic.Penilaian.ULANG,
+                themed("#F7E3E3"), themed("#9B2C2C")
+            )
+        )
+        for ((index, item) in pilihan.withIndex()) {
+            val (penilaian, bg, fg) = item
+            val btn = text(penilaian.label, 13.5f, fg, bold = true)
+                .apply {
+                    gravity = Gravity.CENTER
+                    background = roundedBg(bg, 16f)
+                    setPadding(dp(6), dp(12), dp(6), dp(12))
+                    minimumHeight = dp(56)
+                    maxLines = 2
+                    contentDescription = penilaian.label
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        nilaiAyatHafalan(surah, ayah, penilaian)
+                    }
+                }
+            val lp = LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            )
+            lp.setMargins(
+                if (index == 0) 0 else dp(4), 0,
+                if (index == pilihan.lastIndex) 0 else dp(4), 0
+            )
+            nilaiRow.addView(btn, lp)
+        }
+        col.addView(nilaiRow)
+        col.addView(spacer(12))
+
+        // Pindah ayat tanpa menilai.
+        val navRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        navRow.addView(
+            compactActionButton(
+                "Sebelumnya", R.drawable.ic_chevron_left
+            ) {
+                if (hafalanSesiIndex > 0) {
+                    hafalanSesiIndex--
+                    hafalanSembunyi = HafalanLogic.Sembunyi.TAMPIL
+                    showScreen(Screen.HAFALAN_SESI)
+                }
+            },
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            ).apply { setMargins(0, 0, dp(5), 0) }
+        )
+        navRow.addView(
+            compactActionButton("Lewati ayat", R.drawable.ic_chevron_right) {
+                hafalanSesiIndex++
+                hafalanSembunyi = HafalanLogic.Sembunyi.TAMPIL
+                showScreen(Screen.HAFALAN_SESI)
+            },
+            LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            ).apply { setMargins(dp(5), 0, 0, 0) }
+        )
+        col.addView(navRow)
+        return scroll
+    }
+
+    private fun nilaiAyatHafalan(
+        surah: Int, ayah: Int, penilaian: HafalanLogic.Penilaian
+    ) {
+        val today = LocalDate.now()
+        val state = HafalanLogic.nilai(
+            hafalanState(), surah, ayah, penilaian, today
+        )
+        saveHafalanState(state)
+        val jatuhTempo = state.ayat[surah to ayah]
+            ?.jatuhTempoEpochDay ?: today.toEpochDay()
+        toast(
+            when (penilaian) {
+                HafalanLogic.Penilaian.LANCAR ->
+                    "Alhamdulillah, " +
+                        HafalanLogic.labelJatuhTempo(jatuhTempo, today)
+                HafalanLogic.Penilaian.RAGU ->
+                    "Tidak apa-apa, " +
+                        HafalanLogic.labelJatuhTempo(jatuhTempo, today)
+                HafalanLogic.Penilaian.ULANG ->
+                    "Pelan-pelan saja, " +
+                        HafalanLogic.labelJatuhTempo(jatuhTempo, today)
+            }
+        )
+        hafalanSesiIndex++
+        hafalanSembunyi = HafalanLogic.Sembunyi.TAMPIL
+        showScreen(Screen.HAFALAN_SESI)
     }
 
     // =====================================================================
@@ -15903,7 +16724,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             Screen.BELAJAR, Screen.RAMADAN, Screen.ZAKAT, Screen.MASJID ->
                 showScreen(Screen.HOME, recordHistory = false)
             Screen.QURAN_LIST, Screen.ASMAUL, Screen.HIJRI_CALENDAR,
-            Screen.TAJWID -> showScreen(Screen.BELAJAR, recordHistory = false)
+            Screen.TAJWID, Screen.HAFALAN ->
+                showScreen(Screen.BELAJAR, recordHistory = false)
+            Screen.HAFALAN_SESI ->
+                showScreen(Screen.HAFALAN, recordHistory = false)
             Screen.IMSAKIYAH ->
                 showScreen(Screen.HIJRI_CALENDAR, recordHistory = false)
             Screen.TAJWID_LESSON, Screen.TAJWID_QUIZ ->
@@ -15935,6 +16759,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         const val SCREEN_ZAKAT = "zakat"
         const val SCREEN_QURAN = "quran"
         const val SCREEN_TAJWID_LESSON = "tajwid_lesson"
+        const val SCREEN_HAFALAN = "hafalan"
         private const val REQ_LOCATION = 1001
         private const val REQ_NOTIFICATIONS = 1002
         private const val REQ_CUSTOM_AUDIO = 1003

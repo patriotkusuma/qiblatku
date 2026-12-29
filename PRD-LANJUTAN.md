@@ -1258,6 +1258,20 @@ Kriteria penerimaan:
       cadangan berlabel perkiraan. Siap diuji di HP pemilik;
       pengingat pengumuman hasil isbat dan impor paket data
       belum dikerjakan.
+- [x] v2.5.0 (29 Desember 2026, tahap 3 urutan pemilik):
+      hafalan dan murajaah SRS. Layar Hafalan & Murajaah dari
+      Belajar (Beranda tetap ringkas): target per surah atau
+      rentang ayat, sesi ayat demi ayat mode Tampil/Petunjuk
+      kata awal/Sembunyi (sembunyi tampilan saja, ayat utuh
+      saat ditampilkan), dengar murottal ulang ayat, penilaian
+      Lancar/Masih ragu/Perlu diulang. Jadwal SRS sederhana
+      teruji: lancar 3/7/14/30 hari naik bertahap, ragu besok,
+      perlu diulang hari ini; daftar Murajaah hari ini,
+      kemajuan per surah, runtunan hari, pengingat harian
+      opsional menyemangati. Data lokal ikut cadangan JSON,
+      hapus data hafalan berkonfirmasi. Tanpa klaim koreksi
+      AI; rekam-bandingkan belum dikerjakan (izin mikrofon
+      menunggu keputusan pemilik). Siap diuji di HP pemilik.
 - [ ] Repo Git lokal siap; unggahan isi teks ke repo publik
       https://github.com/patriotkusuma/qiblatku ditolak 403,
       aplikasi GitHub Muse belum diberi akses ke repo itu.

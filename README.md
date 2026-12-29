@@ -13,6 +13,19 @@ Aplikasi Android jadwal sholat, kiblat, Al-Qur'an, murottal,
 tajwid, dan masjid terdekat". Topik: `android`, `kotlin`, `rust`,
 `prayer-times`, `qibla`, `quran`.
 
+**v2.5.0** menambah **hafalan dan murajaah terjadwal** di layar
+Belajar. Pengguna memilih target per surah atau rentang ayat,
+menghafal ayat demi ayat dengan mode Tampil, Petunjuk kata awal,
+atau Sembunyi, mendengar murottal ayat itu berulang, lalu menilai
+sendiri: **Lancar**, **Masih ragu**, atau **Perlu diulang**.
+Jadwal murajaah berikutnya mengikuti penilaian (lancar naik
+3/7/14/30 hari, ragu besok, perlu diulang hari ini). Ada daftar
+murajaah hari ini, kemajuan per surah, runtunan hari latihan, dan
+pengingat harian opsional berbahasa menyemangati. Aplikasi tidak
+mengoreksi bacaan dan tidak mengklaim koreksi otomatis; talaqqi
+dengan guru tetap terbaik. Data hafalan tersimpan lokal, ikut
+cadangan, dan dapat dihapus dari layar Hafalan.
+
 **v2.4.0** menambah **kalender penetapan Indonesia dan
 imsakiyah**. Layar Kalender sekarang punya pilihan acuan
 **Pemerintah** (sidang isbat Kementerian Agama),
@@ -187,7 +200,7 @@ otomatis dari folder `landing/`).
 
 ## Pasang APK
 
-Unduh `Qiblatku-v2.4.0-release.apk` dari GitHub Releases atau
+Unduh `Qiblatku-v2.5.0-release.apk` dari GitHub Releases atau
 tautan rilis resmi, lalu buka berkasnya di HP (izinkan instal
 dari sumber tidak dikenal bila diminta). Syarat: Android 8
 (API 26) atau lebih baru, arm64-v8a atau armeabi-v7a. APK ini
@@ -493,6 +506,14 @@ Bantuan dan tentang > Tentang pengembang.
   Resmi/Perkiraan beserta sumber dan tanggal paket data,
   pengingat sidang isbat, dan imsakiyah sebulan per lokasi
   aktif yang dapat dibagikan gambar hitam-putih dan teks.
+- **Hafalan & murajaah** (v2.5.0): target per surah atau rentang
+  ayat, sesi ayat demi ayat mode Tampil/Petunjuk kata awal/
+  Sembunyi (ayat utuh saat ditampilkan), dengar murottal ulang
+  ayat, penilaian Lancar/Masih ragu/Perlu diulang dengan jadwal
+  pengulangan 3/7/14/30 hari, besok, atau hari ini, daftar
+  murajaah hari ini, kemajuan per surah, runtunan hari, dan
+  pengingat harian opsional. Nilai sendiri, tanpa klaim koreksi
+  otomatis; data lokal ikut cadangan dan dapat dihapus.
 - **Kalender Masehi & Hijriah** (v1.0.1): kalender ganda dengan
   Masehi sebagai tampilan awal agar orang awam tidak bingung dan
   Hijriah sebagai pilihan; setiap sel menampilkan kedua tanggal,
@@ -528,8 +549,9 @@ Bantuan dan tentang > Tentang pengembang.
 - **Cadangan & pulihkan data**: ekspor satu berkas JSON berversi
   berisi pengaturan (metode, lokasi, tema), lokasi tersimpan,
   tracker, qadha, catatan, favorit/terakhir do'a, riwayat dzikir,
-  penanda/terakhir Al-Qur'an, serta tracker puasa/tarawih dan
-  qadha puasa Ramadhan, lewat pemilih berkas atau tombol
+  penanda/terakhir Al-Qur'an, tracker puasa/tarawih dan
+  qadha puasa Ramadhan, serta target/jadwal/kemajuan hafalan
+  (v2.5.0), lewat pemilih berkas atau tombol
   bagikan. Impor menampilkan ringkasan isi dan meminta konfirmasi
   sebelum menimpa; berkas rusak/bukan cadangan ditolak tanpa
   mengubah data. Aplikasi tidak mengunggah cadangan ke mana pun.

@@ -39,6 +39,7 @@ object ReminderNotifications {
     const val BERBUKA_NOTIFICATION_ID = 2361
     const val ZAKAT_NOTIFICATION_ID = 2362
     const val ISBAT_NOTIFICATION_ID = 2363
+    const val HAFALAN_NOTIFICATION_ID = 2364
     const val TEST_REMINDER_NOTIFICATION_ID = 2400
     const val TEST_IQAMAH_NOTIFICATION_ID = 2401
     const val TEST_IQAMAH_COUNTDOWN_NOTIFICATION_ID = 2402
@@ -290,6 +291,25 @@ object ReminderNotifications {
         notify(context, ISBAT_NOTIFICATION_ID, notification)
     }
 
+    /** Pengingat murajaah harian (v2.5.0), menyemangati. */
+    fun showHafalanReminder(context: Context, jumlahHariIni: Int) {
+        ensureChannels(context)
+        val vibrate = AdhanSettings(context).reminderVibrate
+        val (judul, isi) = HafalanLogic.teksPengingat(jumlahHariIni)
+        val notification = builder(
+            context, if (vibrate) CHANNEL_REMINDER_VIBRATE else CHANNEL_REMINDER_PLAIN
+        )
+            .setSmallIcon(R.drawable.ic_repeat)
+            .setContentTitle(Lang.tr(judul))
+            .setContentText(Lang.tr(isi))
+            .setStyle(Notification.BigTextStyle().bigText(Lang.tr(isi)))
+            .setContentIntent(openAppIntent(context, MainActivity.SCREEN_HAFALAN))
+            .setAutoCancel(true)
+            .setCategory(Notification.CATEGORY_REMINDER)
+            .build()
+        notify(context, HAFALAN_NOTIFICATION_ID, notification)
+    }
+
     fun showTrackerReminder(context: Context, doneToday: Int) {
         ensureChannels(context)
         val vibrate = AdhanSettings(context).reminderVibrate
@@ -423,6 +443,21 @@ class ReminderReceiver : BroadcastReceiver() {
                     if (entry != null) {
                         ReminderNotifications.showIsbatReminder(context, entry)
                     }
+                }
+            }
+            AdhanScheduler.TYPE_HAFALAN -> {
+                val hafalan = HafalanLogic.decode(
+                    context.getSharedPreferences(
+                        "qiblatku", Context.MODE_PRIVATE
+                    ).getString(HafalanLogic.PREFS_KEY, null)
+                )
+                if (hafalan.pengingatAktif) {
+                    ReminderNotifications.showHafalanReminder(
+                        context,
+                        HafalanLogic.murajaahHariIni(
+                            hafalan, LocalDate.now()
+                        ).size
+                    )
                 }
             }
             AdhanScheduler.TYPE_TRACKER -> {
