@@ -13,6 +13,20 @@ Aplikasi Android jadwal sholat, kiblat, Al-Qur'an, murottal,
 tajwid, dan masjid terdekat". Topik: `android`, `kotlin`, `rust`,
 `prayer-times`, `qibla`, `quran`.
 
+**v2.7.3** memasang **animasi halus** di seluruh aplikasi:
+langit Beranda bergerak pelan dengan awan berjalan dan
+matahari/bulan mengikuti jam, hitung mundur berdenyut lembut,
+jarum kompas kiblat bergerak mulus dan menyala serta bergetar
+halus saat tepat kiblat, kartu halaman masuk bergeser memudar,
+ayat aktif murottal menyala lembut, pindah surah bergeser
+seperti membalik halaman, centang tracker dan bintang capaian
+muncul membesar, batang kemajuan hafalan terisi bergerak,
+lingkaran dzikir berdenyut tiap ketuk, animasi angka zakat
+dipertahankan, dan logo splash bergerak masuk. Semua dapat
+dimatikan lewat saklar **Animasi halus** di Pengaturan,
+Tampilan dan bahasa, dan berhenti sendiri saat hemat baterai
+menyala.
+
 **v2.7.2** mempermudah **pindah surah** dan mempercantik
 **zakat**. Di layar baca ada tombol **Pindah surah** (kepala
 surah juga bisa diketuk) membuka lembar bawah berisi surah
@@ -258,7 +272,7 @@ otomatis dari folder `landing/`).
 
 ## Pasang APK
 
-Unduh `Qiblatku-v2.7.2-release.apk` dari GitHub Releases atau
+Unduh `Qiblatku-v2.7.3-release.apk` dari GitHub Releases atau
 tautan rilis resmi, lalu buka berkasnya di HP (izinkan instal
 dari sumber tidak dikenal bila diminta). Syarat: Android 8
 (API 26) atau lebih baru, arm64-v8a atau armeabi-v7a. APK ini

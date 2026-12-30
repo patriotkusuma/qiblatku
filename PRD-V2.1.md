@@ -1246,6 +1246,44 @@ cara perhitungan zakatnya dicari dari sumbernya.
 
 ---
 
+## 9C. Animasi halus semuanya (v2.7.3)
+
+Pemilik menyetujui 30 Desember 2026 memasang animasi halus di
+seluruh Qiblatku. Animasi adalah hiasan ringan, bukan fitur yang
+mengubah data atau mengganggu ibadah.
+
+- [x] Beranda: ilustrasi langit bergerak pelan, awan berjalan,
+      matahari atau bulan mengikuti jam setempat, hitung mundur
+      berdenyut sangat lembut tiap detik berganti.
+- [x] Kompas kiblat: jarum bergerak mulus lewat jalur sudut
+      terpendek, cahaya berdenyut dan getar halus sekali saat
+      baru tepat menghadap kiblat.
+- [x] Pindah halaman: kartu masuk bergeser dan memudar
+      berurutan singkat; segarkan layar yang sama tidak
+      dianimasikan agar guliran tidak melompat.
+- [x] Al-Qur'an: ayat yang baru aktif murottal menyala lembut
+      sekali di tempat, pindah surah bergeser seperti membalik
+      halaman, ayat tetap utuh dan layar tidak melompat.
+- [x] Tracker dan hafalan: status yang baru dipilih muncul
+      membesar, bintang capaian muncul kecil berurutan, batang
+      kemajuan terisi bergerak.
+- [x] Dzikir: lingkaran tasbih berdenyut tiap ketukan, termasuk
+      rangkaian setelah sholat.
+- [x] Zakat: animasi angka menghitung naik dipertahankan.
+- [x] Splash dan panduan: kubah dan kompas logo bergerak masuk,
+      kartu panduan naik memudar.
+- [x] Saklar **Animasi halus** di Pengaturan, Tampilan dan
+      bahasa, bahasa awam, dapat dicari dengan kata animasi.
+      Animasi berhenti sendiri bila saklar mati, sistem
+      mematikan animasi, atau hemat baterai menyala.
+- [x] Ringan di HP kelas POCO M3: tanpa pustaka baru, tanpa
+      emoji, lapisan langit berhenti saat lepas dari layar,
+      simetris 320dp terang dan gelap.
+- [ ] Rasa animasi di HP pemilik belum terbukti; sebut siap
+      diuji, bukan beres, sampai pemilik melihatnya sendiri.
+
+---
+
 ## 10. Sumber riset
 
 Dibaca 27 Desember 2026 lewat web index. Tautan utama:

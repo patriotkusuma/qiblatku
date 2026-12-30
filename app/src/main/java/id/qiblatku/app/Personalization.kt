@@ -578,6 +578,11 @@ class PersonalizationSettings(context: Context) {
         get() = prefs.getFloat(KEY_FONT_SCALE, 1.0f)
         set(value) = prefs.edit().putFloat(KEY_FONT_SCALE, value).apply()
 
+    /** Animasi halus menyala (v2.7.3), awal menyala. */
+    var smoothAnimations: Boolean
+        get() = prefs.getBoolean(KEY_SMOOTH_ANIMATIONS, true)
+        set(value) = prefs.edit().putBoolean(KEY_SMOOTH_ANIMATIONS, value).apply()
+
     /** Id lokasi aktif; -1 berarti belum ada lokasi tersimpan yang aktif. */
     var activeLocationId: Long
         get() = prefs.getLong(KEY_ACTIVE_LOCATION_ID, -1L)
@@ -595,5 +600,6 @@ class PersonalizationSettings(context: Context) {
         private const val KEY_THEME_MODE = "ui_theme_mode"
         private const val KEY_FONT_SCALE = "ui_font_scale"
         private const val KEY_ACTIVE_LOCATION_ID = "active_location_id"
+        private const val KEY_SMOOTH_ANIMATIONS = "ui_smooth_animations"
     }
 }

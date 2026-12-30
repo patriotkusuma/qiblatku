@@ -1,5 +1,6 @@
 package id.qiblatku.app
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -22,9 +23,49 @@ class CompassView(context: Context) : View(context) {
     /** Arah hadap perangkat, derajat dari utara (0..360). */
     var heading: Float = 0f
         set(value) {
-            field = value
-            invalidate()
+            val target = ((value % 360f) + 360f) % 360f
+            if (field == target) return
+            field = target
+            if (!smoothMotion) {
+                displayedHeading = target
+                headingAnimator?.cancel()
+                invalidate()
+                return
+            }
+            // Jarum bergerak mulus ke arah baru lewat jalur sudut
+            // terpendek (menangani loncatan 359 ke 0).
+            val from = displayedHeading
+            val delta = angleDiff(target, from)
+            headingAnimator?.cancel()
+            headingAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 180L
+                addUpdateListener { anim ->
+                    val t = anim.animatedValue as Float
+                    displayedHeading =
+                        ((from + delta * t) % 360f + 360f) % 360f
+                    invalidate()
+                }
+                start()
+            }
         }
+
+    /** Animasi halus menyala (v2.7.3); mati berarti jarum langsung. */
+    var smoothMotion: Boolean = true
+        set(value) {
+            field = value
+            if (!value) {
+                headingAnimator?.cancel()
+                glowAnimator?.cancel()
+                glow = 0f
+                displayedHeading = heading
+                invalidate()
+            }
+        }
+
+    private var displayedHeading: Float = 0f
+    private var headingAnimator: ValueAnimator? = null
+    private var glowAnimator: ValueAnimator? = null
+    private var glow: Float = 0f
 
     /** Bearing kiblat, derajat dari utara (0..360). */
     var qiblaBearing: Float = 295f
@@ -57,7 +98,7 @@ class CompassView(context: Context) : View(context) {
         val radius = min(cx, cy) - 8f
         val density = resources.displayMetrics.density
 
-        val diff = angleDiff(qiblaBearing, heading)
+        val diff = angleDiff(qiblaBearing, displayedHeading)
         val aligned = kotlin.math.abs(diff) <= 5f
 
         // Latar dial
@@ -72,10 +113,21 @@ class CompassView(context: Context) : View(context) {
             else Color.parseColor(if (darkTheme) "#2FA8B5" else "#0B6B74")
         canvas.drawCircle(cx, cy, radius - 3f * density, paint)
 
+        // Cahaya lembut berdenyut saat tepat menghadap kiblat.
+        updateGlow(aligned)
+        if (aligned && glow > 0f) {
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = (10f + 6f * glow) * density
+            paint.color = Color.argb(
+                (70 + 90 * glow).toInt(), 63, 185, 111
+            )
+            canvas.drawCircle(cx, cy, radius - 8f * density, paint)
+        }
+
         // Garis penanda tiap 15 derajat, berputar mengikuti heading
         paint.strokeWidth = 2f * density
         for (deg in 0 until 360 step 15) {
-            val a = Math.toRadians((deg - heading - 90).toDouble())
+            val a = Math.toRadians((deg - displayedHeading - 90).toDouble())
             val major = deg % 90 == 0
             val r1 = radius - (if (major) 26f else 18f) * density
             val r2 = radius - 10f * density
@@ -93,7 +145,7 @@ class CompassView(context: Context) : View(context) {
         paint.isFakeBoldText = true
         val cardinals = listOf("U" to 0f, "T" to 90f, "S" to 180f, "B" to 270f)
         for ((label, deg) in cardinals) {
-            val a = Math.toRadians((deg - heading - 90).toDouble())
+            val a = Math.toRadians((deg - displayedHeading - 90).toDouble())
             val r = radius - 44f * density
             paint.textSize = 20f * density
             paint.color = if (label == "U") Color.parseColor(if (darkTheme) "#F19A9A" else "#B3261E") else Color.parseColor(if (darkTheme) "#D8CFBC" else "#5A5346")
@@ -103,7 +155,7 @@ class CompassView(context: Context) : View(context) {
         }
 
         // Panah kiblat
-        val qa = Math.toRadians((qiblaBearing - heading - 90).toDouble())
+        val qa = Math.toRadians((qiblaBearing - displayedHeading - 90).toDouble())
         val tipR = radius - 64f * density
         val tipX = cx + (tipR * cos(qa)).toFloat()
         val tipY = cy + (tipR * sin(qa)).toFloat()
@@ -113,6 +165,14 @@ class CompassView(context: Context) : View(context) {
         paint.strokeWidth = 7f * density
         paint.strokeCap = Paint.Cap.ROUND
         paint.style = Paint.Style.STROKE
+        if (aligned && glow > 0f) {
+            paint.strokeWidth = (13f + 5f * glow) * density
+            paint.color = Color.argb(
+                (60 + 80 * glow).toInt(), 242, 179, 61
+            )
+            canvas.drawLine(tailX, tailY, tipX, tipY, paint)
+            paint.strokeWidth = 7f * density
+        }
         paint.color = Color.parseColor("#F2B33D")
         canvas.drawLine(tailX, tailY, tipX, tipY, paint)
 
@@ -177,6 +237,33 @@ class CompassView(context: Context) : View(context) {
         paint.color = if (aligned) Color.parseColor(if (darkTheme) "#3FB96F" else "#1F7A44")
             else Color.parseColor(if (darkTheme) "#E56060" else "#B3261E")
         canvas.drawPath(marker, paint)
+    }
+
+    private fun updateGlow(aligned: Boolean) {
+        if (!smoothMotion) return
+        if (aligned && glowAnimator?.isRunning != true) {
+            glowAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+                duration = 900L
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+                addUpdateListener { anim ->
+                    glow = anim.animatedValue as Float
+                    invalidate()
+                }
+                start()
+            }
+        } else if (!aligned && glowAnimator?.isRunning == true) {
+            glowAnimator?.cancel()
+            glowAnimator = null
+            glow = 0f
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        headingAnimator?.cancel()
+        glowAnimator?.cancel()
+        glowAnimator = null
+        super.onDetachedFromWindow()
     }
 
     companion object {

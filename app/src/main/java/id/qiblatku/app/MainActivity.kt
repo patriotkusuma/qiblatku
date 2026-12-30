@@ -34,6 +34,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.text.Editable
@@ -295,6 +296,13 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     private var manualHeading = 0f
     private var useManualHeading = false
     private var compassView: CompassView? = null
+    private var compassWasAligned = false
+    private var skyMotionView: SkyMotionView? = null
+    private var lastCountdownText: String? = null
+    private var pendingSurahSlide = 0
+    private var lastGlowingAyah = -1
+    private var pendingTrackerPopPos = -1
+    private var pendingDzikirPulse = false
     private var headingStatusView: TextView? = null
     private var headingSeek: SeekBar? = null
 
@@ -764,6 +772,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
     }
 
     private fun showScreen(scr: Screen, recordHistory: Boolean = true) {
+        val previousScreen = screen
         // Tombol kembali mengikuti halaman/tab sebelumnya (v2.1.1):
         // catat halaman sekarang sebelum pindah layar. Segarkan
         // layar yang sama tidak dicatat.
@@ -791,6 +800,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         }
         screen = scr
         compassView = null
+        if (scr != Screen.KIBLAT) compassWasAligned = false
+        skyMotionView = null
         headingStatusView = null
         headingSeek = null
         countdownView = null
@@ -855,6 +866,109 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         refreshNav()
         updateCountdown()
         updateCompassUi()
+        // Kartu masuk bergeser dan memudar saat benar-benar pindah
+        // halaman; segarkan layar yang sama tidak dianimasikan agar
+        // guliran dan posisi baca tidak terasa melompat.
+        if (scr != previousScreen) {
+            animatePageEnter(content.getChildAt(0), scr)
+        }
+    }
+
+    /** Animasi halus boleh jalan sekarang (v2.7.3). */
+    private fun animationsEnabled(): Boolean {
+        val scale = try {
+            android.provider.Settings.Global.getFloat(
+                contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            )
+        } catch (_: Exception) {
+            1f
+        }
+        val powerSave = try {
+            (getSystemService(Context.POWER_SERVICE) as? PowerManager)
+                ?.isPowerSaveMode == true
+        } catch (_: Exception) {
+            false
+        }
+        return AnimationLogic.enabled(
+            PersonalizationSettings(this).smoothAnimations,
+            scale, powerSave
+        )
+    }
+
+    /** Halaman masuk: memudar dan naik halus, kartu berurutan. */
+    private fun animatePageEnter(view: View?, scr: Screen) {
+        if (view == null || !animationsEnabled()) return
+        // Pindah surah bergeser seperti membalik halaman.
+        val slideX = if (scr == Screen.QURAN_READ &&
+            pendingSurahSlide != 0
+        ) {
+            pendingSurahSlide * dp(36).toFloat()
+        } else {
+            0f
+        }
+        pendingSurahSlide = 0
+        view.alpha = 0f
+        view.translationX = slideX
+        view.translationY = if (slideX == 0f) dp(14).toFloat() else 0f
+        view.animate().alpha(1f).translationX(0f).translationY(0f)
+            .setDuration(AnimationLogic.PAGE_ENTER_MS)
+            .setInterpolator(
+                android.view.animation.DecelerateInterpolator()
+            )
+            .start()
+        // Kartu-kartu pertama masuk berurutan sangat singkat.
+        val column = (view as? ScrollView)?.getChildAt(0)
+            as? LinearLayout ?: return
+        var shown = 0
+        for (i in 0 until column.childCount) {
+            if (shown >= 8) break
+            val child = column.getChildAt(i)
+            if (child.height == 0 && child.layoutParams?.height == dp(0)) {
+                continue
+            }
+            child.alpha = 0f
+            child.translationY = dp(10).toFloat()
+            child.animate().alpha(1f).translationY(0f)
+                .setStartDelay(AnimationLogic.staggerDelayMs(shown))
+                .setDuration(240L)
+                .setInterpolator(
+                    android.view.animation.DecelerateInterpolator()
+                )
+                .start()
+            shown++
+        }
+    }
+
+    /** Denyut lembut sekali, misalnya lingkaran dzikir. */
+    private fun pulseView(view: View, scale: Float) {
+        if (!animationsEnabled()) return
+        view.animate().cancel()
+        view.scaleX = 1f
+        view.scaleY = 1f
+        view.animate().scaleX(scale).scaleY(scale)
+            .setDuration(110L)
+            .withEndAction {
+                view.animate().scaleX(1f).scaleY(1f)
+                    .setDuration(160L).start()
+            }
+            .start()
+    }
+
+    /** Muncul membesar kecil, misalnya centang dan bintang. */
+    private fun popIn(view: View, delayMs: Long = 0L) {
+        if (!animationsEnabled()) return
+        view.alpha = 0f
+        view.scaleX = 0.6f
+        view.scaleY = 0.6f
+        view.animate().alpha(1f).scaleX(1f).scaleY(1f)
+            .setStartDelay(delayMs)
+            .setDuration(260L)
+            .setInterpolator(
+                android.view.animation.OvershootInterpolator(1.4f)
+            )
+            .start()
     }
 
 
@@ -877,7 +991,11 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         } catch (_: Exception) {
             1f
         }
-        val duration = OnboardingLogic.splashDurationMs(scale)
+        val duration = if (animationsEnabled()) {
+            OnboardingLogic.splashDurationMs(scale)
+        } else {
+            0L
+        }
         if (duration <= 0L) {
             maybeShowGuide()
             return
@@ -946,15 +1064,36 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             maybeShowGuide()
         }
         overlay.setOnClickListener { dismiss() }
+        // Kubah dan kompas logo bergerak masuk: kompas berputar
+        // mengecil ke tempatnya, kubah naik membesar lembut.
         compass.rotation = -70f
-        compass.animate().rotation(25f).setDuration(duration).start()
-        logo.scaleX = 0.82f
-        logo.scaleY = 0.82f
-        logo.animate().scaleX(1f).scaleY(1f)
-            .setDuration(duration * 2 / 3).start()
-        name.animate().alpha(1f).setStartDelay(duration / 4)
+        compass.scaleX = 1.18f
+        compass.scaleY = 1.18f
+        compass.animate().rotation(25f).scaleX(1f).scaleY(1f)
+            .alpha(0.5f)
+            .setDuration(duration)
+            .setInterpolator(
+                android.view.animation.DecelerateInterpolator()
+            )
+            .start()
+        logo.scaleX = 0.72f
+        logo.scaleY = 0.72f
+        logo.translationY = dp(26).toFloat()
+        logo.alpha = 0f
+        logo.animate().scaleX(1f).scaleY(1f).translationY(0f)
+            .alpha(1f)
+            .setDuration(duration * 2 / 3)
+            .setInterpolator(
+                android.view.animation.OvershootInterpolator(1.2f)
+            )
+            .start()
+        name.translationY = dp(12).toFloat()
+        name.animate().alpha(1f).translationY(0f)
+            .setStartDelay(duration / 4)
             .setDuration(duration / 2).start()
-        tagline.animate().alpha(1f).setStartDelay(duration / 3)
+        tagline.translationY = dp(12).toFloat()
+        tagline.animate().alpha(1f).translationY(0f)
+            .setStartDelay(duration / 3)
             .setDuration(duration / 2).start()
         overlay.postDelayed({ dismiss() }, duration)
     }
@@ -1174,6 +1313,16 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         )
         cardLp.setMargins(dp(16), dp(16), dp(16), dp(16))
         overlay.addView(card, cardLp)
+        if (animationsEnabled()) {
+            card.alpha = 0f
+            card.translationY = dp(36).toFloat()
+            card.animate().alpha(1f).translationY(0f)
+                .setDuration(320L)
+                .setInterpolator(
+                    android.view.animation.DecelerateInterpolator()
+                )
+                .start()
+        }
         rootLayout.addView(
             overlay,
             FrameLayout.LayoutParams(
@@ -1767,6 +1916,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 } else {
                     "Ilustrasi masjid waktu $period"
                 }
+            skyMotionView?.period =
+                if (RamadanSettings(this).isActive()) "ramadan"
+                else period
         }
     }
 
@@ -1814,6 +1966,31 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         prayerCardImage = illustration
         frame.addView(
             illustration,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        )
+        // Langit bergerak pelan di atas ilustrasi, di bawah scrim
+        // dan teks: awan berjalan, matahari/bulan mengikuti jam.
+        val skyPeriod = period
+        val sky = SkyMotionView(this).apply {
+            this.period =
+                if (RamadanSettings(this@MainActivity).isActive()) {
+                    "ramadan"
+                } else {
+                    skyPeriod
+                }
+            motionEnabled = animationsEnabled()
+            visibility = if (animationsEnabled()) {
+                View.VISIBLE
+            } else {
+                View.GONE
+            }
+        }
+        skyMotionView = sky
+        frame.addView(
+            sky,
             FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
@@ -2101,8 +2278,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         col.addView(locationHeader())
         col.addView(spacer(12))
 
+        compassWasAligned = false
         val compass = CompassView(this).apply {
             darkTheme = isDark
+            smoothMotion = animationsEnabled()
             qiblaBearing = bearing.toFloat()
             heading = currentHeading()
         }
@@ -2240,7 +2419,32 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             else ->
                 "Putar ke kiri ${abs(diff).roundToInt()}° lagi • arah hadap ${formatDeg(heading.toDouble())} ($source)"
         }
-        status.setTextColor(if (abs(diff) <= 5f) greenText else ink)
+        val aligned = AnimationLogic.compassAligned(diff)
+        status.setTextColor(if (aligned) greenText else ink)
+        // Getar halus sekali saat baru tepat menghadap kiblat.
+        if (animationsEnabled() &&
+            AnimationLogic.shouldVibrateCompass(compassWasAligned, aligned)
+        ) {
+            try {
+                val vibrator = getSystemService(
+                    Context.VIBRATOR_SERVICE
+                ) as? Vibrator
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibrator?.vibrate(
+                        VibrationEffect.createOneShot(
+                            35L, VibrationEffect.DEFAULT_AMPLITUDE
+                        )
+                    )
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator?.vibrate(35L)
+                }
+            } catch (_: Exception) {
+                // Getar hanya penanda tambahan, bukan keharusan.
+            }
+            pulseView(status, 1.04f)
+        }
+        compassWasAligned = aligned
         headingSeek?.let {
             if (!useManualHeading) it.progress = heading.roundToInt().coerceIn(0, 359)
         }
@@ -3187,7 +3391,14 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         val h = diffSec / 3600; diffSec %= 3600
         val m = diffSec / 60
         val s = diffSec % 60
-        view.text = String.format(Locale.US, "%02d:%02d:%02d", h, m, s)
+        val newText =
+            String.format(Locale.US, "%02d:%02d:%02d", h, m, s)
+        if (newText != lastCountdownText) {
+            lastCountdownText = newText
+            view.text = newText
+            // Berdenyut sangat lembut tiap detik berganti.
+            pulseView(view, AnimationLogic.countdownPulseScale())
+        }
         countdownLabelView?.text =
             "menuju ${prayerNames[next.index]} pukul ${formatMinutes(next.minutes)}" +
                 if (next.dayOffset == 1) " (besok)" else ""
@@ -4336,7 +4547,20 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 "hitungan $count dari $target"
             isClickable = true
             isFocusable = true
-            setOnClickListener { onTap() }
+            setOnClickListener {
+                // Lingkaran berdenyut tiap ketukan; layar dibangun
+                // ulang untuk hitungan baru, jadi denyut diteruskan
+                // ke lingkaran berikutnya.
+                pendingDzikirPulse = true
+                pulseView(this, AnimationLogic.pulseScale())
+                onTap()
+            }
+        }
+        if (pendingDzikirPulse) {
+            pendingDzikirPulse = false
+            circle.post {
+                pulseView(circle, AnimationLogic.pulseScale())
+            }
         }
         val texts = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -5490,6 +5714,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                             toast("Tanggal ini sudah lewat 30 hari, tidak dapat diubah")
                         } else if (dayStatuses[pos] != status) {
                             store.setStatus(trackerDate, pos, status)
+                            pendingTrackerPopPos = pos
                             showScreen(Screen.TRACKER)
                         }
                     }
@@ -5501,10 +5726,15 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                     else -> lp.setMargins(dp(3), 0, dp(3), 0)
                 }
                 chipRow.addView(chip, lp)
+                // Centang/status yang baru dipilih muncul membesar.
+                if (selected && pos == pendingTrackerPopPos) {
+                    popIn(chip)
+                }
             }
             markCard.addView(chipRow)
         }
         col.addView(markCard)
+        pendingTrackerPopPos = -1
         col.addView(spacer(16))
 
         // --- Kalender bulanan ---
@@ -5751,6 +5981,8 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 },
             12.5f, muted
         ).apply { setLineSpacing(0f, 1.35f) })
+        card.addView(spacer(10))
+        card.addView(hafalanProgressBar(weekSummary.percent))
         val targetLines = HabitLogic.targetLines(weekSummary, target)
         if (targetLines.isNotEmpty()) {
             card.addView(spacer(8))
@@ -5780,10 +6012,30 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             )
             if (achievements.isNotEmpty()) {
                 card.addView(spacer(8))
-                card.addView(text(
+                val achievementRow = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+                val star = icon(
+                    R.drawable.ic_star, 20, themed("#C98A1B"),
+                    "Pencapaian"
+                )
+                achievementRow.addView(
+                    star, LinearLayout.LayoutParams(dp(20), dp(20))
+                )
+                achievementRow.addView(
+                    View(this), LinearLayout.LayoutParams(dp(8), 1)
+                )
+                achievementRow.addView(text(
                     achievements.joinToString(" • "),
                     12.5f, themed("#8A5A00"), bold = true
-                ).apply { setLineSpacing(0f, 1.35f) })
+                ).apply { setLineSpacing(0f, 1.35f) },
+                    LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ))
+                card.addView(achievementRow)
+                // Bintang capaian muncul kecil membesar.
+                popIn(star, 180L)
             }
         }
         card.addView(spacer(10))
@@ -6157,9 +6409,9 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             ),
             GroupRow(
                 SettingsGroup.APPEARANCE, R.drawable.ic_moon, "Tampilan dan bahasa",
-                "Tema, huruf, bahasa, qari murottal",
+                "Tema, huruf, animasi, bahasa, qari murottal",
                 personal.themeMode.label,
-                "tampilan tema gelap terang huruf besar bahasa inggris widget layar utama qari murottal jiharkah suara bacaan"
+                "tampilan tema gelap terang huruf besar bahasa inggris animasi halus gerakan widget layar utama qari murottal jiharkah suara bacaan"
             ),
             GroupRow(
                 SettingsGroup.DATA, R.drawable.ic_shield, "Data dan cadangan",
@@ -6976,6 +7228,24 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             toast("Ukuran huruf ${scaleLabels[index]} dipakai")
             recreate()
         })
+        cardView.addView(spacer(6))
+        cardView.addView(switchRow(
+            "Animasi halus", personal.smoothAnimations
+        ) { on ->
+            personal.smoothAnimations = on
+            toast(
+                if (on) "Animasi halus menyala"
+                else "Animasi halus mati"
+            )
+            showScreen(Screen.SETTINGS)
+        })
+        cardView.addView(text(
+            "Gerakan lembut di Beranda, kompas, Al-Qur'an, dan " +
+                "halaman lain. Matikan bila ingin tampilan diam. " +
+                "Animasi juga berhenti sendiri saat hemat baterai " +
+                "menyala.",
+            12f, muted
+        ))
         cardView.addView(spacer(12))
         cardView.addView(text("Bahasa aplikasi", 13f, muted, bold = true))
         cardView.addView(spacer(4))
@@ -8679,15 +8949,17 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             gravity = Gravity.CENTER_VERTICAL
         }
         for (i in 1..5) {
+            val star = icon(
+                R.drawable.ic_star, 30,
+                if (i <= filled) themed("#C98A1B")
+                else themed("#C9BFA9"),
+                null
+            )
             row.addView(
-                icon(
-                    R.drawable.ic_star, 30,
-                    if (i <= filled) themed("#C98A1B")
-                    else themed("#C9BFA9"),
-                    null
-                ),
+                star,
                 LinearLayout.LayoutParams(dp(34), dp(34))
             )
+            if (i <= filled) popIn(star, (i - 1) * 90L)
         }
         row.addView(View(this), LinearLayout.LayoutParams(dp(8), 1))
         row.addView(text("$total bintang", 14f, ink, bold = true))
@@ -8753,6 +9025,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 }
             }
             row.addView(box, LinearLayout.LayoutParams(dp(32), dp(32)))
+            if (isDone) popIn(box)
             row.addView(View(this), LinearLayout.LayoutParams(dp(12), 1))
             row.addView(
                 text(label, 14.5f, ink, bold = isDone),
@@ -9285,6 +9558,10 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         ) {
             pushHistory()
         }
+        // Arah geser seperti membalik halaman saat pindah surah.
+        pendingSurahSlide = AnimationLogic.surahSlideDirection(
+            readingSurah, surah.coerceIn(1, 114)
+        )
         readingSurah = surah.coerceIn(1, 114)
         readingAyah = ayah.coerceIn(1, QuranData.surah(readingSurah).ayahCount)
         store().setQuranLastRead(readingSurah, readingAyah)
@@ -9325,8 +9602,24 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
             FrameLayout.LayoutParams(0, dp(8))
         )
         track.post {
-            val lebar = track.width * persen.coerceIn(0, 100) / 100
-            isi.layoutParams = FrameLayout.LayoutParams(lebar, dp(8))
+            val lebar = (track.width *
+                AnimationLogic.progressFraction(persen)).toInt()
+            if (animationsEnabled() && lebar > 0) {
+                // Batang kemajuan terisi bergerak dari kosong.
+                val animator = android.animation.ValueAnimator
+                    .ofInt(0, lebar)
+                animator.duration = 650L
+                animator.interpolator =
+                    android.view.animation.DecelerateInterpolator()
+                animator.addUpdateListener { anim ->
+                    isi.layoutParams = FrameLayout.LayoutParams(
+                        anim.animatedValue as Int, dp(8)
+                    )
+                }
+                animator.start()
+            } else {
+                isi.layoutParams = FrameLayout.LayoutParams(lebar, dp(8))
+            }
         }
         track.layoutParams = LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, dp(8)
@@ -9810,6 +10103,14 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 background = roundedBg(darkGreen, 22f)
                 setPadding(dp(18), dp(16), dp(18), dp(16))
             }
+            val doneStar = icon(
+                R.drawable.ic_star, 34, gold, "Sesi selesai"
+            )
+            selesai.addView(
+                doneStar, LinearLayout.LayoutParams(dp(34), dp(34))
+            )
+            popIn(doneStar, 120L)
+            selesai.addView(spacer(8))
             selesai.addView(text(
                 "Sesi selesai", 19f, Color.WHITE, bold = true
             ))
@@ -12640,6 +12941,24 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
                 else -> "$readingSurah:$ayah"
             }
             updateAyahButtons(ayah)
+        }
+        // Ayat yang baru aktif menyala lembut sekali; ayat tetap
+        // utuh, hanya kartu ayatnya yang berdenyut sangat halus.
+        val activeAyah = if (
+            MurottalState.surah == readingSurah &&
+            (MurottalState.playing || MurottalState.loading)
+        ) {
+            MurottalState.ayah
+        } else {
+            -1
+        }
+        if (activeAyah != lastGlowingAyah) {
+            lastGlowingAyah = activeAyah
+            if (activeAyah >= 1) {
+                quranAyahCards[activeAyah]?.let { card ->
+                    pulseView(card, 1.008f)
+                }
+            }
         }
     }
 
@@ -18383,7 +18702,7 @@ class MainActivity : Activity(), SensorEventListener, LocationListener {
         ).apply { maxLines = 2 }
         card.addView(dueText)
         // Animasi angka menghitung naik 0 -> hasil, sekali tampil.
-        if (dueAmount > 0) {
+        if (dueAmount > 0 && animationsEnabled()) {
             val animator = android.animation.ValueAnimator.ofFloat(
                 0f, dueAmount.toFloat()
             )
