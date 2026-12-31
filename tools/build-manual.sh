@@ -39,9 +39,14 @@ echo "== Unit test Kotlin (logika penjadwalan) =="
   app/src/main/java/id/qiblatku/app/MosqueLogic.kt \
   app/src/main/java/id/qiblatku/app/HabitLogic.kt \
   app/src/main/java/id/qiblatku/app/I18n.kt \
+  app/src/main/java/id/qiblatku/app/I18nExact.kt \
+  app/src/main/java/id/qiblatku/app/I18nPhrases.kt \
   app/src/main/java/id/qiblatku/app/EncryptedBackup.kt \
   app/src/main/java/id/qiblatku/app/OnboardingLogic.kt \
   app/src/main/java/id/qiblatku/app/TajwidData.kt \
+  app/src/main/java/id/qiblatku/app/TajwidLessons.kt \
+  app/src/main/java/id/qiblatku/app/TajwidLessonsLanjutan.kt \
+  app/src/main/java/id/qiblatku/app/TajwidQuizData.kt \
   app/src/main/java/id/qiblatku/app/QuranReadingLogic.kt \
   app/src/main/java/id/qiblatku/app/NavigationLogic.kt \
   app/src/main/java/id/qiblatku/app/DeveloperLogic.kt \
@@ -113,7 +118,7 @@ javac -cp "$ANDROID_JAR" -d "$WORK/classes" $(find "$WORK/gen" -name '*.java')
   -cp "$ANDROID_JAR:$WORK/classes" \
   -jvm-target 17 \
   -d "$WORK/classes" \
-  app/src/main/java/id/qiblatku/app/*.kt
+  $(find app/src/main/java -name '*.kt' | sort)
 
 echo "== Dex (d8) =="
 (cd "$WORK/classes" && jar cf "$WORK/classes.jar" .)

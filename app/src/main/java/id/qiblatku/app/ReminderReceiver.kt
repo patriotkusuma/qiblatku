@@ -1,5 +1,7 @@
 package id.qiblatku.app
 
+import id.qiblatku.app.navigation.*
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -114,7 +116,7 @@ object ReminderNotifications {
     private fun openAppIntent(context: Context, screen: String): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(MainActivity.EXTRA_SCREEN, screen)
+            putExtra(EXTRA_SCREEN, screen)
         }
         return PendingIntent.getActivity(
             context, screen.hashCode(), intent,
@@ -145,7 +147,7 @@ object ReminderNotifications {
             .setContentTitle(Lang.tr("$minutesBefore menit lagi $prayerName"))
             .setContentText(Lang.tr("$prayerName pukul $prayerTimeLabel. Siapkan diri untuk sholat.")
             )
-            .setContentIntent(openAppIntent(context, MainActivity.SCREEN_HOME))
+            .setContentIntent(openAppIntent(context, SCREEN_HOME))
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER)
             .build()
@@ -167,7 +169,7 @@ object ReminderNotifications {
             .setUsesChronometer(true)
             .setChronometerCountDown(true)
             .setTimeoutAfter(remaining)
-            .setContentIntent(openAppIntent(context, MainActivity.SCREEN_HOME))
+            .setContentIntent(openAppIntent(context, SCREEN_HOME))
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER)
             .build()
@@ -183,7 +185,7 @@ object ReminderNotifications {
             .setSmallIcon(R.drawable.ic_mosque)
             .setContentTitle(Lang.tr("Iqamah $prayerName"))
             .setContentText(Lang.tr("Waktunya iqamah. Semoga sholatnya khusyuk."))
-            .setContentIntent(openAppIntent(context, MainActivity.SCREEN_HOME))
+            .setContentIntent(openAppIntent(context, SCREEN_HOME))
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER)
             .build()
@@ -206,7 +208,7 @@ object ReminderNotifications {
             .setContentTitle(Lang.tr("Besok $reason"))
             .setContentText(Lang.tr("Besok hari $reason. Siapkan sahur dan niatnya malam ini.")
             )
-            .setContentIntent(openAppIntent(context, MainActivity.SCREEN_BELAJAR))
+            .setContentIntent(openAppIntent(context, SCREEN_BELAJAR))
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER)
             .build()
@@ -223,7 +225,7 @@ object ReminderNotifications {
             .setContentTitle(Lang.tr("$minutesBefore menit lagi imsak"))
             .setContentText(Lang.tr("Imsak pukul $imsakLabel. Segera selesaikan sahur dan niat puasa.")
             )
-            .setContentIntent(openAppIntent(context, MainActivity.SCREEN_RAMADAN))
+            .setContentIntent(openAppIntent(context, SCREEN_RAMADAN))
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER)
             .build()
@@ -240,7 +242,7 @@ object ReminderNotifications {
             .setContentTitle(Lang.tr("Waktunya berbuka"))
             .setContentText(Lang.tr("Maghrib pukul $maghribLabel. Selamat berbuka puasa.")
             )
-            .setContentIntent(openAppIntent(context, MainActivity.SCREEN_RAMADAN))
+            .setContentIntent(openAppIntent(context, SCREEN_RAMADAN))
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER)
             .build()
@@ -258,7 +260,7 @@ object ReminderNotifications {
             .setContentText(Lang.tr("Hari ini tanggal pengingat zakat pilihanmu. " +
                     "Buka kalkulator zakat untuk menghitungnya.")
             )
-            .setContentIntent(openAppIntent(context, MainActivity.SCREEN_ZAKAT))
+            .setContentIntent(openAppIntent(context, SCREEN_ZAKAT))
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER)
             .build()
@@ -284,7 +286,7 @@ object ReminderNotifications {
                     Lang.tr(PenetapanLogic.isbatReminderBody(entry))
                 )
             )
-            .setContentIntent(openAppIntent(context, MainActivity.SCREEN_KALENDER))
+            .setContentIntent(openAppIntent(context, SCREEN_KALENDER))
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER)
             .build()
@@ -303,7 +305,7 @@ object ReminderNotifications {
             .setContentTitle(Lang.tr(judul))
             .setContentText(Lang.tr(isi))
             .setStyle(Notification.BigTextStyle().bigText(Lang.tr(isi)))
-            .setContentIntent(openAppIntent(context, MainActivity.SCREEN_HAFALAN))
+            .setContentIntent(openAppIntent(context, SCREEN_HAFALAN))
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER)
             .build()
@@ -321,7 +323,7 @@ object ReminderNotifications {
             .setContentText(Lang.tr("Baru $doneToday dari 5 yang ditandai. " +
                     "Tandai yang sudah dikerjakan, pelan-pelan saja.")
             )
-            .setContentIntent(openAppIntent(context, MainActivity.SCREEN_TRACKER))
+            .setContentIntent(openAppIntent(context, SCREEN_TRACKER))
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER)
             .build()
@@ -344,7 +346,7 @@ object ReminderNotifications {
                     "Catatan qadhammu kosong. Semoga istiqamah."
                 }
             ))
-            .setContentIntent(openAppIntent(context, MainActivity.SCREEN_TRACKER))
+            .setContentIntent(openAppIntent(context, SCREEN_TRACKER))
             .setAutoCancel(true)
             .setCategory(Notification.CATEGORY_REMINDER)
             .build()

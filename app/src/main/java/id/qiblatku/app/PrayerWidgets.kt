@@ -1,5 +1,7 @@
 package id.qiblatku.app
 
+import id.qiblatku.app.navigation.*
+
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
@@ -207,7 +209,7 @@ object PrayerWidgets {
     private fun openIntent(context: Context, screen: String, requestCode: Int): PendingIntent {
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra(MainActivity.EXTRA_SCREEN, screen)
+            putExtra(EXTRA_SCREEN, screen)
         }
         return PendingIntent.getActivity(
             context, requestCode, intent,
@@ -222,13 +224,13 @@ object PrayerWidgets {
     ) {
         safely(Unit) {
             views.setOnClickPendingIntent(
-                R.id.widget_root, openIntent(context, MainActivity.SCREEN_HOME, homeRequestCode)
+                R.id.widget_root, openIntent(context, SCREEN_HOME, homeRequestCode)
             )
         }
         safely(Unit) {
             views.setOnClickPendingIntent(
                 R.id.widget_kiblat,
-                openIntent(context, MainActivity.SCREEN_KIBLAT, kiblatRequestCode)
+                openIntent(context, SCREEN_KIBLAT, kiblatRequestCode)
             )
         }
     }

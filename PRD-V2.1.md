@@ -1284,6 +1284,27 @@ mengubah data atau mengganggu ibadah.
 
 ---
 
+## 9D. Perapian kode (v2.7.4)
+
+- [x] MainActivity 19.323 baris dipecah per tanggung jawab;
+      kini 92 baris, hanya titik masuk dan delegasi.
+- [x] Keadaan layar pindah ke `state/AppState.kt`; fungsi
+      fitur menjadi extension function MainActivity di folder
+      per fitur (home, prayer, qibla, location, adhan,
+      settings, backup, ibadah, quran, tajwid, belajar,
+      hafalan, mosque, halal, calendar, ramadan, zakat,
+      widget, help, developer, ui, navigation, animation,
+      onboarding).
+- [x] Berkas data/layanan di atas 1.000 baris ikut dipecah
+      (pelajaran tajwid per tahap, glosarium/kuis, kamus
+      terjemahan, unduhan murottal); terbesar kini 915 baris.
+- [x] Perilaku aplikasi tidak berubah: 263 uji logika lolos,
+      build release kunci sama, pasang menimpa data tetap.
+- [ ] Rasa di HP pemilik belum terbukti; sebut siap diuji,
+      bukan beres, sampai pemilik melihatnya sendiri.
+
+---
+
 ## 10. Sumber riset
 
 Dibaca 27 Desember 2026 lewat web index. Tautan utama:

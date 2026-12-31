@@ -13,6 +13,15 @@ Aplikasi Android jadwal sholat, kiblat, Al-Qur'an, murottal,
 tajwid, dan masjid terdekat". Topik: `android`, `kotlin`, `rust`,
 `prayer-times`, `qibla`, `quran`.
 
+**v2.7.4** merapikan kode tanpa mengubah perilaku aplikasi:
+MainActivity yang tadinya 19.323 baris kini 92 baris, hanya
+titik masuk yang mendelegasikan ke berkas per tanggung jawab
+(Beranda, jadwal, kiblat, lokasi, adzan, Pengaturan, cadangan,
+ibadah, Al-Qur'an, tajwid, belajar, hafalan, masjid, halal,
+kalender, Ramadhan, zakat, widget, bantuan, pengembang, UI,
+navigasi, animasi, panduan, keadaan layar). Berkas data besar
+ikut dipecah; tidak ada lagi berkas di atas 1.000 baris.
+
 **v2.7.3** memasang **animasi halus** di seluruh aplikasi:
 langit Beranda bergerak pelan dengan awan berjalan dan
 matahari/bulan mengikuti jam, hitung mundur berdenyut lembut,
@@ -270,9 +279,34 @@ Landing page pengenalan ada di folder `landing/` dan terbit di
 https://patriotkusuma.github.io/qiblatku/ (GitHub Pages, deploy
 otomatis dari folder `landing/`).
 
+## Struktur kode
+
+`app/src/main/java/id/qiblatku/app/`:
+
+- `MainActivity.kt` — titik masuk saja (92 baris): memegang
+  `state/AppState.kt` (seluruh keadaan layar) dan
+  mendelegasikan siklus hidup.
+- Folder per fitur berisi extension function MainActivity:
+  `home/`, `prayer/`, `qibla/`, `location/`, `adhan/`,
+  `settings/`, `backup/`, `ibadah/`, `quran/`, `tajwid/`,
+  `belajar/`, `hafalan/`, `mosque/`, `halal/`, `calendar/`,
+  `ramadan/`, `zakat/`, `widget/`, `help/`, `developer/`,
+  `ui/` (tema, komponen, dialog), `navigation/`,
+  `animation/`, `onboarding/`, `state/`.
+- Berkas akar: logika murni dan data (`*Logic.kt`, `*Data.kt`,
+  pelajaran tajwid per tahap, kamus terjemahan `I18n*.kt`),
+  komponen Android yang namanya tidak boleh berubah
+  (layanan adzan/murottal, penerima alarm, widget, penyedia
+  berkas), dan jembatan Rust `RustBridge.kt`.
+- `rust-core/` — inti perhitungan Rust (jadwal dan kiblat).
+- `wear/` — aplikasi pendamping Wear OS.
+- `landing/` — landing page GitHub Pages.
+- `tools/build-manual.sh` — build release tanpa Gradle yang
+  terbukti di VM pengembangan; proyek tetap Gradle standar.
+
 ## Pasang APK
 
-Unduh `Qiblatku-v2.7.3-release.apk` dari GitHub Releases atau
+Unduh `Qiblatku-v2.7.4-release.apk` dari GitHub Releases atau
 tautan rilis resmi, lalu buka berkasnya di HP (izinkan instal
 dari sumber tidak dikenal bila diminta). Syarat: Android 8
 (API 26) atau lebih baru, arm64-v8a atau armeabi-v7a. APK ini
